@@ -1,0 +1,5 @@
+﻿cluster_id,persona,n_rows,share_pct,eun_share_pct,kr_share_pct,win_rate_pct,eun_win_rate_pct,kr_win_rate_pct,mean_gpm,mean_dpm_champ,mean_vision_score,mean_kill_participation,mean_kda,mean_deaths,z_gpm_centroid,z_dpm_champ_centroid,z_vision_score_centroid,z_kill_participation_centroid,phase3_l2_distance,phase3_cosine_similarity
+0,주도 캐리형,177124,18.27,20.31,16.22,71.02,70.04,72.26,501.42,1196.44,30.89,0.5694,5.29,6.35,1.3635,1.4651,0.1895,0.8414,0.1738,0.9985
+2,시야 관리형,198115,20.43,18.63,22.23,52.74,52.54,52.91,393.02,738.06,49.36,0.4492,3.1,7.49,-0.0389,0.0398,1.3276,0.0202,0.1003,0.9973
+1,교전 집중형,329969,34.03,35.51,32.55,49.37,48.86,49.94,398.96,692.68,23.03,0.5022,3.69,6.0,0.0269,-0.112,-0.4568,0.3723,0.0524,0.9975
+3,부진 위축형,264402,27.27,25.55,28.99,34.7,33.87,35.44,332.2,461.72,20.39,0.2895,1.64,6.36,-0.9154,-0.869,-0.5506,-1.0417,0.0753,0.9995

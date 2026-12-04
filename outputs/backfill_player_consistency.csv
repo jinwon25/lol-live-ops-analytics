@@ -1,0 +1,5 @@
+﻿region,min_games_threshold,players,participations,consecutive_pairs,dominant_cluster_share_pct,adjacent_same_cluster_pct,adjacent_same_role_same_cluster_pct,adjacent_diff_role_same_cluster_pct,same_role_pair_share_pct
+EUN,2,94846,269989,175143,62.33,31.59,32.92,30.09,52.88
+EUN,5,9144,54236,45092,53.15,31.81,32.94,30.42,55.46
+KR,2,74065,197422,123357,63.05,32.06,33.15,30.61,57.14
+KR,5,4617,25981,21364,54.31,32.96,33.92,31.45,61.11
