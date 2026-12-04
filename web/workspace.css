@@ -131,6 +131,10 @@ select:not([multiple]):not([size]) {
 .next-game-practice { margin-bottom:16px; padding:16px; border:1px solid var(--line); border-left:3px solid var(--brand-gold); background:var(--surface-input); border-radius:4px; }
 .next-game-practice h3 { margin:0 0 8px; }
 .next-game-practice p { margin:0 0 8px; line-height:1.5; }
+.next-game-practice h4 { margin:12px 0 6px; }
+.next-game-practice .search-label,.next-game-practice select { display:block; width:100%; min-width:0; }
+.next-game-practice .practice-action { font-weight:600; }
+.next-game-practice p:empty { margin:0; }
 .next-game-practice [role=status] { margin:8px 0 0; }
 .next-game-practice [role=status]:empty { margin:0; }
 .practice-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }

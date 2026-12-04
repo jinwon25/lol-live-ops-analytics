@@ -773,6 +773,7 @@ def main():
                 }
             ]
             timeline_requests = []
+            timeline_deaths = [18, 10.5, 9.999]
 
             def mock_timeline(route):
                 timeline_requests.append(route.request.url)
@@ -799,7 +800,7 @@ def main():
                                 'cs_difference': -10,
                             },
                         ],
-                        'deaths': [18, 10.5, 9.999],
+                        'deaths': timeline_deaths,
                         'caveat': '실제 시각을 흉내 낸 합성 프레임',
                     }
                 )
@@ -818,6 +819,19 @@ def main():
             page.wait_for_selector('.timeline-chart')
             assert page.get_by_role('heading', name='첫 데스 · 10:00', exact=True).is_visible()
             assert page.get_by_role('tab', name='시간대별 흐름', exact=True).get_attribute('aria-selected') == 'true'
+            guide = page.get_by_role('tabpanel', name='시간대별 흐름').locator('.next-game-practice')
+            action = guide.locator('.practice-action')
+            assert '첫 교전' in action.inner_text()
+            history = guide.get_by_label('함께 볼 지난 연습')
+            assert '시도했어요' in history.inner_text()
+            history.select_option('0')
+            assert '한 번 더 시도해 보세요' in guide.inner_text()
+            assert '첫 5분' in action.inner_text()
+            history.select_option('')
+            assert '첫 교전' in action.inner_text()
+            guide.get_by_role('button', name='행동 노트에 저장', exact=True).click()
+            fight_record = page.locator('#practice-list li').filter(has_text='첫 교전에 들어가기 전에')
+            fight_record.get_by_role('combobox').select_option('missed')
             page.get_by_role('tab', name='핵심 요약', exact=True).click()
             assert page.locator('.report-insights').is_visible()
             page.get_by_role('tab', name='시간대별 흐름', exact=True).click()
@@ -825,10 +839,26 @@ def main():
             page.get_by_role('tab', name='시간대별 흐름', exact=True).focus()
             page.keyboard.press('Home')
             assert page.locator('.report-insights').is_visible()
+            page.locator('#practice-list li').filter(has_text='곧 쓰러질 미니언').get_by_role('combobox').select_option(
+                'missed'
+            )
+            timeline_deaths[:] = [18]
             page.locator('#recent-role').select_option('TOP')
             assert '해당 포지션 경기가 없습니다' in page.locator('#auto-report').inner_text()
             page.locator('#recent-role').select_option('')
             assert page.locator('.match-select[aria-pressed=true]').count() == 1
+            page.get_by_role('button', name='첫 15분 복기 장면 보기', exact=True).click()
+            page.get_by_role('heading', name='초반 흐름 · 10:01', exact=True).wait_for()
+            history.select_option('0')
+            assert '한 번만 확인한다' in action.inner_text()
+            guide.get_by_role('button', name='행동 노트에 저장', exact=True).click()
+            assert page.locator('#practice-list li').filter(has_text='한 번만 확인한다').count() == 1
+            history.select_option('1')
+            assert '첫 교전에 들어가기 전에 미니맵을 한 번 본다' in action.inner_text()
+            assert page.evaluate(
+                """renderEvidencePractice('BOT', {deaths: [null, 18], points: [{minute: 10, gold: null}]})
+                    .textContent.includes('초반 시각을 확인하지 못했습니다')"""
+            )
             for width in [320, 390, 768, 1024, 1440, 1920, 2560]:
                 page.set_viewport_size({'width': width, 'height': 844})
                 for name in ['핵심 요약', '팀 비교', '시간대별 흐름']:

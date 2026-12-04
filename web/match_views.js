@@ -1,31 +1,55 @@
 'use strict';
 const rolePractice = {
   TOP: {
+    roleLabel: '탑',
     title: '첫 귀환 전 다음 웨이브 확인',
     action: '탑에서 첫 귀환을 누르기 전에 미니맵으로 다음 미니언 웨이브 위치를 확인한다.',
+    small: '탑에서 첫 귀환 버튼을 누르기 전에 미니맵을 한 번 본다.',
     check: '첫 귀환 직전, 다음 웨이브가 내 포탑에 닿을 때 내가 어디 있었는지 돌아보세요.',
   },
   JUNGLE: {
+    roleLabel: '정글',
     title: '첫 드래곤 전에 아군 합류 확인',
     action: '첫 드래곤을 치기 전에 미니맵으로 미드와 바텀 아군이 합류할 수 있는 위치인지 확인한다.',
+    small: '정글에서 첫 드래곤을 치기 전에 미니맵에서 바텀 아군 위치만 확인한다.',
     check: '첫 드래곤을 시도했다면, 시작 직전 미드와 바텀 아군이 어디 있었는지 확인하세요.',
   },
   MID: {
+    roleLabel: '미드',
     title: '강가로 움직이기 전 내 웨이브 확인',
     action: '미드에서 처음 강가로 움직이기 전에 내 포탑 쪽으로 들어오는 미니언이 있는지 확인한다.',
+    small: '미드에서 처음 강가로 움직이기 전에 내 포탑 앞을 한 번 본다.',
     check: '첫 강가 이동 직전, 떠나는 동안 포탑에 닿은 미니언이 있었는지 돌아보세요.',
   },
   BOT: {
+    roleLabel: '원딜',
     title: '견제하기 전 막타부터 보기',
     action: '원딜로 첫 5분 동안 상대를 견제하기 전에 곧 쓰러질 미니언이 있는지 확인한다.',
+    small: '원딜로 처음 상대를 견제하기 전 곧 쓰러질 미니언이 있는지 한 번만 확인한다.',
     check: '첫 5분 리플레이에서 견제할 때 놓친 막타가 있었는지 한 장면을 확인하세요.',
   },
   SUPPORT: {
+    roleLabel: '서포터',
     title: '와드하러 가기 전 가까운 아군 확인',
     action: '서포터로 첫 드래곤 전 와드를 설치하러 이동할 때 미니맵에서 가까운 아군의 위치를 확인한다.',
+    small: '서포터로 첫 드래곤 전 와드하러 출발할 때 가까운 아군 한 명의 위치를 확인한다.',
     check: '와드를 설치하러 갔다면, 그때 가까운 아군이 함께 움직일 수 있었는지 돌아보세요.',
   },
 };
+
+function practiceSaveButton(action, status) {
+  const save = node('button', '행동 노트에 저장', 'primary');
+  save.addEventListener('click', () => {
+    try {
+      practiceNotes.save(action());
+      renderNotes();
+      status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
+    } catch (error) {
+      status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
+    }
+  });
+  return save;
+}
 
 function renderNextGamePractice(role, openFlow) {
   const practice = Object.hasOwn(rolePractice, role) ? rolePractice[role] : null;
@@ -38,19 +62,9 @@ function renderNextGamePractice(role, openFlow) {
     node('p', practice.check, 'muted'),
   );
   const controls = node('div', undefined, 'practice-controls');
-  const save = node('button', '행동 노트에 저장', 'primary');
   const status = node('p', '', 'muted');
   status.setAttribute('role', 'status');
-  save.addEventListener('click', () => {
-    try {
-      practiceNotes.save(practice.action);
-      renderNotes();
-      status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
-    } catch (error) {
-      status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
-    }
-  });
-  controls.append(save);
+  controls.append(practiceSaveButton(() => practice.action, status));
   const history = node('button', '지난 연습 돌아보기', 'text-button');
   history.addEventListener('click', () => {
     const heading = $('practice-log-heading');
@@ -70,6 +84,74 @@ function renderNextGamePractice(role, openFlow) {
 function matchClock(minute) {
   const seconds = Math.round(minute * 60);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function renderEvidencePractice(role, data) {
+  const practice = Object.hasOwn(rolePractice, role) ? rolePractice[role] : null;
+  if (!practice) return null;
+  const section = node('section', undefined, 'next-game-practice');
+  const deaths = (data.deaths ?? []).filter(time => Number.isFinite(time) && time >= 0 && time < 15);
+  const nearTen = data.points.filter(point =>
+    Number.isFinite(point.minute) && Math.abs(point.minute - 10) <= 1 && Number.isFinite(point.gold))
+    .reduce((best, point) => !best || Math.abs(point.minute - 10) < Math.abs(best.minute - 10) ? point : best, null);
+  if (deaths.length) {
+    section.append(
+      node('h3', `첫 데스 · ${matchClock(Math.min(...deaths))}`),
+      node('p', '공식 타임라인의 본인 첫 데스입니다. 리플레이에서 이 시각 직전의 내 위치와 가까운 아군 위치를 확인하세요.', 'muted'),
+    );
+  } else if (nearTen) {
+    section.append(
+      node('h3', `초반 흐름 · ${matchClock(nearTen.minute)}`),
+      node('p', `공식 타임라인의 이 프레임에서 내 골드는 ${nearTen.gold.toLocaleString('ko-KR')}입니다. 그 전 1분 동안 파밍과 이동 중 무엇을 했는지 살펴보세요.`, 'muted'),
+    );
+  } else {
+    section.append(node('h3', '다음 경기 연습'), node('p', '이 경기에서 복기를 시작할 초반 시각을 확인하지 못했습니다.', 'muted'));
+  }
+
+  const action = node('p', '', 'practice-action');
+  const reason = node('p', '', 'muted');
+  const status = node('p', '', 'muted');
+  status.setAttribute('role', 'status');
+  const fightAction = `[${practice.roleLabel}] 첫 교전에 들어가기 전에 미니맵에서 가장 가까운 아군 한 명의 위치를 확인한다.`;
+  const quickFightAction = `[${practice.roleLabel}] 첫 교전에 들어가기 전에 미니맵을 한 번 본다.`;
+  const easierActions = new Map([[practice.action, practice.small], [fightAction, quickFightAction]]);
+  const relevantActions = new Set([...easierActions.keys(), ...easierActions.values()]);
+  const baseAction = deaths.length ? fightAction : practice.action;
+  const update = note => {
+    action.textContent = note?.result === 'missed' ? (easierActions.get(note.text) ?? note.text) : (note?.text ?? baseAction);
+    reason.textContent = note?.result === 'missed'
+      ? '선택한 연습을 지난번에 시도하지 못했다고 기록했습니다. 다음 경기에서는 한 번 확인하는 데 집중하세요.'
+      : note?.result === 'tried'
+        ? '선택한 연습을 지난번에 시도했다고 기록했습니다. 같은 조건에서 한 번 더 시도해 보세요.'
+        : '';
+    status.textContent = '';
+  };
+  // 같은 포지션의 제안을 사용자가 골랐을 때만 브라우저 기록을 반영한다.
+  let notes = [];
+  try {
+    notes = practiceNotes.read().filter(note => note.result && relevantActions.has(note.text));
+  } catch {
+    // 저장소를 열 수 없어도 전적 기반 복기는 제공한다.
+  }
+  if (notes.length) {
+    const label = node('label', '함께 볼 지난 연습', 'search-label');
+    const select = node('select');
+    const none = node('option', '지난 연습 선택 안 함');
+    none.value = '';
+    select.append(none);
+    [...notes].reverse().forEach((note, index) => {
+      const result = note.result === 'tried' ? '시도했어요' : '이번엔 못 했어요';
+      const option = node('option', `${note.date || '날짜 미확인'} · ${result} · ${note.text}`);
+      option.value = String(notes.length - index - 1);
+      select.append(option);
+    });
+    select.addEventListener('change', () => update(notes[select.value]));
+    label.append(select);
+    section.append(label);
+  }
+  update();
+  section.append(node('h4', '다음 경기에서 연습할 행동'), reason, action, practiceSaveButton(() => action.textContent, status), status);
+  return section;
 }
 
 function renderAccountSummary(data) {
@@ -105,17 +187,8 @@ async function renderMatchFlow(box,item,sequence) {
     const data=await api(`/api/riot/timeline/${encodeURIComponent(item.timeline_ref)}`);
     if (sequence!==autoReportSequence) return;box.replaceChildren();
     if (!data.available) {box.append(node('p','표시할 타임라인 프레임이 없습니다.','empty-state'));return;}
-    const earlyDeaths = data.deaths.filter(t => Number.isFinite(t) && t >= 0 && t < 15);
-    if (earlyDeaths.length) {
-      const scene = node('section', undefined, 'next-game-practice');
-      scene.append(
-        node('h3', `첫 데스 · ${matchClock(Math.min(...earlyDeaths))}`),
-        node('p', '리플레이에서 이 시각으로 이동해 데스 직전 내 위치와 가까운 아군의 위치를 살펴보세요.', 'muted'),
-      );
-      box.append(scene);
-    } else {
-      box.append(node('p', '공식 타임라인에 15분 전 본인 데스 기록이 없습니다. 아래 표에서 초반 흐름을 살펴보세요.', 'muted'));
-    }
+    const practice = renderEvidencePractice(item.role, data);
+    if (practice) box.append(practice);
     box.append(node('h3','같은 포지션 상대와 골드 차이'));
     const points=data.points.filter(p=>Number.isFinite(p.gold_difference));
     if (points.length>1) {
