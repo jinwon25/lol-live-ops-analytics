@@ -1,0 +1,5 @@
+﻿cluster_id,style,code,n_rows,share_pct,eun_share_pct,kr_share_pct,win_rate_pct,mean_duration_sec,mean_max_prob,hybrid_share_pct,mean_gold_share_pct,mean_dmg_share_pct,mean_dmg_taken_share_pct,mean_vision_share_pct,mean_kp_pct,mean_dmg_gold_gap_pp,mean_death_share_pct,mean_deaths,z_gold_share_centroid,z_dmg_share_centroid,z_dmg_taken_share_centroid,z_vision_share_centroid,z_kill_participation_centroid
+2,팀 보조형,low_econ_support,332999,34.34,34.54,34.15,50.97,1787.4,0.6445,51.89,17.72,13.95,18.91,19.69,34.74,-3.77,20.67,6.72,-0.7129,-0.797,-0.1838,-0.0548,-0.5783
+1,앞선 교전형,frontline_brawler,280229,28.9,28.77,29.04,51.03,1826.4,0.5315,83.7,20.56,21.14,22.1,16.95,47.83,0.58,21.14,6.87,0.0041,0.036,0.2923,-0.2864,0.1185
+3,시야 운영형,vision_control,194813,20.09,20.08,20.11,46.35,1733.8,0.5802,70.34,19.47,21.26,17.2,24.84,46.33,1.79,18.31,5.8,-0.0342,0.1048,-0.3776,0.3155,0.0265
+0,팀 캐리형,carry_engine,161564,16.66,16.62,16.71,50.72,1772.9,0.712,41.75,24.38,28.98,21.98,20.09,57.03,4.6,18.68,6.05,1.1481,1.0388,0.3593,0.0841,0.6829
