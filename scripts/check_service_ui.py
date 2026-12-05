@@ -801,6 +801,25 @@ def main():
                             },
                         ],
                         'deaths': timeline_deaths,
+                        'early_death_context': {
+                            'minute': 10.0,
+                            'attackers': 2,
+                            'ward_placed_before_90s': 0,
+                        },
+                        'turning_point': {
+                            'from_minute': 9.0,
+                            'to_minute': 10.01,
+                            'gold_swing': -650,
+                            'gold_difference_after': -200,
+                        },
+                        'objectives': [
+                            {
+                                'minute': 8.2,
+                                'monster': '드래곤',
+                                'ally_secured': True,
+                                'ward_placed_before_60s': 1,
+                            }
+                        ],
                         'caveat': '실제 시각을 흉내 낸 합성 프레임',
                     }
                 )
@@ -818,6 +837,11 @@ def main():
             page.get_by_role('button', name='첫 15분 복기 장면 보기', exact=True).click()
             page.wait_for_selector('.timeline-chart')
             assert page.get_by_role('heading', name='첫 데스 · 10:00', exact=True).is_visible()
+            assert '상대 2명 합류' in page.get_by_role('tabpanel', name='시간대별 흐름').inner_text()
+            turning_card = page.locator('.turning-points-card')
+            assert turning_card.is_visible()
+            assert '-650G' in turning_card.inner_text() and '드래곤' in turning_card.inner_text()
+            assert '실행률' in page.locator('#practice-summary').inner_text()
             assert page.get_by_role('tab', name='시간대별 흐름', exact=True).get_attribute('aria-selected') == 'true'
             guide = page.get_by_role('tabpanel', name='시간대별 흐름').locator('.next-game-practice')
             action = guide.locator('.practice-action')

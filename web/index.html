@@ -92,7 +92,7 @@
       <article class="card insight"><span class="number">02 / BEHAVIOR</span><h3>한 경기의 행동은 어떻게 나뉠까?</h3><p>역할 안에서 표준화한 행동 지표로 네 가지 경기별 유형을 살펴봅니다.</p><div class="evidence-note">관측 단위: 경기×참여자<br>군집에는 승패와 경기 흐름의 영향도 남습니다.</div><button class="text-button" data-question="행동 유형과 군집의 한계는?">유형의 해석 범위 ↗</button></article>
       <article class="card insight accent"><span class="number">03 / PRACTICE</span><h3>다음 경기에서 무엇을 확인할까?</h3><p>시야 확보나 교전 준비처럼 직접 되짚을 행동을 하나 고르고 기록해보세요.</p><div class="evidence-note">연습 과제: 검토할 가설<br>효과를 판단하려면 반복 관찰과 조건 비교가 필요합니다.</div><button class="text-button" data-open="review">복기 노트 시작 ↗</button></article>
     </div>
-    <div class="two-column"><article class="card"><div class="section-title"><h2>경기별 행동 유형</h2><span>기존 K=4 집계</span></div><div id="segment-bars"></div><p class="muted">표본 비중이며 개인의 성격이나 장기적 성향을 뜻하지 않습니다.</p></article><article class="card"><p class="eyebrow">OFFICIAL REFERENCE</p><h2>현재 공식 자료</h2><a href="/assets/images/manifest.json" target="_blank" rel="noopener">이미지·아이콘 출처</a><p id="official-reference">확인 중</p><div id="official-links" class="source-list"></div><p class="muted">정적 자료는 챔피언 기본 정보입니다. 현재 패치 경기 통계는 후속 수집 단계에서 연결합니다.</p></article></div>
+    <div class="two-column"><article class="card"><div class="section-title"><h2>경기별 행동 유형</h2><span>기존 K=4 집계</span></div><div id="segment-bars"></div><p class="muted">표본 비중이며 개인의 성격이나 장기적 성향을 뜻하지 않습니다.</p><div id="backfill-v2-summary" class="backfill-v2-summary" hidden></div></article><article class="card"><p class="eyebrow">OFFICIAL REFERENCE</p><h2>현재 공식 자료</h2><a href="/assets/images/manifest.json" target="_blank" rel="noopener">이미지·아이콘 출처</a><p id="official-reference">확인 중</p><div id="official-links" class="source-list"></div><p class="muted">정적 자료는 챔피언 기본 정보입니다. 현재 패치 경기 통계는 후속 수집 단계에서 연결합니다.</p></article></div>
     </details>
     <details class="assistant-drawer"><summary id="tab-assistant">분석 근거를 도우미에게 묻기</summary>
   <section id="assistant" aria-labelledby="assistant-heading">
@@ -119,6 +119,7 @@
     </div>
     <article class="card notebook">
       <div class="section-title"><h2 id="practice-log-heading" tabindex="-1">연습 행동과 결과</h2><span id="note-count">0 / 10개</span></div>
+      <p id="practice-summary" class="practice-progress muted" aria-live="polite" hidden></p>
       <p class="muted">다음 경기에서 해볼 행동을 하나 기록하세요. 경기 후에는 시도 여부를 직접 남길 수 있습니다. 이 브라우저에 최대 10개를 보관합니다.</p>
       <form id="note-form"><label class="search-label" for="practice-note">복기 질문 또는 행동 한 가지</label><div class="note-input"><input id="practice-note" name="practice_note" maxlength="200" required autocomplete="off" placeholder="예: 첫 드래곤 전 시야를 확보한 시점과 경로를 되짚기…"><button class="primary" type="submit">기록</button></div></form>
       <ul id="practice-list"></ul><p id="note-status" role="status" class="muted"></p>

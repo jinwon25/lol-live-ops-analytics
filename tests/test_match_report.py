@@ -38,3 +38,22 @@ class MatchReportTests(unittest.TestCase):
         self.assertIsNone(report['metrics']['damage_share'])
         self.assertEqual(report['focus']['id'], 'vision')
         self.assertTrue(report['questions'])
+
+    def test_dynamic_focus_reacts_to_excess_death_share_and_low_vision(self):
+        item = normalize_match(synthetic_match(), 'synthetic-self')
+        item.update(
+            role='BOT',
+            deaths=8,
+            team_deaths=24,
+            team_gold=50000,
+            team_damage=100000,
+            team_vision=120,
+        )
+        death_report = match_report(item)
+        self.assertEqual(death_report['focus']['id'], 'fight_setup')
+        self.assertTrue(any('팀 전체 데스의 33.3%' in fact for fact in death_report['facts']))
+
+        item.update(deaths=2, vision=4, team_vision=120)
+        vision_report = match_report(item)
+        self.assertEqual(vision_report['focus']['id'], 'vision')
+        self.assertTrue(any('시야 비중' in fact for fact in vision_report['facts']))

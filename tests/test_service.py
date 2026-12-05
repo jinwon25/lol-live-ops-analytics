@@ -26,6 +26,9 @@ class ServiceTests(unittest.TestCase):
         self.assertFalse(data['match_scope']['is_current_match_data'])
         self.assertEqual(data['match_scope']['patches'], ['15.1', '15.3'])
         self.assertTrue(data['static_data']['source_url'].startswith('https://ddragon.leagueoflegends.com/'))
+        self.assertIsNotNone(data.get('backfill_v2'))
+        self.assertEqual(data['backfill_v2']['games'], 96997)
+        self.assertEqual(len(data['backfill_v2']['player_profiles']), 4)
 
     def test_champion_search_and_unknown_id(self):
         self.assertEqual(self.client.get('/api/champions?q=Ezreal').json()['items'][0]['id'], 'Ezreal')

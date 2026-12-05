@@ -121,6 +121,21 @@
 .style-guidance ul { margin:0 0 8px; padding-left:18px; font-size:13px; line-height:1.55; }
 .style-guidance li { margin-bottom:4px; overflow-wrap:anywhere; }
 .style-profile-caveat { margin:8px 0 0; font-size:11px; }
+.style-prob-item.is-alert .style-prob-head { color:#e06c75; }
+.style-prob-item.is-alert .style-prob-fill { background:#e06c75; }
+.turning-points-card,.match-team-shares { margin-bottom:16px; padding:14px 16px; border:1px solid var(--line); background:var(--surface-input); border-radius:4px; }
+.turning-points-card h3,.match-team-shares h3 { margin:0 0 8px; font-size:15px; }
+.turning-points-card h4 { margin:12px 0 8px; font-size:13px; }
+.turning-points-card p,.match-team-shares p { margin:0 0 8px; font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+.turning-highlight { font-weight:600; color:var(--brand-gold); }
+.objective-chip-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.objective-chip { display:inline-block; padding:4px 9px; border-radius:3px; font-size:12px; border:1px solid var(--line); background:var(--surface); }
+.objective-chip.ally { border-color:#75623b; color:var(--brand-gold); }
+.objective-chip.enemy { color:var(--muted); }
+.practice-progress { margin:0 0 10px; font-size:13px; font-weight:600; color:var(--brand-gold); }
+.backfill-v2-summary { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+.backfill-v2-summary h3 { margin:0 0 6px; font-size:14px; }
+.backfill-v2-summary p { font-size:12px; margin:0 0 8px; line-height:1.55; }
 .match-role-control { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
 .match-role-control select { flex:1; padding:6px 10px; font-size:12px; height:34px; }
 select:not([multiple]):not([size]) {

@@ -95,9 +95,18 @@ function renderEvidencePractice(role, data) {
     Number.isFinite(point.minute) && Math.abs(point.minute - 10) <= 1 && Number.isFinite(point.gold))
     .reduce((best, point) => !best || Math.abs(point.minute - 10) < Math.abs(best.minute - 10) ? point : best, null);
   if (deaths.length) {
+    const ctx = data.early_death_context;
+    let deathDetail = '공식 타임라인의 본인 첫 데스입니다. 리플레이에서 이 시각 직전의 내 위치와 가까운 아군 위치를 확인하세요.';
+    if (ctx && Number.isFinite(ctx.attackers)) {
+      const wardText = ctx.ward_placed_before_90s > 0
+        ? `직전 90초 내 와드 ${ctx.ward_placed_before_90s}개 설치`
+        : '직전 90초 내 본인 와드 설치 없음';
+      const foeText = ctx.attackers >= 2 ? `상대 ${ctx.attackers}명 합류` : '상대 단독 교전';
+      deathDetail = `공식 타임라인의 본인 첫 데스입니다(${foeText} · ${wardText}). 리플레이에서 이 시각 직전의 시야와 가까운 아군 위치를 확인하세요.`;
+    }
     section.append(
       node('h3', `첫 데스 · ${matchClock(Math.min(...deaths))}`),
-      node('p', '공식 타임라인의 본인 첫 데스입니다. 리플레이에서 이 시각 직전의 내 위치와 가까운 아군 위치를 확인하세요.', 'muted'),
+      node('p', deathDetail, 'muted'),
     );
   } else if (nearTen) {
     section.append(
@@ -241,6 +250,82 @@ function renderMatchTeam(box,item) {
   });table.append(body);wrap.append(table);box.append(wrap,node('p','수치는 종료 시점의 기록입니다. 높은 수치만으로 기여도·팀운·실력을 판정하지 않습니다.','muted'));
 }
 
+function renderTurningPoints(data) {
+  const turning = data.turning_point;
+  const objectives = Array.isArray(data.objectives) ? data.objectives : [];
+  if (!turning && !objectives.length) return null;
+  const card = node('section', undefined, 'turning-points-card');
+  card.setAttribute('aria-label', '핵심 전환 장면');
+  card.append(node('p', '리플레이에서 먼저 열어볼 장면', 'section-kicker'), node('h3', '핵심 전환 장면'));
+  if (turning) {
+    card.append(
+      node(
+        'p',
+        `최대 격차 하락 · ${matchClock(turning.from_minute)} → ${matchClock(turning.to_minute)} (${turning.gold_swing.toLocaleString('ko-KR')}G)`,
+        'turning-highlight',
+      ),
+      node(
+        'p',
+        '상대 포지션 대비 골드 차이가 가장 크게 꺾인 구간입니다. 이 1분 동안 어떤 싸움·귀환·오브젝트 선택이 있었는지 리플레이로 확인해 보세요.',
+        'muted',
+      ),
+    );
+  }
+  if (objectives.length) {
+    const prepped = objectives.filter(item => item.ward_placed_before_60s > 0).length;
+    card.append(
+      node('h4', `주요 오브젝트 시야 준비 · ${objectives.length}건 중 처치 1분 전 본인 와드 ${prepped}건`),
+    );
+    const chips = node('div', undefined, 'objective-chip-list');
+    objectives.forEach(item => {
+      const outcome = item.ally_secured ? '아군 확보' : '상대 확보';
+      const ward = item.ward_placed_before_60s > 0 ? `사전 와드 ${item.ward_placed_before_60s}` : '사전 와드 없음';
+      chips.append(
+        node(
+          'span',
+          `${matchClock(item.minute)} ${item.monster} · ${outcome} · ${ward}`,
+          item.ally_secured ? 'objective-chip ally' : 'objective-chip enemy',
+        ),
+      );
+    });
+    card.append(chips);
+  }
+  return card;
+}
+
+function renderMatchTeamShares(item) {
+  const pairs = [
+    ['골드 비중', item.gold, item.team_gold, false],
+    ['챔피언 피해', item.damage, item.team_damage, false],
+    ['받은 피해', item.damage_taken, item.team_damage_taken, false],
+    ['시야 비중', item.vision, item.team_vision, false],
+    ['데스 비중', item.deaths, item.team_deaths, true],
+  ].filter(([, val, total]) => Number.isFinite(val) && Number.isFinite(total) && total > 0 && val >= 0);
+  if (pairs.length < 3) return null;
+  const section = node('section', undefined, 'match-team-shares');
+  section.setAttribute('aria-label', '이번 경기 팀 내 비중');
+  section.append(node('h3', '이번 판 우리 팀 안에서의 내 비중'));
+  const grid = node('div', undefined, 'style-prob-list');
+  pairs.forEach(([label, val, total, isRisk]) => {
+    const pct = Math.round((val / total) * 1000) / 10;
+    const cls = isRisk && pct >= 25 ? 'style-prob-item is-alert' : (!isRisk && pct >= 25 ? 'style-prob-item is-primary' : 'style-prob-item');
+    const row = node('div', undefined, cls);
+    const head = node('div', undefined, 'style-prob-head');
+    head.append(node('span', label), node('strong', `${pct.toFixed(1)}%`));
+    const track = node('div', undefined, 'style-prob-track');
+    const fill = node('span', undefined, 'style-prob-fill');
+    fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    track.append(fill);
+    row.append(head, track);
+    grid.append(row);
+  });
+  section.append(
+    grid,
+    node('p', '우리 팀 5명 합계를 100%로 둔 상대 비중입니다. 팀 승패나 경기 길이와 무관하게 내가 팀에서 맡은 역할을 보여줍니다.', 'muted'),
+  );
+  return section;
+}
+
 async function renderMatchFlow(box,item,sequence) {
   box.replaceChildren();
   if (!item.timeline_ref) {box.append(node('p','이 경기의 흐름을 보려면 전적을 다시 불러와주세요. 경기 연결은 조회 후 30분 동안 유지됩니다.','empty-state'));return;}
@@ -251,6 +336,8 @@ async function renderMatchFlow(box,item,sequence) {
     if (!data.available) {box.append(node('p','표시할 타임라인 프레임이 없습니다.','empty-state'));return;}
     const practice = renderEvidencePractice(item.role, data);
     if (practice) box.append(practice);
+    const turning = renderTurningPoints(data);
+    if (turning) box.append(turning);
     box.append(node('h3','같은 포지션 상대와 골드 차이'));
     const points=data.points.filter(p=>Number.isFinite(p.gold_difference));
     if (points.length>1) {

@@ -108,6 +108,22 @@ async function load() {
       fill.style.width = `${Math.max(0, Math.min(100, Number(item.share_pct)))}%`; track.append(fill); row.append(label, track); $('segment-bars').append(row);
     });
     $('official-reference').textContent = `정적 자료 ${data.static_data.version} · 패치 노트 ${data.patch_notes.patch}. 정적 자료 확인 ${new Date(data.static_data.checked_at).toLocaleDateString('ko-KR')}.`;
+    const backfillBox = $('backfill-v2-summary');
+    if (backfillBox && data.backfill_v2?.player_profiles?.length) {
+      const bf = data.backfill_v2;
+      backfillBox.replaceChildren(
+        node('h3', `확장 연구 v2 · EUN·KR ${bf.games.toLocaleString('ko-KR')}경기 (${bf.patches}개 패치)`),
+        node('p', `KR이 ${bf.patches}개 중 ${bf.eun_longer_patches}개 패치에서 경기 시간이 짧았고(중앙값 차이 ${bf.median_duration_diff_sec}초), 팀 내 비중 5축 Soft GMM으로 4개 직관 유형을 도출했습니다.`, 'muted'),
+      );
+      bf.player_profiles.forEach(item => {
+        const row = node('div', undefined, 'bar-row'), label = node('div', undefined, 'bar-label');
+        label.append(node('span', item.style), node('span', `${item.share_pct}%`));
+        const track = node('div', undefined, 'bar-track'), fill = node('div', undefined, 'bar-fill');
+        fill.style.width = `${Math.max(0, Math.min(100, Number(item.share_pct)))}%`; track.append(fill); row.append(label, track); backfillBox.append(row);
+      });
+      backfillBox.append(node('p', bf.caveat, 'muted'));
+      backfillBox.hidden = false;
+    }
     $('official-links').replaceChildren(externalLink('공식 패치 노트', data.patch_notes.url), externalLink('챔피언 정적 자료 원본', data.static_data.source_url));
     renderChampions();
     window.ChampionInsights?.render();
@@ -195,10 +211,22 @@ function offerNoteUndo(removed) {
   deletedNotes = removed; $('undo-note-delete').hidden = !removed.length;
   if (removed.length) $('undo-note-delete').focus();
 }
+function updatePracticeSummary(items) {
+  const summary = $('practice-summary');
+  if (!summary) return;
+  if (!items.length) { summary.textContent = ''; summary.hidden = true; return; }
+  const tried = items.filter(item => item.result === 'tried').length;
+  const missed = items.filter(item => item.result === 'missed').length;
+  const pending = items.length - tried - missed;
+  const reviewed = tried + missed;
+  const rateText = reviewed ? ` · 실행률 ${Math.round((tried / reviewed) * 100)}%` : '';
+  summary.textContent = `연습 현황: 시도했어요 ${tried} · 이번엔 못 했어요 ${missed} · 미기록 ${pending}${rateText}`;
+  summary.hidden = false;
+}
 function renderNotes() {
   $('practice-list').replaceChildren();
   try {
-    const items = practiceNotes.read(); $('note-count').textContent = `${items.length} / 10개`;
+    const items = practiceNotes.read(); $('note-count').textContent = `${items.length} / 10개`; updatePracticeSummary(items);
     if (!items.length) {$('practice-list').append(node('li','다음 경기에서 확인할 행동을 하나 남겨보세요.','muted')); return;}
     items.forEach(item => {
       const row = node('li'), remove = node('button','삭제','text-button');
@@ -213,7 +241,7 @@ function renderNotes() {
       result.addEventListener('change', () => {
         try {
           practiceNotes.setResult(item, result.value);
-          item.result = result.value;
+          item.result = result.value; updatePracticeSummary(practiceNotes.read());
           $('note-status').textContent = result.value ? '연습 결과를 기록했습니다.' : '연습 결과를 지웠습니다.';
         } catch (error) {
           result.value = item.result;
@@ -525,6 +553,8 @@ function renderAutoReport(item, peers = []) {
     flowTab.click();
   } : null);
   if (practice) overviewPane.append(practice);
+  const teamShares = typeof renderMatchTeamShares === 'function' ? renderMatchTeamShares(item) : null;
+  if (teamShares) overviewPane.append(teamShares);
   const grid = node('div',undefined,'report-insights'), facts = node('section'), questions = node('section');
   facts.append(node('h3','수치에서 확인한 사실'));
   const list = node('ul'); report.facts.forEach(text => list.append(node('li',text))); facts.append(list);

@@ -42,7 +42,7 @@
       if (data.available) {
         box.append(node('p',`수집 시각 ${new Date(data.collected_at).toLocaleString('ko-KR')} · 경기 범위 ${new Date(data.period.first).toLocaleDateString('ko-KR')}–${new Date(data.period.last).toLocaleDateString('ko-KR')}`,'muted'));
         data.caveats.forEach(t=>box.append(node('p',t,'muted'))); data.sources.forEach(s=>box.append(externalLink(s.title,s.url)));
-        box.append(node('p','자동 주기 수집은 아직 설정하지 않았습니다. 수집 후 3일이 지나거나 정적 패치가 달라지면 갱신 필요로 표시합니다.','muted'));
+        box.append(node('p','GitHub Actions 정기 수집(6시간 간격, 최근 7일 누적) 워크플로와 별도로 로컬 파일을 표시합니다. 수집 후 3일이 지나거나 정적 패치가 달라지면 갱신 필요로 표시합니다.','muted'));
       }
     } catch(error) {$('meta-status').textContent=error.message;}
   }

@@ -357,6 +357,39 @@ async def riot_timeline(token: str):
         raise HTTPException(error.status, error.message, headers=headers) from None
 
 
+def _load_backfill_v2_overview() -> dict[str, Any] | None:
+    """Load PII-free 97k backfill v2 summary rows for the data insights drawer."""
+    try:
+        player_rows = rows('backfill_seg_v2_player_profiles.csv')
+        tempo_rows = rows('backfill_patch_region_tempo.csv')
+    except OSError:
+        return None
+    if not player_rows or not tempo_rows:
+        return None
+    duration_diffs = sorted(float(row['duration_diff_eun_minus_kr_sec']) for row in tempo_rows)
+    mid = len(duration_diffs) // 2
+    median_diff = (
+        duration_diffs[mid] if len(duration_diffs) % 2 == 1 else (duration_diffs[mid - 1] + duration_diffs[mid]) / 2.0
+    )
+    eun_longer = sum(1 for val in duration_diffs if val > 0)
+    return {
+        'games': 96997,
+        'patches': len(tempo_rows),
+        'eun_longer_patches': eun_longer,
+        'median_duration_diff_sec': round(median_diff, 1),
+        'player_profiles': [
+            {
+                'style': row['style'],
+                'share_pct': float(row['share_pct']),
+                'win_rate_pct': float(row['win_rate_pct']),
+                'n_players': int(row['n_players']),
+            }
+            for row in player_rows
+        ],
+        'caveat': 'EUN·KR 97주 연쇄 백필(2025.01–2026.11) 참고 집계입니다. 경기 당시 티어가 없어 동티어 기준선으로 사용하지 않습니다.',
+    }
+
+
 @lru_cache(maxsize=1)
 def _cached_overview() -> dict[str, Any]:
     cat = catalogue()
@@ -370,6 +403,7 @@ def _cached_overview() -> dict[str, Any]:
         'static_data': {key: cat[key] for key in ['version', 'checked_at', 'source_url', 'realm', 'locale']},
         'diversity': rows('diversity.csv'),
         'segments': rows('segment_summary.csv'),
+        'backfill_v2': _load_backfill_v2_overview(),
         'review_focuses': [{'id': key, **value} for key, value in FOCUSES.items()],
         'patch_notes': {
             'patch': '26.19',
