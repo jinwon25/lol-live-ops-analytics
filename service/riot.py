@@ -29,6 +29,7 @@ from service.riot_transport import (
     record_cache_hit,
     record_riot_api_call,
 )
+from service.style_profile import summarize_recent_style
 from service.timeline import timeline_summary
 
 logger = logging.getLogger(__name__)
@@ -55,6 +56,7 @@ MIN_GAME_DURATION_SECONDS = 300
 MAX_GAME_DURATION_SECONDS = 5400
 MAX_GOLD_EARNED = 100000
 MAX_CHAMPION_DAMAGE = 500000
+MAX_DAMAGE_TAKEN = 500000
 MAX_VISION_SCORE = 1000
 MAX_KILLS = 200
 MAX_DEATHS = 200
@@ -406,6 +408,7 @@ class RiotGateway:
                 'source': 'Riot 공식 API · KR 솔로듀오',
                 'current_rank': current_rank,
                 'items': items,
+                'style_profile': summarize_recent_style(items),
                 'skipped': skipped_count,
                 'exclusion_counts': excluded_reasons,
                 'cached': False,
@@ -553,10 +556,18 @@ def normalize_match(data, puuid):
         value = source.get(field)
         return value if type(value) is int and 0 <= value <= maximum else None
 
+    def bounded_team_sum(field, maximum):
+        values = [bounded_count(participant, field, maximum) for participant in team]
+        return sum(values) if all(value is not None for value in values) else None
+
     lane_cs = bounded_count(player, 'totalMinionsKilled', MAX_MINIONS_KILLED)
     jungle_cs = bounded_count(player, 'neutralMinionsKilled', MAX_MINIONS_KILLED)
-    team_damage = [participant.get('totalDamageDealtToChampions') for participant in team]
-    valid_damage = all(type(value) is int and 0 <= value <= MAX_CHAMPION_DAMAGE for value in team_damage)
+    team_damage = bounded_team_sum('totalDamageDealtToChampions', MAX_CHAMPION_DAMAGE)
+    team_gold = bounded_team_sum('goldEarned', MAX_GOLD_EARNED)
+    team_damage_taken = bounded_team_sum('totalDamageTaken', MAX_DAMAGE_TAKEN)
+    team_vision = bounded_team_sum('visionScore', MAX_VISION_SCORE)
+    team_deaths = bounded_team_sum('deaths', MAX_DEATHS)
+    damage_taken = bounded_count(player, 'totalDamageTaken', MAX_DAMAGE_TAKEN)
     scoreboard = []
     for participant in participants:
         champ = next(
@@ -596,7 +607,12 @@ def normalize_match(data, puuid):
         'deaths': bounded_count(player, 'deaths', MAX_DEATHS),
         'scoreboard': scoreboard,
         'cs': lane_cs + jungle_cs if lane_cs is not None and jungle_cs is not None else None,
-        'team_damage': sum(team_damage) if valid_damage else None,
+        'team_damage': team_damage,
+        'team_gold': team_gold,
+        'damage_taken': damage_taken,
+        'team_damage_taken': team_damage_taken,
+        'team_vision': team_vision,
+        'team_deaths': team_deaths,
     }
 
 

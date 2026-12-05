@@ -859,6 +859,40 @@ def main():
                 """renderEvidencePractice('BOT', {deaths: [null, 18], points: [{minute: 10, gold: null}]})
                     .textContent.includes('초반 시각을 확인하지 못했습니다')"""
             )
+            page.evaluate(
+                """renderAccountSummary({
+                    source: '합성 테스트',
+                    current_rank: {tier: 'SILVER', rank: 'II', leaguePoints: 45},
+                    items: [{champion_id: 'Ezreal', champion_name: '이즈리얼', win: true}],
+                    skipped: 0,
+                    cached: false,
+                    caveat: '합성 조회 범위',
+                    style_profile: {
+                        available: true,
+                        games_analyzed: 5,
+                        primary_role_label: '원딜',
+                        headline: '앞선 교전형 (52%) + 시야 운영형 (31%) 혼합',
+                        summary: '앞에서 먼저 싸움을 열고 피해를 대신 받아 주는 타입',
+                        probabilities: [
+                            {style: '앞선 교전형', pct: 52},
+                            {style: '시야 운영형', pct: 31},
+                            {style: '팀 캐리형', pct: 12},
+                            {style: '팀 보조형', pct: 5}
+                        ],
+                        strength: '팀 대신 맞아가며 싸움 각을 여는 적극성이 좋습니다.',
+                        role_context: null,
+                        improvements: ['팀 전체 데스의 27.5%가 집중됐습니다. 첫 데스 직전에 아군이 가까이 있었는지 확인해 보세요.'],
+                        recommended_action: '싸움을 걸기 직전 미니맵에서 가장 가까운 아군 2명이 바로 합류할 수 있는지 먼저 보세요.',
+                        baseline_scope: 'KR 시즌 16 백필 표본',
+                        caveat: '동티어 실력 점수가 아닙니다.'
+                    }
+                })"""
+            )
+            style_card = page.locator('.style-profile-card')
+            assert style_card.is_visible()
+            assert '앞선 교전형 (52%) + 시야 운영형 (31%) 혼합' in style_card.inner_text()
+            style_card.get_by_role('button', name='이 보완 행동 저장', exact=True).click()
+            assert page.locator('#practice-list li').filter(has_text='가장 가까운 아군 2명').count() == 1
             for width in [320, 390, 768, 1024, 1440, 1920, 2560]:
                 page.set_viewport_size({'width': width, 'height': 844})
                 for name in ['핵심 요약', '팀 비교', '시간대별 흐름']:

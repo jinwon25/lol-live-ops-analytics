@@ -154,6 +154,66 @@ function renderEvidencePractice(role, data) {
   return section;
 }
 
+function renderStyleProfile(profile) {
+  if (!profile) return null;
+  if (!profile.available) {
+    return profile.reason ? node('p', profile.reason, 'muted style-profile-note') : null;
+  }
+  const card = node('section', undefined, 'style-profile-card');
+  card.setAttribute('aria-label', '최근 경기 플레이 유형');
+  const kicker = `최근 ${profile.games_analyzed}경기 플레이 유형${profile.primary_role_label ? ` · 주 포지션 ${profile.primary_role_label}` : ''}`;
+  card.append(
+    node('p', kicker, 'section-kicker'),
+    node('h3', profile.headline),
+    node('p', profile.summary, 'muted'),
+  );
+  if (Array.isArray(profile.probabilities) && profile.probabilities.length) {
+    const list = node('div', undefined, 'style-prob-list');
+    profile.probabilities.forEach((entry, index) => {
+      const item = node('div', undefined, index === 0 ? 'style-prob-item is-primary' : 'style-prob-item');
+      const head = node('div', undefined, 'style-prob-head');
+      head.append(node('span', entry.style), node('strong', `${entry.pct}%`));
+      const track = node('div', undefined, 'style-prob-track');
+      const fill = node('span', undefined, 'style-prob-fill');
+      fill.style.width = `${Math.max(0, Math.min(100, Number(entry.pct) || 0))}%`;
+      track.append(fill);
+      item.append(head, track);
+      list.append(item);
+    });
+    card.append(list);
+  }
+  const guidance = node('div', undefined, 'style-guidance');
+  if (profile.strength) guidance.append(node('p', `강점: ${profile.strength}`));
+  if (profile.role_context) guidance.append(node('p', `포지션 참고: ${profile.role_context}`, 'muted'));
+  if (Array.isArray(profile.improvements) && profile.improvements.length) {
+    guidance.append(node('h4', '보완해 볼 점'));
+    const ul = node('ul');
+    profile.improvements.forEach(text => ul.append(node('li', text)));
+    guidance.append(ul);
+  }
+  card.append(guidance);
+  if (profile.recommended_action) {
+    const controls = node('div', undefined, 'practice-controls');
+    const status = node('p', '', 'muted');
+    status.setAttribute('role', 'status');
+    const saveBtn = node('button', '이 보완 행동 저장', 'text-button');
+    saveBtn.addEventListener('click', () => {
+      try {
+        practiceNotes.save(profile.recommended_action);
+        renderNotes();
+        status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
+      } catch (error) {
+        status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
+      }
+    });
+    controls.append(saveBtn);
+    card.append(controls, status);
+  }
+  const metaParts = [profile.baseline_scope, profile.caveat].filter(Boolean);
+  if (metaParts.length) card.append(node('p', metaParts.join(' · '), 'muted style-profile-caveat'));
+  return card;
+}
+
 function renderAccountSummary(data) {
   const box=$('account-summary');box.replaceChildren();box.hidden=false;
   const rank=node('div',undefined,'account-rank'); rank.append(node('small','현재 솔로랭크'));
@@ -166,6 +226,8 @@ function renderAccountSummary(data) {
   disclosure.append(node('p',`${data.source} · 분석 ${data.items.length}경기 · 제외 ${data.skipped}경기${data.cached?' · 60초 캐시':''}`,'muted'),node('p',data.caveat,'muted'));
   if (data.exclusion_counts) Object.entries(data.exclusion_counts).forEach(([reason,count])=>disclosure.append(node('p',`${reason} ${count}경기`,'muted')));
   if (data.checked_at) disclosure.append(node('p',`조회 ${new Date(data.checked_at).toLocaleString('ko-KR')}`,'muted')); box.append(disclosure);
+  const styleCard = renderStyleProfile(data.style_profile);
+  if (styleCard) box.append(styleCard);
 }
 
 function renderMatchTeam(box,item) {

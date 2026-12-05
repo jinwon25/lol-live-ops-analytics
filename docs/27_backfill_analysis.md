@@ -118,12 +118,12 @@ MOBA 플레이어 프로파일링 레퍼런스(Drachen·Sifa·Bauckhage의 Soft/
 
 > **해석 경계**: 본 96,997경기 마트는 경기 당시 티어가 확인되지 않으므로(`solo_tier = UNKNOWN`), 아브실골 동티어 승률·백분위나 "내 티어 안에서의 실력 점수"로 사용하지 않는다. 아래 내용은 복기 흐름과 유저 그룹·보완점 안내를 정교화하는 참고 근거로만 활용한다.
 
-1. **최근 5~10경기 기준 '내 유저 그룹' 카드 + 혼합(%) 표시**:
-   - 단일 경기(1판)만 보면 63.1%가 혼합 상태고 인접 경기 유지율도 ~33%에 불과하므로, 1판만으로 유저를 단정하지 않는다.
-   - 대신 현재 서비스의 **최근 완료 경기 5/10개 조회**([service/riot.py](../service/riot.py)의 팀 5명 합계로 추가 API 호출 없이 팀 내 비중 5축 계산 가능)를 활용해 Tier 2 방식으로 **내 평소 그룹(확신도 ≥ 0.65면 단일 배지, 미만이면 상위 2개 혼합 비중 %)**을 보여주고, 개별 경기에서는 **평소 내 그룹 대비 이번 경기의 변화**를 함께 안내할 수 있다.
-2. **그룹 × 포지션 결합 개선/보완점 제시 (`build_coaching_feedback`)**:
-   - `팀 보조형`이 원딜이라면 초반 CS·딜 전환 보완을 우선하고, 서포터라면 긍정적으로 해석하며 시야·합류 루틴을 점검하는 식으로 **포지션 맥락을 결합**한다.
-   - 현재 [web/match_views.js](../web/match_views.js)의 '15분 전 첫 데스 유무' 분기에 더해, 실측에서 각 그룹 1위 보완 트리거로 확인된 **① 골드 대비 딜 비중 부족(`팀 캐리형`), ② 팀 데스 25%↑ 집중 & 시야 공백(`앞선 교전형`), ③ 오브젝트 교전 고립(`팀 보조형`·`시야 운영형`)**을 다음 경기 연습 행동 후보로 연결할 수 있다.
+1. **최근 5~10경기 기준 '내 유저 그룹' 카드 + 혼합(%) 표시 (서비스 연결 완료)**:
+   - 단일 경기(1판)만 보면 63.1%가 혼합 상태고 인접 경기 유지율도 ~33%에 불과하므로, 1판만으로 유저를 단정하지 않고 **최소 3경기 이상**일 때만 안내한다.
+   - [service/riot.py](../service/riot.py)의 팀 5명 합계로 추가 API 호출 없이 팀 내 비중 5축을 계산하고, [service/style_profile.py](../service/style_profile.py)가 경량 KR 참고 파라미터([style_reference_v2.json](../service/data/style_reference_v2.json))로 사후 확률을 산출해 [web/match_views.js](../web/match_views.js) 계정 요약 아래에 단일 배지(`p ≥ 0.65`) 또는 상위 2개 혼합 비중(%)으로 렌더링한다.
+2. **그룹 × 포지션 결합 개선/보완점 제시 (서비스 연결 완료)**:
+   - `팀 보조형`이 원딜이라면 초반 CS·딜 전환 보완을 우선하고, 서포터라면 건강한 자원 양보로 해석하며 시야·합류 루틴을 안내하는 식으로 **포지션 맥락을 결합**했다.
+   - 실측에서 각 그룹 1위 보완 트리거로 확인된 **① 골드 대비 딜 비중 부족, ② 팀 데스 25%↑ 집중, ③ 교전 고립, ④ 시야 공백**을 감지해 1클릭으로 브라우저 행동 노트에 저장할 수 있게 연결했다.
 3. **첫 15분 복기와 동일 패치 비교 규칙의 유지**:
    - KR은 EUN 대비 경기당 중앙값이 64초 짧고 총 킬·오브젝트 수는 적으면서 시야 점수가 높아 초반 15분 안팎의 교전·시야 주도권 비중이 크다 → **첫 15분 타임라인** 복기 창구 유지.
    - 시즌 15→16 시야 점수 급등(+27~32%)과 v1 드리프트(19.0%p)가 보여주듯 패치·시즌이 다르면 절대 수치 비교가 왜곡된다 → 보관함 두 경기 비교([web/reports.js](../web/reports.js))의 **동일 게임 버전 제한**과 **팀 내 상대 비중 지표** 병행이 타당하다.
@@ -138,8 +138,9 @@ python scripts/run_backfill_pipeline.py --status
 # 2) 게시본 기반 확장 메타·지역·v1 군집 재현 분석 (outputs/backfill_*.csv)
 python src/analyze_backfill.py
 
-# 3) 고도화 v2 세그멘테이션(v1 vs v2 벤치마크 + 2-Tier Soft GMM + 코칭 트리거)
+# 3) 고도화 v2 세그멘테이션(v1 vs v2 벤치마크 + 2-Tier Soft GMM + 경량 KR 참고 파라미터)
 python src/segment_v2.py
+python src/segment_v2.py --export-reference-only
 ```
 
-관련 테스트: `python -m pytest tests/test_backfill_pipeline.py tests/test_analyze_backfill.py tests/test_segment_v2.py -v`
+관련 테스트: `python -m pytest tests/test_backfill_pipeline.py tests/test_analyze_backfill.py tests/test_segment_v2.py tests/test_style_profile.py -v`

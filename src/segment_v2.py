@@ -31,6 +31,8 @@ from src.analyze_backfill import DEFAULT_OUT_DIR, DEFAULT_WORK_DIR, latest_publi
 from src.segment import FEATURES as V1_FEATURES  # noqa: E402
 from src.segment import RNG, role_internal_z  # noqa: E402
 
+DEFAULT_SERVICE_REF_PATH = ROOT / 'service/data/style_reference_v2.json'
+
 SHARE_FEATURES = [
     'gold_share',
     'dmg_share',
@@ -488,6 +490,11 @@ def fit_two_tier_gmm(
                     }
                 )
             player_profiles = pd.DataFrame(p_rows).sort_values('share_pct', ascending=False).reset_index(drop=True)
+            service_reference = _build_service_reference_payload(scored, player_gmm, player_label_map)
+        else:
+            service_reference = None
+    else:
+        service_reference = None
 
     return {
         'match_profiles': match_profiles,
@@ -498,7 +505,97 @@ def fit_two_tier_gmm(
         'split_half_summary': split_half_summary,
         'tier1_hybrid_pct': round(float(scored['is_hybrid'].mean() * 100.0), 2),
         'tier2_players': int(player_profiles['n_players'].sum()) if not player_profiles.empty else 0,
+        'service_reference': service_reference,
     }
+
+
+def _build_service_reference_payload(
+    prepared: pd.DataFrame,
+    player_gmm: GaussianMixture,
+    player_label_map: dict[int, str],
+) -> dict[str, Any]:
+    """Serialize PII-free KR role baselines and Tier-2 GMM parameters for lightweight service inference."""
+    kr = prepared[prepared['region'] == 'KR']
+    baseline_source = kr if not kr.empty else prepared
+    latest_season = str(baseline_source['season'].max())
+    season_rows = baseline_source[baseline_source['season'] == latest_season]
+    if season_rows['role'].nunique() == 5 and len(season_rows) >= 500:
+        baseline_frame = season_rows
+        baseline_scope = f'KR 시즌 {latest_season} 백필 표본 ({baseline_frame["game_id"].nunique():,}경기)'
+    else:
+        baseline_frame = baseline_source
+        baseline_scope = f'백필 전체 참고 표본 ({baseline_frame["game_id"].nunique():,}경기)'
+
+    role_baselines: dict[str, dict[str, dict[str, float]]] = {}
+    for role, group in baseline_frame.groupby('role', sort=True):
+        role_baselines[str(role)] = {
+            feature: {
+                'mean': round(float(group[feature].mean()), 6),
+                'std': round(float(group[feature].std(ddof=1)), 6),
+            }
+            for feature in SHARE_FEATURES
+        }
+
+    ordered_cids = sorted(player_label_map.keys())
+    components = []
+    for cid in ordered_cids:
+        style_name = player_label_map[cid]
+        spec = ARCHETYPE_SPECS.get(style_name, {})
+        components.append(
+            {
+                'cluster_id': int(cid),
+                'style': style_name,
+                'code': spec.get('code', f'cluster_{cid}'),
+                'weight': round(float(player_gmm.weights_[cid]), 6),
+                'mean': [round(float(val), 6) for val in player_gmm.means_[cid]],
+                'covariance': [[round(float(val), 6) for val in row] for row in player_gmm.covariances_[cid]],
+            }
+        )
+
+    return {
+        'version': 'segment-v2-kr',
+        'features': list(SHARE_FEATURES),
+        'z_clip_bound': Z_CLIP_BOUND,
+        'hybrid_confidence_threshold': HYBRID_CONFIDENCE_THRESHOLD,
+        'minimum_games': 3,
+        'recommended_games': MIN_PLAYER_GAMES,
+        'baseline_scope': baseline_scope,
+        'training_players': int(
+            prepared.groupby(['region', 'puuid_hash'])['game_id'].nunique().ge(MIN_PLAYER_GAMES).sum()
+        ),
+        'role_baselines': role_baselines,
+        'components': components,
+        'caveat': '경기 당시 티어가 없는 KR 백필 참고 분포 기준이며, 동티어 실력 점수나 승패 원인이 아닙니다.',
+    }
+
+
+def export_service_reference(
+    run_dir: Path,
+    output_path: Path = DEFAULT_SERVICE_REF_PATH,
+    *,
+    min_player_games: int = MIN_PLAYER_GAMES,
+    seed: int = RNG,
+) -> dict[str, Any]:
+    """Fit Tier-2 player GMM on published backfill data and export lightweight JSON parameters."""
+    participants = pd.read_parquet(run_dir / 'participants.parquet')
+    prepared = prepare_team_share_frame(participants)
+    ordered = prepared.sort_values(['region', 'puuid_hash', 'start_utc', 'game_id'])
+    ordered['player_games'] = ordered.groupby(['region', 'puuid_hash'])['game_id'].transform('size')
+    multi = ordered[ordered['player_games'] >= min_player_games]
+    players = multi.groupby(['region', 'puuid_hash'], sort=False)[Z_SHARE_COLUMNS].mean().reset_index()
+    x_player = players[Z_SHARE_COLUMNS].to_numpy(dtype=float)
+    player_gmm = GaussianMixture(
+        n_components=DEFAULT_N_CLUSTERS,
+        covariance_type='full',
+        n_init=PLAYER_GMM_N_INIT,
+        random_state=seed,
+    ).fit(x_player)
+    centers = pd.DataFrame(player_gmm.means_, columns=Z_SHARE_COLUMNS)
+    label_map = assign_style_labels(centers)
+    payload = _build_service_reference_payload(prepared, player_gmm, label_map)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return payload
 
 
 def build_coaching_feedback(
@@ -572,6 +669,7 @@ def run_segment_v2(
     *,
     min_player_games: int = MIN_PLAYER_GAMES,
     seed: int = RNG,
+    service_ref_path: Path | None = None,
 ) -> dict[str, Any]:
     """Execute v1-vs-v2 benchmark and two-tier GMM segmentation, writing PII-free CSVs."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -591,6 +689,13 @@ def run_segment_v2(
     for filename, frame in outputs.items():
         frame.to_csv(out_dir / filename, index=False, encoding='utf-8-sig')
 
+    if service_ref_path is not None and two_tier.get('service_reference') is not None:
+        service_ref_path.parent.mkdir(parents=True, exist_ok=True)
+        service_ref_path.write_text(
+            json.dumps(two_tier['service_reference'], ensure_ascii=False, indent=2) + '\n',
+            encoding='utf-8',
+        )
+
     return {
         'run_dir': str(run_dir),
         'valid_rows': int(len(prepared)),
@@ -606,11 +711,33 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK_DIR)
     parser.add_argument('--out-dir', type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument('--service-ref', type=Path, default=DEFAULT_SERVICE_REF_PATH)
+    parser.add_argument('--export-reference-only', action='store_true')
     parser.add_argument('--min-player-games', type=int, default=MIN_PLAYER_GAMES)
     args = parser.parse_args()
 
     run_dir = latest_published_run(args.work_dir)
-    summary = run_segment_v2(run_dir, args.out_dir, min_player_games=args.min_player_games)
+    if args.export_reference_only:
+        payload = export_service_reference(run_dir, args.service_ref, min_player_games=args.min_player_games)
+        print(
+            json.dumps(
+                {
+                    'version': payload['version'],
+                    'baseline_scope': payload['baseline_scope'],
+                    'training_players': payload['training_players'],
+                    'output': str(args.service_ref),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    summary = run_segment_v2(
+        run_dir,
+        args.out_dir,
+        min_player_games=args.min_player_games,
+        service_ref_path=args.service_ref,
+    )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 
