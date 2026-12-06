@@ -1236,11 +1236,389 @@
       "sha256": "9577bd9146db0dd09885144767e381ab9f40474014d07537e4cad75bde910198"
     },
     {
+      "path": "game/3363.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3363.png",
+      "owner": "Riot Games",
+      "bytes": 6164,
+      "sha256": "b6a5c5c4734269116b9325dff2aab9ef9b711f85d815883b69494471911e35e3"
+    },
+    {
+      "path": "game/3006.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3006.png",
+      "owner": "Riot Games",
+      "bytes": 6568,
+      "sha256": "81089b0f6e9514f812189ee9b664e44045933c812ef3a62c0732cc2655397264"
+    },
+    {
+      "path": "game/3042.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3042.png",
+      "owner": "Riot Games",
+      "bytes": 6564,
+      "sha256": "7f5c54182eb7be616dca40ff9ef2c5ea8c9a97bf3b63b2bd28e2e149b9860991"
+    },
+    {
+      "path": "game/3078.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3078.png",
+      "owner": "Riot Games",
+      "bytes": 6498,
+      "sha256": "532961a6899aad1d50f5a4b4432d208c9cc6cfff4a18a606cdb60db218f24ff0"
+    },
+    {
+      "path": "game/3158.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3158.png",
+      "owner": "Riot Games",
+      "bytes": 6241,
+      "sha256": "744196dc3e1f9d21441dbc1cda3f6b7f521f22be367e25c85b09685626437951"
+    },
+    {
+      "path": "game/3153.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3153.png",
+      "owner": "Riot Games",
+      "bytes": 6909,
+      "sha256": "626dbfdca488a6e42602dd6e8a28e9b65b26992a6cdc805f0d6c1ab0de3b7627"
+    },
+    {
+      "path": "game/3031.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3031.png",
+      "owner": "Riot Games",
+      "bytes": 7104,
+      "sha256": "39382e1bef39a48d14e6d37e52e9d02068df9153ca60c2bcca033dd276fae5df"
+    },
+    {
+      "path": "game/3036.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/item/3036.png",
+      "owner": "Riot Games",
+      "bytes": 6844,
+      "sha256": "f98e1b868adc0fd6c1a6875ac4536d7217d9f584b56704e3a5f4b541577faa17"
+    },
+    {
       "path": "game/SummonerFlash.png",
       "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerFlash.png",
       "owner": "Riot Games",
       "bytes": 6403,
       "sha256": "1272fe7b3275c0afc872a6aaa6b65e27d41572d57f9ce19b9ed81b79aa5eb2aa"
+    },
+    {
+      "path": "spells/21.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerBarrier.png",
+      "owner": "Riot Games",
+      "bytes": 6401,
+      "sha256": "a0cf7b08cdd6d852d325bc9124e05f0e2c55aac340e50665c385755dfa86fbc0"
+    },
+    {
+      "path": "spells/1.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerBoost.png",
+      "owner": "Riot Games",
+      "bytes": 6498,
+      "sha256": "9498d4983effb29f0c11a0fa605f39f6381f9708150a111cb2156b0287c80702"
+    },
+    {
+      "path": "spells/14.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerDot.png",
+      "owner": "Riot Games",
+      "bytes": 5799,
+      "sha256": "958db3407c83a9499a5e464c2e37df59c6544590dcd3d822965a83740303b9af"
+    },
+    {
+      "path": "spells/3.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerExhaust.png",
+      "owner": "Riot Games",
+      "bytes": 6078,
+      "sha256": "ad513e510391d7c8fc604d16e239f430f1a10dde563ae7cf237eb87b1f0de722"
+    },
+    {
+      "path": "spells/4.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerFlash.png",
+      "owner": "Riot Games",
+      "bytes": 6403,
+      "sha256": "1272fe7b3275c0afc872a6aaa6b65e27d41572d57f9ce19b9ed81b79aa5eb2aa"
+    },
+    {
+      "path": "spells/6.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerHaste.png",
+      "owner": "Riot Games",
+      "bytes": 5066,
+      "sha256": "9ce3605a1480f16453ff8230fa61e87cedca91e8a5c6217445c82eaf53884484"
+    },
+    {
+      "path": "spells/7.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerHeal.png",
+      "owner": "Riot Games",
+      "bytes": 5673,
+      "sha256": "ccebc4b0554572a041b2b5014f25a84d7265c371e97448a516765aaad651dc55"
+    },
+    {
+      "path": "spells/11.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerSmite.png",
+      "owner": "Riot Games",
+      "bytes": 6221,
+      "sha256": "f07e92e0ded6fae182b1d66191a62dcaf5fcf207a0d9622105e00c39c27a0a28"
+    },
+    {
+      "path": "spells/12.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/16.19.1/img/spell/SummonerTeleport.png",
+      "owner": "Riot Games",
+      "bytes": 6131,
+      "sha256": "9b86d0c879504d7ad22815084efb0c59521a40edf5bc6bf85031db9f5e2e976f"
+    },
+    {
+      "path": "runes/8100.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7200_Domination.png",
+      "owner": "Riot Games",
+      "bytes": 1424,
+      "sha256": "5982e902c9049bd357e18fa4914290906468a554645735aa2c10b8f36c87868c"
+    },
+    {
+      "path": "runes/8112.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/Electrocute/Electrocute.png",
+      "owner": "Riot Games",
+      "bytes": 58055,
+      "sha256": "6e900ec70646a691dd71806938cfcef5d55c2a59fe1acca68475ca35c73636d3"
+    },
+    {
+      "path": "runes/8128.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/DarkHarvest/DarkHarvest.png",
+      "owner": "Riot Games",
+      "bytes": 51567,
+      "sha256": "bf3a0943bf6af128ce579463862cebca81e97d948b5b92afb9d1427a2fabc1fa"
+    },
+    {
+      "path": "runes/9923.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Domination/HailOfBlades/HailOfBlades.png",
+      "owner": "Riot Games",
+      "bytes": 60768,
+      "sha256": "279c2ad940f3b5a33cd6f08b1718cdfe73e2c3ea3117f3361fd02df6f26fdd13"
+    },
+    {
+      "path": "runes/8300.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7203_Whimsy.png",
+      "owner": "Riot Games",
+      "bytes": 2022,
+      "sha256": "0fe0ea987bdad4aa595bded9d04716c5b77c00b0002177975158253146aed733"
+    },
+    {
+      "path": "runes/8351.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Inspiration/GlacialAugment/GlacialAugment.png",
+      "owner": "Riot Games",
+      "bytes": 73350,
+      "sha256": "5e82f4855c198ccdfa58ebc56d0aaec0d654423d8289521632580cf24597a98e"
+    },
+    {
+      "path": "runes/8360.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Inspiration/UnsealedSpellbook/UnsealedSpellbook.png",
+      "owner": "Riot Games",
+      "bytes": 72267,
+      "sha256": "db2edc2719a68639c40955593975fc8fcc36ada206d9348ccb9db0b566a6f226"
+    },
+    {
+      "path": "runes/8369.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Inspiration/FirstStrike/FirstStrike.png",
+      "owner": "Riot Games",
+      "bytes": 51271,
+      "sha256": "1f901df7b83c4ad0c3456d605d83e5ecaa0072a0640bf9ea2749323169f9580d"
+    },
+    {
+      "path": "runes/8000.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7201_Precision.png",
+      "owner": "Riot Games",
+      "bytes": 1398,
+      "sha256": "3ee3abe2826ba9f0f1b9fb7d8358818443880ccb3ebea965348837aa5c898e57"
+    },
+    {
+      "path": "runes/8005.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/PressTheAttack/PressTheAttack.png",
+      "owner": "Riot Games",
+      "bytes": 101210,
+      "sha256": "f9322ca20bfa3aa60d0d1b33ace65905127e81a81ed90cd2e96366c7237dacaf"
+    },
+    {
+      "path": "runes/8008.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/LethalTempo/LethalTempoTemp.png",
+      "owner": "Riot Games",
+      "bytes": 55298,
+      "sha256": "e698b64c52b039fa65393eb91effccf316577415fe0f6a4f8befae05fb12fc90"
+    },
+    {
+      "path": "runes/8021.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/FleetFootwork/FleetFootwork.png",
+      "owner": "Riot Games",
+      "bytes": 88296,
+      "sha256": "bf5d0434dc61ed443b42d46d6152d5fd60b4abec3179fdb1e42309b9096cea07"
+    },
+    {
+      "path": "runes/8010.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/Conqueror/Conqueror.png",
+      "owner": "Riot Games",
+      "bytes": 51100,
+      "sha256": "2b6c32a35a7df8cf9f0fe1f7c5d931ddb37307c1bafd66bac7e8979ad6fa0b86"
+    },
+    {
+      "path": "runes/8400.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7204_Resolve.png",
+      "owner": "Riot Games",
+      "bytes": 1069,
+      "sha256": "7251816d3438504452594b6a38f54440bc92092312dc9c036ad2b0c7ee73d375"
+    },
+    {
+      "path": "runes/8437.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Resolve/GraspOfTheUndying/GraspOfTheUndying.png",
+      "owner": "Riot Games",
+      "bytes": 78682,
+      "sha256": "d419555c07c18276a319e9fe580e10290db3c9bcd112148d579ddc039cdc6315"
+    },
+    {
+      "path": "runes/8439.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Resolve/VeteranAftershock/VeteranAftershock.png",
+      "owner": "Riot Games",
+      "bytes": 63340,
+      "sha256": "c48202b105b8bd083d382290f763a4654ab7e10a95cd815491f24a301cf8864c"
+    },
+    {
+      "path": "runes/8465.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Resolve/Guardian/Guardian.png",
+      "owner": "Riot Games",
+      "bytes": 73504,
+      "sha256": "19316a3ff79b6aa67a5c9eb4a00dab2656be0ebe4fa7ba7010e2b00f6b439561"
+    },
+    {
+      "path": "runes/8200.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/7202_Sorcery.png",
+      "owner": "Riot Games",
+      "bytes": 1159,
+      "sha256": "ab4f310160bd7e435ead08fa44025d857ce4a884cc9533664f056ab5e148103e"
+    },
+    {
+      "path": "runes/8214.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/SummonAery/SummonAery.png",
+      "owner": "Riot Games",
+      "bytes": 49583,
+      "sha256": "89fd9b48da8848cea8524976af25e46d7c76fed6323b1a43f486368ba9fda2a9"
+    },
+    {
+      "path": "runes/8229.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/ArcaneComet/ArcaneComet.png",
+      "owner": "Riot Games",
+      "bytes": 45377,
+      "sha256": "24443adb6051ff8c548a7fd530bdedf1e7e64d6e8f2f7f0d1356f1b3d3235097"
+    },
+    {
+      "path": "runes/8230.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/PhaseRush/StormraidersSurgeRuneIcon2.png",
+      "owner": "Riot Games",
+      "bytes": 363282,
+      "sha256": "42af8143c90fd7d5568a762829a6e406b33ec84e8a9de681124cf8d4b1acf68b"
+    },
+    {
+      "path": "runes/8992.png",
+      "source": "https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/DeathfireTouch/DEATHFIRE_TOUCH_KEYSTONE.png",
+      "owner": "Riot Games",
+      "bytes": 365963,
+      "sha256": "7b59da6fd79c622546bca0e341433f1a0b5b5c63adb899299be5c0f21afde729"
+    },
+    {
+      "path": "tiers/IRON.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/iron.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 55762,
+      "sha256": "ae9c262773b4f58cea8d45284105da717aa5883a22c4e5a7d95fba0e3973cd01"
+    },
+    {
+      "path": "tiers/BRONZE.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/bronze.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 97126,
+      "sha256": "5a460e7a65bc705ec3c053b997a149e7ceee7c0384d06960bf0989a4de8d7b2e"
+    },
+    {
+      "path": "tiers/SILVER.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/silver.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 137275,
+      "sha256": "4f1288b1c7ef737c6ae85dc4e3b6e7082ed46ce3c20ee12e1010e92d8caec965"
+    },
+    {
+      "path": "tiers/GOLD.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/gold.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 158829,
+      "sha256": "9b523d9006b88dccd982127cd67878190b5da3b0d3557f51bc667bcd541abf30"
+    },
+    {
+      "path": "tiers/PLATINUM.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/platinum.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 140954,
+      "sha256": "c8b3f255ab7cf481080ec4cf0f2f4e6954d237975f8ff317f9db34a53669211a"
+    },
+    {
+      "path": "tiers/EMERALD.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/emerald.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 143233,
+      "sha256": "739ce225b3da7c4c469f47102c69ffb710162fabb33bcb9f0e9ca899e7494aee"
+    },
+    {
+      "path": "tiers/DIAMOND.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/diamond.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 171467,
+      "sha256": "0568683ba2e1aca308bfdb481179f8ce07f98a0b77d7c8c2a8a6610773ecffb7"
+    },
+    {
+      "path": "tiers/MASTER.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/master.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 168246,
+      "sha256": "72b1b2332f4e0fd5c8b5704a72a63aa6431b6f6f554ea7f78a310de4500768f4"
+    },
+    {
+      "path": "tiers/GRANDMASTER.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/grandmaster.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 194366,
+      "sha256": "68a05e9fd457a4358d51232c80710766a4b7718208a90db18ca1ac6f566587ca"
+    },
+    {
+      "path": "tiers/CHALLENGER.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/challenger.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 211869,
+      "sha256": "49b63f819e095da77f811e6779be03a74773e5c4679fdfdec2a653011bdce24f"
+    },
+    {
+      "path": "positions/TOP.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-top.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 582,
+      "sha256": "2b7763dd473c0eeef7471478b3651951513f055f9c3c3d30d9f9386d58ac2450"
+    },
+    {
+      "path": "positions/JUNGLE.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-jungle.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 2322,
+      "sha256": "09199a7a04d55365e47ae4e15be25b1e766ae9c2326e390a324f45e0d0dd6576"
+    },
+    {
+      "path": "positions/MID.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-middle.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 574,
+      "sha256": "8ab75f9db816711a146a7ee6433934f87fdfdaa124b4841390a52470956c654a"
+    },
+    {
+      "path": "positions/BOT.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-bottom.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 665,
+      "sha256": "e31f52d0a22510a15eb2c21c5c13074e21dbcf9dd3bcb9a0fdf7a29e73263864"
+    },
+    {
+      "path": "positions/SUPPORT.png",
+      "source": "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-utility.png",
+      "owner": "Riot Games / CommunityDragon",
+      "bytes": 1335,
+      "sha256": "8ec24b2853ab0e266be4cedadb48db419e9042e7ac7f30c0315f7faa5ed3bfca"
     },
     {
       "path": "icons/notebook.svg",

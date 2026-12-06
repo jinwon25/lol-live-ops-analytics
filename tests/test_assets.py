@@ -41,6 +41,21 @@ class AssetsTest(unittest.TestCase):
         entries = {entry['path']: entry for entry in manifest['assets']}
         for champion in catalogue['champions']:
             self.assertIn(f'champions/{champion["id"]}.png', entries)
+        for role in ('TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'):
+            self.assertIn(f'positions/{role}.png', entries)
+        for tier in (
+            'IRON',
+            'BRONZE',
+            'SILVER',
+            'GOLD',
+            'PLATINUM',
+            'EMERALD',
+            'DIAMOND',
+            'MASTER',
+            'GRANDMASTER',
+            'CHALLENGER',
+        ):
+            self.assertIn(f'tiers/{tier}.png', entries)
         for relative, entry in entries.items():
             file = (assets / relative).resolve()
             self.assertTrue(file.is_relative_to(assets.resolve()))
@@ -49,7 +64,11 @@ class AssetsTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(data).hexdigest(), entry['sha256'])
             self.assertTrue(
                 entry['source'].startswith(
-                    ('https://ddragon.leagueoflegends.com/', 'https://raw.githubusercontent.com/tabler/tabler-icons/')
+                    (
+                        'https://ddragon.leagueoflegends.com/',
+                        'https://raw.communitydragon.org/latest/plugins/',
+                        'https://raw.githubusercontent.com/tabler/tabler-icons/',
+                    )
                 )
             )
         self.assertIn('MIT License', (assets / 'icons/LICENSE').read_text(encoding='utf-8'))

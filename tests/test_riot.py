@@ -282,6 +282,36 @@ class RiotTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(disallowed.status_code, 403)
 
+    def test_normalize_extracts_build_loadout_without_identity(self):
+        match_payload = synthetic_match()
+        self_row = match_payload['info']['participants'][0]
+        self_row.update(
+            {
+                'champLevel': 16,
+                'summoner1Id': 4,
+                'summoner2Id': 7,
+                'item0': 3078,
+                'item1': 3042,
+                'item2': 3158,
+                'item3': 3036,
+                'item4': 0,
+                'item5': 1055,
+                'item6': 3363,
+                'perks': {
+                    'styles': [
+                        {'style': 8000, 'selections': [{'perk': 8010}]},
+                        {'style': 8300, 'selections': [{'perk': 8304}]},
+                    ]
+                },
+            }
+        )
+        normalized = normalize_match(match_payload, 'synthetic-self')
+        self.assertEqual(normalized['champ_level'], 16)
+        self.assertEqual(normalized['spells'], [4, 7])
+        self.assertEqual(normalized['runes'], [8010, 8300])
+        self.assertEqual(normalized['items'], [3078, 3042, 3158, 3036, 0, 1055, 3363])
+        self.assertEqual(normalized['scoreboard'][0]['items'], [3078, 3042, 3158, 3036, 0, 1055, 3363])
+
 
 if __name__ == '__main__':
     unittest.main()

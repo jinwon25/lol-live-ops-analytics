@@ -63,6 +63,11 @@ MAX_DEATHS = 200
 MAX_ASSISTS = 300
 MAX_TEAM_KILLS = 500
 MAX_MINIONS_KILLED = 2000
+MAX_CHAMP_LEVEL = 30
+MAX_ITEM_ID = 999999
+MAX_SPELL_ID = 9999
+MAX_PERK_ID = 99999
+ITEM_SLOT_COUNT = 7
 VALID_TEAM_IDS = (100, 200)
 
 
@@ -556,6 +561,36 @@ def normalize_match(data, puuid):
         value = source.get(field)
         return value if type(value) is int and 0 <= value <= maximum else None
 
+    def extract_champ_level(source):
+        level = bounded_count(source, 'champLevel', MAX_CHAMP_LEVEL)
+        return level if level is not None and level >= 1 else None
+
+    def extract_spells(source):
+        s1 = bounded_count(source, 'summoner1Id', MAX_SPELL_ID)
+        s2 = bounded_count(source, 'summoner2Id', MAX_SPELL_ID)
+        return [s1, s2] if s1 and s2 else []
+
+    def extract_runes(source):
+        perks = source.get('perks')
+        styles = perks.get('styles') if isinstance(perks, dict) else None
+        if not isinstance(styles, list) or not styles:
+            return []
+        primary = styles[0] if isinstance(styles[0], dict) else {}
+        selections = primary.get('selections') if isinstance(primary.get('selections'), list) else []
+        first_sel = selections[0] if selections and isinstance(selections[0], dict) else {}
+        keystone = bounded_count(first_sel, 'perk', MAX_PERK_ID) or bounded_count(primary, 'style', MAX_PERK_ID)
+        secondary = styles[1] if len(styles) > 1 and isinstance(styles[1], dict) else {}
+        sub_style = bounded_count(secondary, 'style', MAX_PERK_ID)
+        result = [value for value in (keystone, sub_style) if value]
+        return result
+
+    def extract_items(source):
+        keys = [f'item{slot}' for slot in range(ITEM_SLOT_COUNT)]
+        if not any(key in source for key in keys):
+            return []
+        slots = [bounded_count(source, key, MAX_ITEM_ID) for key in keys]
+        return [slot if slot is not None else 0 for slot in slots]
+
     def bounded_team_sum(field, maximum):
         values = [bounded_count(participant, field, maximum) for participant in team]
         return sum(values) if all(value is not None for value in values) else None
@@ -589,6 +624,10 @@ def normalize_match(data, puuid):
                 'gold': bounded_count(participant, 'goldEarned', MAX_GOLD_EARNED),
                 'damage': bounded_count(participant, 'totalDamageDealtToChampions', MAX_CHAMPION_DAMAGE),
                 'vision': bounded_count(participant, 'visionScore', MAX_VISION_SCORE),
+                'champ_level': extract_champ_level(participant),
+                'spells': extract_spells(participant),
+                'runes': extract_runes(participant),
+                'items': extract_items(participant),
             }
         )
     return {
@@ -605,6 +644,10 @@ def normalize_match(data, puuid):
         'win': player.get('win') if type(player.get('win')) is bool else None,
         'tier': None,
         'deaths': bounded_count(player, 'deaths', MAX_DEATHS),
+        'champ_level': extract_champ_level(player),
+        'spells': extract_spells(player),
+        'runes': extract_runes(player),
+        'items': extract_items(player),
         'scoreboard': scoreboard,
         'cs': lane_cs + jungle_cs if lane_cs is not None and jungle_cs is not None else None,
         'team_damage': team_damage,

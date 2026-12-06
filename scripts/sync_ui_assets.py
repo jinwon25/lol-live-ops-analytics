@@ -10,6 +10,28 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'web' / 'images'
 TABLER_VERSION = '3.46.0'
+CDRAGON_BASE = 'https://raw.communitydragon.org/latest/plugins'
+RANKED_TIERS = (
+    'iron',
+    'bronze',
+    'silver',
+    'gold',
+    'platinum',
+    'emerald',
+    'diamond',
+    'master',
+    'grandmaster',
+    'challenger',
+)
+POSITION_ICONS = {
+    'TOP': 'top',
+    'JUNGLE': 'jungle',
+    'MID': 'middle',
+    'BOT': 'bottom',
+    'SUPPORT': 'utility',
+}
+SUMMONER_RIFT_SPELL_KEYS = frozenset({'1', '3', '4', '6', '7', '11', '12', '14', '21'})
+CORE_LOCAL_ITEMS = ('3340', '1055', '1054', '3363', '3006', '3042', '3078', '3158', '3153', '3031', '3036')
 
 
 def fetch(url):
@@ -30,9 +52,55 @@ def main():
             raise ValueError('공식 챔피언 ID를 확인하세요.')
         jobs.append((f'champions/{champion_id}.png', f'{base}/img/champion/{champion_id}.png', 'Riot Games'))
     items = json.loads(fetch(f'{base}/data/ko_KR/item.json'))['data']
-    for item_id in ['3340', '1055', '1054']:
-        jobs.append((f'game/{item_id}.png', f'{base}/img/item/{items[item_id]["image"]["full"]}', 'Riot Games'))
+    for item_id in CORE_LOCAL_ITEMS:
+        if item_id in items:
+            jobs.append((f'game/{item_id}.png', f'{base}/img/item/{items[item_id]["image"]["full"]}', 'Riot Games'))
     jobs.append(('game/SummonerFlash.png', f'{base}/img/spell/SummonerFlash.png', 'Riot Games'))
+
+    # Sync Summoner's Rift spells mapped by numeric spell key for O(1) Match-V5 lookup.
+    spells = json.loads(fetch(f'{base}/data/ko_KR/summoner.json'))['data']
+    for spell in spells.values():
+        spell_key = str(spell.get('key', ''))
+        image_name = spell.get('image', {}).get('full', '')
+        if spell_key in SUMMONER_RIFT_SPELL_KEYS and re.fullmatch(r'[A-Za-z0-9_.-]+\.png', image_name):
+            jobs.append((f'spells/{spell_key}.png', f'{base}/img/spell/{image_name}', 'Riot Games'))
+
+    # Sync Rune Style trees and Keystone runes mapped by numeric perk/style ID.
+    rune_trees = json.loads(fetch(f'{base}/data/ko_KR/runesReforged.json'))
+    for tree in rune_trees:
+        tree_id = tree.get('id')
+        tree_icon = tree.get('icon', '')
+        if isinstance(tree_id, int) and tree_icon.endswith('.png'):
+            jobs.append(
+                (f'runes/{tree_id}.png', f'https://ddragon.leagueoflegends.com/cdn/img/{tree_icon}', 'Riot Games')
+            )
+        slots = tree.get('slots') or []
+        if slots and isinstance(slots[0], dict):
+            for keystone in slots[0].get('runes', []):
+                ks_id = keystone.get('id')
+                ks_icon = keystone.get('icon', '')
+                if isinstance(ks_id, int) and ks_icon.endswith('.png'):
+                    jobs.append(
+                        (f'runes/{ks_id}.png', f'https://ddragon.leagueoflegends.com/cdn/img/{ks_icon}', 'Riot Games')
+                    )
+
+    # Sync official Ranked Tier Emblems and Position Icons via CommunityDragon.
+    for tier_slug in RANKED_TIERS:
+        jobs.append(
+            (
+                f'tiers/{tier_slug.upper()}.png',
+                f'{CDRAGON_BASE}/rcp-fe-lol-shared-components/global/default/{tier_slug}.png',
+                'Riot Games / CommunityDragon',
+            )
+        )
+    for role_code, pos_slug in POSITION_ICONS.items():
+        jobs.append(
+            (
+                f'positions/{role_code}.png',
+                f'{CDRAGON_BASE}/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-{pos_slug}.png',
+                'Riot Games / CommunityDragon',
+            )
+        )
     for icon in [
         'notebook',
         'layout-dashboard',
@@ -82,7 +150,7 @@ def main():
             'sha256': hashlib.sha256(data).hexdigest(),
         }
 
-    with ThreadPoolExecutor(max_workers=6) as executor:
+    with ThreadPoolExecutor(max_workers=12) as executor:
         entries = list(executor.map(save, jobs))
     manifest = {
         'version': version,
