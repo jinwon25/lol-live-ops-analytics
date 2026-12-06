@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "collected_at": "2026-12-06T07:45:48.422674+00:00",
+  "collected_at": "2026-12-06T08:54:24.275353+00:00",
   "scope": {
     "region": "KR",
     "queue": 420,
@@ -25,9 +25,9 @@
   "ban_denominator": 116,
   "minimum_games": 30,
   "collection": {
-    "calls_this_run": 14,
+    "calls_this_run": 9,
     "attempted_unique": 372,
-    "excluded_this_run": 1,
+    "excluded_this_run": 0,
     "max_calls": 55,
     "max_matches": 1000,
     "window_end": "2026-12-06T06:00:00+00:00",
