@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "collected_at": "2026-12-06T03:54:03.935763+00:00",
+  "collected_at": "2026-12-06T07:45:48.422674+00:00",
   "scope": {
     "region": "KR",
     "queue": 420,
@@ -13,31 +13,31 @@
     "seed_pages": 1,
     "sampling": "stratified_by_tier_season_games_desc_hash_tiebreak"
   },
-  "games": 123,
-  "participants": 1230,
+  "games": 116,
+  "participants": 1160,
   "role_denominators": {
-    "TOP": 246,
-    "JUNGLE": 246,
-    "MID": 246,
-    "BOT": 246,
-    "SUPPORT": 246
+    "TOP": 232,
+    "JUNGLE": 232,
+    "MID": 232,
+    "BOT": 232,
+    "SUPPORT": 232
   },
-  "ban_denominator": 123,
+  "ban_denominator": 116,
   "minimum_games": 30,
   "collection": {
-    "calls_this_run": 9,
-    "attempted_unique": 367,
-    "excluded_this_run": 0,
+    "calls_this_run": 14,
+    "attempted_unique": 372,
+    "excluded_this_run": 1,
     "max_calls": 55,
     "max_matches": 1000,
-    "window_end": "2026-12-06T00:00:00+00:00",
+    "window_end": "2026-12-06T06:00:00+00:00",
     "tier_counts": {
-      "SILVER": 335
+      "SILVER": 339
     },
     "stopped": null
   },
   "period": {
-    "first": "2026-11-29T03:00:33.668000+00:00",
+    "first": "2026-11-29T06:13:57.550000+00:00",
     "last": "2026-12-05T15:09:05.129000+00:00"
   },
   "items": [
@@ -45,83 +45,91 @@
       "champion_id": "Kaisa",
       "role": "BOT",
       "games": 33,
-      "wins": 16,
-      "win_rate": 48.5,
+      "wins": 17,
+      "win_rate": 51.5,
       "interval": [
-        32.5,
-        64.8
+        35.2,
+        67.5
       ],
-      "pick_rate": 13.41,
-      "ban_rate": 4.88,
+      "pick_rate": 14.22,
+      "ban_rate": 6.9,
       "signal": "uncertain"
     },
     {
       "champion_id": "Caitlyn",
       "role": "BOT",
-      "games": 32,
+      "games": 29,
       "wins": 14,
-      "win_rate": 43.8,
-      "interval": [
-        28.2,
-        60.7
-      ],
-      "pick_rate": 13.01,
-      "ban_rate": 19.51,
-      "signal": "uncertain"
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 12.5,
+      "ban_rate": 19.83,
+      "signal": "small_sample"
     },
     {
       "champion_id": "Jhin",
       "role": "BOT",
-      "games": 21,
-      "wins": 14,
+      "games": 19,
+      "wins": 12,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 8.54,
-      "ban_rate": 4.07,
+      "pick_rate": 8.19,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
       "champion_id": "Ezreal",
       "role": "BOT",
       "games": 17,
-      "wins": 9,
+      "wins": 8,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 6.91,
-      "ban_rate": 16.26,
+      "pick_rate": 7.33,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
       "champion_id": "MissFortune",
       "role": "BOT",
-      "games": 17,
-      "wins": 8,
+      "games": 16,
+      "wins": 7,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 6.91,
-      "ban_rate": 1.63,
+      "pick_rate": 6.9,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
       "champion_id": "Jinx",
       "role": "BOT",
-      "games": 15,
-      "wins": 10,
+      "games": 12,
+      "wins": 9,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 6.1,
-      "ban_rate": 4.07,
+      "pick_rate": 5.17,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
       "champion_id": "Ashe",
       "role": "BOT",
-      "games": 11,
+      "games": 10,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 0.81,
+      "pick_rate": 4.31,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Xayah",
+      "role": "BOT",
+      "games": 10,
+      "wins": 5,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 4.31,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -131,8 +139,8 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 5.69,
+      "pick_rate": 3.88,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
@@ -142,52 +150,8 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 3.25,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Xayah",
-      "role": "BOT",
-      "games": 9,
-      "wins": 5,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 7.32,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Yunara",
-      "role": "BOT",
-      "games": 8,
-      "wins": 4,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 1.63,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Aphelios",
-      "role": "BOT",
-      "games": 6,
-      "wins": 4,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 2.44,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Corki",
-      "role": "BOT",
-      "games": 6,
-      "wins": 0,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 2.44,
+      "pick_rate": 3.88,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -197,8 +161,19 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 1.63,
+      "pick_rate": 2.59,
+      "ban_rate": 2.59,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Aphelios",
+      "role": "BOT",
+      "games": 5,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 2.16,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -208,8 +183,41 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 2.44,
+      "pick_rate": 2.16,
+      "ban_rate": 1.72,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Yunara",
+      "role": "BOT",
+      "games": 5,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 2.16,
+      "ban_rate": 1.72,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Samira",
+      "role": "BOT",
+      "games": 4,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 2.59,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Sivir",
+      "role": "BOT",
+      "games": 4,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -219,8 +227,8 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 3.25,
+      "pick_rate": 1.72,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -230,8 +238,8 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 5.69,
+      "pick_rate": 1.72,
+      "ban_rate": 4.31,
       "signal": "small_sample"
     },
     {
@@ -241,8 +249,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 2.44,
+      "pick_rate": 1.72,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -252,30 +260,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 1.63,
+      "pick_rate": 1.72,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Samira",
-      "role": "BOT",
-      "games": 3,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 3.25,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Sivir",
+      "champion_id": "Corki",
       "role": "BOT",
       "games": 3,
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 2.44,
+      "pick_rate": 1.29,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -285,8 +282,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.81,
+      "pick_rate": 1.29,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -296,8 +293,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 20.33,
+      "pick_rate": 1.29,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
@@ -307,7 +304,7 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -318,8 +315,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 22.76,
+      "pick_rate": 0.86,
+      "ban_rate": 22.41,
       "signal": "small_sample"
     },
     {
@@ -329,8 +326,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -340,8 +337,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -351,8 +348,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -362,8 +359,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -373,8 +370,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 30.89,
+      "pick_rate": 0.43,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -384,7 +381,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -395,8 +392,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -406,8 +403,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 13.01,
+      "pick_rate": 0.43,
+      "ban_rate": 13.79,
       "signal": "small_sample"
     },
     {
@@ -417,8 +414,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 48.78,
+      "pick_rate": 0.43,
+      "ban_rate": 45.69,
       "signal": "small_sample"
     },
     {
@@ -428,41 +425,41 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 6.5,
+      "pick_rate": 0.43,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
       "champion_id": "LeeSin",
       "role": "JUNGLE",
-      "games": 25,
+      "games": 24,
       "wins": 15,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 10.16,
-      "ban_rate": 39.02,
+      "pick_rate": 10.34,
+      "ban_rate": 37.07,
       "signal": "small_sample"
     },
     {
       "champion_id": "Viego",
       "role": "JUNGLE",
-      "games": 12,
+      "games": 13,
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.88,
-      "ban_rate": 4.07,
+      "pick_rate": 5.6,
+      "ban_rate": 4.31,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Jayce",
+      "champion_id": "Graves",
       "role": "JUNGLE",
       "games": 10,
-      "wins": 4,
+      "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 4.88,
+      "pick_rate": 4.31,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -472,19 +469,8 @@
       "wins": 7,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 8.13,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "MonkeyKing",
-      "role": "JUNGLE",
-      "games": 10,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 9.76,
+      "pick_rate": 4.31,
+      "ban_rate": 8.62,
       "signal": "small_sample"
     },
     {
@@ -494,41 +480,30 @@
       "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 11.38,
+      "pick_rate": 4.31,
+      "ban_rate": 12.07,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "MonkeyKing",
+      "role": "JUNGLE",
+      "games": 9,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.88,
+      "ban_rate": 10.34,
       "signal": "small_sample"
     },
     {
       "champion_id": "Shaco",
       "role": "JUNGLE",
-      "games": 10,
-      "wins": 3,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 44.72,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Graves",
-      "role": "JUNGLE",
       "games": 9,
-      "wins": 5,
+      "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 4.88,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Kayn",
-      "role": "JUNGLE",
-      "games": 9,
-      "wins": 4,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 0.0,
+      "pick_rate": 3.88,
+      "ban_rate": 44.83,
       "signal": "small_sample"
     },
     {
@@ -538,19 +513,41 @@
       "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 30.89,
+      "pick_rate": 3.88,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Vi",
+      "champion_id": "Briar",
       "role": "JUNGLE",
-      "games": 9,
+      "games": 8,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.45,
+      "ban_rate": 8.62,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Jayce",
+      "role": "JUNGLE",
+      "games": 8,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.45,
+      "ban_rate": 5.17,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Kayn",
+      "role": "JUNGLE",
+      "games": 8,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 5.69,
+      "pick_rate": 3.45,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -560,19 +557,30 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
+      "pick_rate": 3.45,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Briar",
+      "champion_id": "Vi",
       "role": "JUNGLE",
-      "games": 7,
-      "wins": 1,
+      "games": 8,
+      "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 9.76,
+      "pick_rate": 3.45,
+      "ban_rate": 6.03,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "XinZhao",
+      "role": "JUNGLE",
+      "games": 8,
+      "wins": 4,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.45,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -582,74 +590,19 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 2.44,
+      "pick_rate": 3.02,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
       "champion_id": "Lillia",
       "role": "JUNGLE",
-      "games": 7,
-      "wins": 4,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 6.5,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "XinZhao",
-      "role": "JUNGLE",
-      "games": 7,
-      "wins": 4,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Hecarim",
-      "role": "JUNGLE",
       "games": 6,
-      "wins": 3,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 2.44,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Chogath",
-      "role": "JUNGLE",
-      "games": 5,
-      "wins": 5,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 1.63,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Naafiri",
-      "role": "JUNGLE",
-      "games": 5,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 9.76,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Nunu",
-      "role": "JUNGLE",
-      "games": 5,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 0.81,
+      "pick_rate": 2.59,
+      "ban_rate": 6.9,
       "signal": "small_sample"
     },
     {
@@ -659,8 +612,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
+      "pick_rate": 1.72,
       "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Chogath",
+      "role": "JUNGLE",
+      "games": 4,
+      "wins": 4,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -670,8 +634,19 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.81,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Hecarim",
+      "role": "JUNGLE",
+      "games": 4,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -681,7 +656,7 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
+      "pick_rate": 1.72,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -692,8 +667,30 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 19.51,
+      "pick_rate": 1.72,
+      "ban_rate": 20.69,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Nunu",
+      "role": "JUNGLE",
+      "games": 4,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Taliyah",
+      "role": "JUNGLE",
+      "games": 4,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -703,19 +700,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 32.52,
+      "pick_rate": 1.72,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Locke",
+      "champion_id": "Naafiri",
       "role": "JUNGLE",
       "games": 3,
-      "wins": 2,
+      "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 9.76,
+      "pick_rate": 1.29,
+      "ban_rate": 12.07,
       "signal": "small_sample"
     },
     {
@@ -725,52 +722,19 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 6.5,
+      "pick_rate": 1.29,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Sejuani",
-      "role": "JUNGLE",
-      "games": 3,
-      "wins": 0,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Taliyah",
-      "role": "JUNGLE",
-      "games": 3,
-      "wins": 2,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Zac",
-      "role": "JUNGLE",
-      "games": 3,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Ekko",
+      "champion_id": "Evelynn",
       "role": "JUNGLE",
       "games": 2,
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.0,
+      "pick_rate": 0.86,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -780,8 +744,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 7.32,
+      "pick_rate": 0.86,
+      "ban_rate": 6.9,
       "signal": "small_sample"
     },
     {
@@ -791,8 +755,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Locke",
+      "role": "JUNGLE",
+      "games": 2,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
+      "ban_rate": 9.48,
       "signal": "small_sample"
     },
     {
@@ -802,7 +777,18 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Sejuani",
+      "role": "JUNGLE",
+      "games": 2,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -813,7 +799,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -824,7 +810,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -835,7 +821,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -846,8 +832,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -857,8 +843,19 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 3.25,
+      "pick_rate": 0.86,
+      "ban_rate": 3.45,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Zac",
+      "role": "JUNGLE",
+      "games": 2,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -868,8 +865,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -879,8 +876,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Ekko",
+      "role": "JUNGLE",
+      "games": 1,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -890,30 +898,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Evelynn",
-      "role": "JUNGLE",
-      "games": 1,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Ivern",
-      "role": "JUNGLE",
-      "games": 1,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.0,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -923,8 +909,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -934,8 +920,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -945,8 +931,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -956,8 +942,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -967,19 +953,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Teemo",
-      "role": "JUNGLE",
-      "games": 1,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 22.76,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -989,7 +964,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1000,63 +975,30 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 3.25,
+      "pick_rate": 0.43,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
       "champion_id": "Yone",
       "role": "MID",
-      "games": 18,
-      "wins": 9,
+      "games": 17,
+      "wins": 8,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 7.32,
-      "ban_rate": 16.26,
+      "pick_rate": 7.33,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
       "champion_id": "Ahri",
       "role": "MID",
-      "games": 16,
+      "games": 15,
       "wins": 13,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 6.5,
-      "ban_rate": 4.88,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Akali",
-      "role": "MID",
-      "games": 12,
-      "wins": 6,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.88,
-      "ban_rate": 17.07,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Yasuo",
-      "role": "MID",
-      "games": 12,
-      "wins": 6,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.88,
-      "ban_rate": 20.33,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Ezreal",
-      "role": "MID",
-      "games": 11,
-      "wins": 6,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 16.26,
+      "pick_rate": 6.47,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -1066,30 +1008,30 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 6.5,
+      "pick_rate": 4.74,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Sylas",
+      "champion_id": "Yasuo",
       "role": "MID",
       "games": 11,
-      "wins": 8,
+      "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 30.89,
+      "pick_rate": 4.74,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
-      "champion_id": "TwistedFate",
+      "champion_id": "Akali",
       "role": "MID",
-      "games": 11,
-      "wins": 5,
+      "games": 10,
+      "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 1.63,
+      "pick_rate": 4.31,
+      "ban_rate": 15.52,
       "signal": "small_sample"
     },
     {
@@ -1099,30 +1041,63 @@
       "wins": 7,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 3.25,
+      "pick_rate": 4.31,
+      "ban_rate": 3.45,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "TwistedFate",
+      "role": "MID",
+      "games": 10,
+      "wins": 4,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 4.31,
+      "ban_rate": 1.72,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Ezreal",
+      "role": "MID",
+      "games": 9,
+      "wins": 6,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.88,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
       "champion_id": "Irelia",
       "role": "MID",
-      "games": 8,
+      "games": 9,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 17.89,
+      "pick_rate": 3.88,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Viktor",
+      "champion_id": "Diana",
       "role": "MID",
-      "games": 8,
-      "wins": 2,
+      "games": 7,
+      "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 13.01,
+      "pick_rate": 3.02,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Sylas",
+      "role": "MID",
+      "games": 7,
+      "wins": 5,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.02,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -1132,19 +1107,8 @@
       "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 32.52,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Diana",
-      "role": "MID",
-      "games": 6,
-      "wins": 3,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 0.81,
+      "pick_rate": 3.02,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -1154,30 +1118,52 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 1.63,
+      "pick_rate": 2.59,
+      "ban_rate": 1.72,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Viktor",
+      "role": "MID",
+      "games": 6,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 2.59,
+      "ban_rate": 13.79,
       "signal": "small_sample"
     },
     {
       "champion_id": "Katarina",
       "role": "MID",
-      "games": 6,
+      "games": 5,
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 4.07,
+      "pick_rate": 2.16,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Ekko",
+      "champion_id": "Locke",
       "role": "MID",
       "games": 5,
-      "wins": 4,
+      "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 0.0,
+      "pick_rate": 2.16,
+      "ban_rate": 9.48,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Veigar",
+      "role": "MID",
+      "games": 5,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 2.16,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -1187,19 +1173,30 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 7.32,
+      "pick_rate": 2.16,
+      "ban_rate": 7.76,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Zoe",
+      "champion_id": "Aurora",
       "role": "MID",
-      "games": 5,
-      "wins": 2,
+      "games": 4,
+      "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 2.44,
+      "pick_rate": 1.72,
+      "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Ekko",
+      "role": "MID",
+      "games": 4,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -1209,8 +1206,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 5.69,
+      "pick_rate": 1.72,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
@@ -1220,19 +1217,8 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 37.4,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Locke",
-      "role": "MID",
-      "games": 4,
-      "wins": 3,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 9.76,
+      "pick_rate": 1.72,
+      "ban_rate": 38.79,
       "signal": "small_sample"
     },
     {
@@ -1242,19 +1228,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 4.07,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Veigar",
-      "role": "MID",
-      "games": 4,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 3.25,
+      "pick_rate": 1.72,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -1264,19 +1239,19 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 48.78,
+      "pick_rate": 1.72,
+      "ban_rate": 45.69,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Aurora",
+      "champion_id": "Zoe",
       "role": "MID",
-      "games": 3,
+      "games": 4,
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
+      "pick_rate": 1.72,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1286,8 +1261,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 7.32,
+      "pick_rate": 1.29,
+      "ban_rate": 8.62,
       "signal": "small_sample"
     },
     {
@@ -1297,19 +1272,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 1.63,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Naafiri",
-      "role": "MID",
-      "games": 3,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 9.76,
+      "pick_rate": 1.29,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1319,8 +1283,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.81,
+      "pick_rate": 1.29,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1330,19 +1294,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 6.5,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Talon",
-      "role": "MID",
-      "games": 3,
-      "wins": 0,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
+      "pick_rate": 1.29,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
@@ -1352,19 +1305,19 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Azir",
+      "champion_id": "Naafiri",
       "role": "MID",
       "games": 2,
-      "wins": 0,
+      "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.0,
+      "pick_rate": 0.86,
+      "ban_rate": 12.07,
       "signal": "small_sample"
     },
     {
@@ -1374,8 +1327,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1385,7 +1338,18 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Talon",
+      "role": "MID",
+      "games": 2,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1396,8 +1360,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Azir",
+      "role": "MID",
+      "games": 1,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -1407,8 +1382,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 9.76,
+      "pick_rate": 0.43,
+      "ban_rate": 8.62,
       "signal": "small_sample"
     },
     {
@@ -1418,7 +1393,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1429,19 +1404,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Corki",
-      "role": "MID",
-      "games": 1,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1451,8 +1415,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1462,8 +1426,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 3.25,
+      "pick_rate": 0.43,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -1473,8 +1437,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 4.88,
+      "pick_rate": 0.43,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -1484,8 +1448,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 4.07,
+      "pick_rate": 0.43,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -1495,7 +1459,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1506,8 +1470,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1517,8 +1481,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Kled",
+      "role": "MID",
+      "games": 1,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1528,8 +1503,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 17.89,
+      "pick_rate": 0.43,
+      "ban_rate": 17.24,
       "signal": "small_sample"
     },
     {
@@ -1539,8 +1514,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 19.51,
+      "pick_rate": 0.43,
+      "ban_rate": 20.69,
       "signal": "small_sample"
     },
     {
@@ -1550,8 +1525,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 9.76,
+      "pick_rate": 0.43,
+      "ban_rate": 10.34,
       "signal": "small_sample"
     },
     {
@@ -1561,8 +1536,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Riven",
+      "role": "MID",
+      "games": 1,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1572,8 +1558,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.0,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1583,8 +1569,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1594,8 +1580,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1605,8 +1591,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1616,8 +1602,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1627,8 +1613,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -1638,7 +1624,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1649,52 +1635,41 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
       "champion_id": "Lux",
       "role": "SUPPORT",
-      "games": 27,
-      "wins": 14,
+      "games": 24,
+      "wins": 12,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 10.98,
-      "ban_rate": 17.89,
+      "pick_rate": 10.34,
+      "ban_rate": 17.24,
       "signal": "small_sample"
     },
     {
       "champion_id": "Leona",
       "role": "SUPPORT",
       "games": 23,
-      "wins": 16,
+      "wins": 15,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 9.35,
-      "ban_rate": 10.57,
+      "pick_rate": 9.91,
+      "ban_rate": 10.34,
       "signal": "small_sample"
     },
     {
       "champion_id": "Nautilus",
       "role": "SUPPORT",
-      "games": 20,
-      "wins": 7,
+      "games": 17,
+      "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 8.13,
-      "ban_rate": 17.07,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Blitzcrank",
-      "role": "SUPPORT",
-      "games": 12,
-      "wins": 8,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.88,
-      "ban_rate": 26.83,
+      "pick_rate": 7.33,
+      "ban_rate": 18.97,
       "signal": "small_sample"
     },
     {
@@ -1704,41 +1679,41 @@
       "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.47,
-      "ban_rate": 6.5,
+      "pick_rate": 4.74,
+      "ban_rate": 6.03,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Blitzcrank",
+      "role": "SUPPORT",
+      "games": 9,
+      "wins": 8,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.88,
+      "ban_rate": 27.59,
       "signal": "small_sample"
     },
     {
       "champion_id": "Lulu",
       "role": "SUPPORT",
-      "games": 10,
-      "wins": 7,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 7.32,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Morgana",
-      "role": "SUPPORT",
-      "games": 9,
-      "wins": 5,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 29.27,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Pyke",
-      "role": "SUPPORT",
       "games": 8,
       "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 14.63,
+      "pick_rate": 3.45,
+      "ban_rate": 7.76,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Seraphine",
+      "role": "SUPPORT",
+      "games": 8,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.45,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1748,63 +1723,74 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 5.69,
+      "pick_rate": 3.45,
+      "ban_rate": 4.31,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Zyra",
-      "role": "SUPPORT",
-      "games": 8,
-      "wins": 5,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 3.25,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Thresh",
+      "champion_id": "Morgana",
       "role": "SUPPORT",
       "games": 7,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 11.38,
+      "pick_rate": 3.02,
+      "ban_rate": 31.03,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Seraphine",
+      "champion_id": "Pyke",
       "role": "SUPPORT",
-      "games": 6,
-      "wins": 1,
+      "games": 7,
+      "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 1.63,
+      "pick_rate": 3.02,
+      "ban_rate": 14.66,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Zyra",
+      "role": "SUPPORT",
+      "games": 7,
+      "wins": 4,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 3.02,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
       "champion_id": "Alistar",
       "role": "SUPPORT",
-      "games": 5,
-      "wins": 3,
+      "games": 6,
+      "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 1.63,
+      "pick_rate": 2.59,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Yuumi",
+      "champion_id": "Thresh",
       "role": "SUPPORT",
-      "games": 5,
-      "wins": 2,
+      "games": 6,
+      "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 4.88,
+      "pick_rate": 2.59,
+      "ban_rate": 8.62,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Soraka",
+      "role": "SUPPORT",
+      "games": 5,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 2.16,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -1814,19 +1800,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.81,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Bard",
-      "role": "SUPPORT",
-      "games": 4,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.0,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1836,7 +1811,7 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
+      "pick_rate": 1.72,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1847,8 +1822,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.81,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1858,8 +1833,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 2.44,
+      "pick_rate": 1.72,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -1869,18 +1844,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Soraka",
-      "role": "SUPPORT",
-      "games": 4,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.63,
+      "pick_rate": 1.72,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1891,8 +1855,30 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 48.78,
+      "pick_rate": 1.72,
+      "ban_rate": 45.69,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Yuumi",
+      "role": "SUPPORT",
+      "games": 4,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 5.17,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Bard",
+      "role": "SUPPORT",
+      "games": 3,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.29,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -1902,8 +1888,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 4.07,
+      "pick_rate": 1.29,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -1913,8 +1899,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 16.26,
+      "pick_rate": 1.29,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
@@ -1924,7 +1910,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
+      "pick_rate": 1.29,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -1935,8 +1921,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1946,8 +1932,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 19.51,
+      "pick_rate": 0.86,
+      "ban_rate": 20.69,
       "signal": "small_sample"
     },
     {
@@ -1957,8 +1943,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 3.25,
+      "pick_rate": 0.86,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -1968,19 +1954,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Rell",
-      "role": "SUPPORT",
-      "games": 2,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 3.25,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -1990,7 +1965,7 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2001,8 +1976,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 44.72,
+      "pick_rate": 0.86,
+      "ban_rate": 44.83,
       "signal": "small_sample"
     },
     {
@@ -2012,8 +1987,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2023,7 +1998,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2034,8 +2009,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Teemo",
+      "role": "SUPPORT",
+      "games": 2,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
+      "ban_rate": 22.41,
       "signal": "small_sample"
     },
     {
@@ -2045,7 +2031,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2056,8 +2042,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2067,8 +2053,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2078,7 +2064,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2089,7 +2075,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2100,8 +2086,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 37.4,
+      "pick_rate": 0.43,
+      "ban_rate": 38.79,
       "signal": "small_sample"
     },
     {
@@ -2111,8 +2097,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 39.02,
+      "pick_rate": 0.43,
+      "ban_rate": 37.07,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Milio",
+      "role": "SUPPORT",
+      "games": 1,
+      "wins": 0,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -2122,8 +2119,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2133,8 +2130,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 9.76,
+      "pick_rate": 0.43,
+      "ban_rate": 10.34,
       "signal": "small_sample"
     },
     {
@@ -2144,8 +2141,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 9.76,
+      "pick_rate": 0.43,
+      "ban_rate": 12.07,
       "signal": "small_sample"
     },
     {
@@ -2155,8 +2152,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2166,19 +2163,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Rammus",
+      "champion_id": "Rell",
       "role": "SUPPORT",
       "games": 1,
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 7.32,
+      "pick_rate": 0.43,
+      "ban_rate": 3.45,
       "signal": "small_sample"
     },
     {
@@ -2188,7 +2185,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2199,8 +2196,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2210,8 +2207,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 30.89,
+      "pick_rate": 0.43,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -2221,19 +2218,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Teemo",
-      "role": "SUPPORT",
-      "games": 1,
-      "wins": 0,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 22.76,
       "signal": "small_sample"
     },
     {
@@ -2243,8 +2229,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2254,8 +2240,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2265,8 +2251,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 3.25,
+      "pick_rate": 0.43,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -2276,8 +2262,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2287,7 +2273,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2298,8 +2284,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 32.52,
+      "pick_rate": 0.43,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -2309,30 +2295,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
       "champion_id": "Malphite",
       "role": "TOP",
-      "games": 14,
-      "wins": 7,
+      "games": 13,
+      "wins": 8,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 5.69,
-      "ban_rate": 19.51,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Yone",
-      "role": "TOP",
-      "games": 14,
-      "wins": 9,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 5.69,
-      "ban_rate": 16.26,
+      "pick_rate": 5.6,
+      "ban_rate": 20.69,
       "signal": "small_sample"
     },
     {
@@ -2342,8 +2317,8 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 19.51,
+      "pick_rate": 4.31,
+      "ban_rate": 17.24,
       "signal": "small_sample"
     },
     {
@@ -2353,19 +2328,19 @@
       "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 17.89,
+      "pick_rate": 4.31,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Jax",
+      "champion_id": "Yone",
       "role": "TOP",
       "games": 10,
-      "wins": 4,
+      "wins": 6,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 4.07,
-      "ban_rate": 7.32,
+      "pick_rate": 4.31,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
@@ -2375,19 +2350,19 @@
       "wins": 7,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.66,
-      "ban_rate": 22.76,
+      "pick_rate": 3.88,
+      "ban_rate": 22.41,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Garen",
+      "champion_id": "Jax",
       "role": "TOP",
       "games": 8,
-      "wins": 5,
+      "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 3.25,
+      "pick_rate": 3.45,
+      "ban_rate": 6.9,
       "signal": "small_sample"
     },
     {
@@ -2397,19 +2372,19 @@
       "wins": 5,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 4.07,
+      "pick_rate": 3.45,
+      "ban_rate": 4.31,
       "signal": "small_sample"
     },
     {
       "champion_id": "Renekton",
       "role": "TOP",
       "games": 8,
-      "wins": 3,
+      "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 3.25,
-      "ban_rate": 5.69,
+      "pick_rate": 3.45,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -2419,19 +2394,19 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 17.07,
+      "pick_rate": 3.02,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Sylas",
+      "champion_id": "Garen",
       "role": "TOP",
-      "games": 7,
+      "games": 6,
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.85,
-      "ban_rate": 30.89,
+      "pick_rate": 2.59,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -2441,8 +2416,8 @@
       "wins": 4,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 0.81,
+      "pick_rate": 2.59,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2452,30 +2427,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.44,
-      "ban_rate": 0.81,
+      "pick_rate": 2.59,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Fiora",
+      "champion_id": "Sylas",
       "role": "TOP",
-      "games": 5,
-      "wins": 2,
+      "games": 6,
+      "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 4.88,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Gwen",
-      "role": "TOP",
-      "games": 5,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 0.0,
+      "pick_rate": 2.59,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     },
     {
@@ -2485,41 +2449,30 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 4.88,
+      "pick_rate": 2.16,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Olaf",
-      "role": "TOP",
-      "games": 5,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 5.69,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Zaahen",
+      "champion_id": "Pantheon",
       "role": "TOP",
       "games": 5,
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 2.03,
-      "ban_rate": 0.0,
+      "pick_rate": 2.16,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Aatrox",
+      "champion_id": "Ambessa",
       "role": "TOP",
       "games": 4,
-      "wins": 2,
+      "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 4.07,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2529,7 +2482,29 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
+      "pick_rate": 1.72,
+      "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Fiora",
+      "role": "TOP",
+      "games": 4,
+      "wins": 2,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 5.17,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Gwen",
+      "role": "TOP",
+      "games": 4,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2540,19 +2515,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 1.63,
+      "pick_rate": 1.72,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Pantheon",
+      "champion_id": "Olaf",
       "role": "TOP",
       "games": 4,
-      "wins": 3,
+      "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 6.5,
+      "pick_rate": 1.72,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -2562,8 +2537,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.81,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2573,8 +2548,19 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 0.81,
+      "pick_rate": 1.72,
+      "ban_rate": 0.86,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Vayne",
+      "role": "TOP",
+      "games": 4,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -2584,30 +2570,30 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.63,
-      "ban_rate": 20.33,
+      "pick_rate": 1.72,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Akali",
+      "champion_id": "Zaahen",
+      "role": "TOP",
+      "games": 4,
+      "wins": 3,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 1.72,
+      "ban_rate": 0.0,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Aatrox",
       "role": "TOP",
       "games": 3,
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 17.07,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Ambessa",
-      "role": "TOP",
-      "games": 3,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.81,
+      "pick_rate": 1.29,
+      "ban_rate": 2.59,
       "signal": "small_sample"
     },
     {
@@ -2617,8 +2603,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 2.44,
+      "pick_rate": 1.29,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2628,8 +2614,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 1.63,
+      "pick_rate": 1.29,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2639,7 +2625,7 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
+      "pick_rate": 1.29,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2650,19 +2636,8 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 9.76,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Ornn",
-      "role": "TOP",
-      "games": 3,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.0,
+      "pick_rate": 1.29,
+      "ban_rate": 12.07,
       "signal": "small_sample"
     },
     {
@@ -2672,8 +2647,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 0.81,
+      "pick_rate": 1.29,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2683,8 +2658,19 @@
       "wins": 3,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 1.22,
-      "ban_rate": 1.63,
+      "pick_rate": 1.29,
+      "ban_rate": 1.72,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Akali",
+      "role": "TOP",
+      "games": 2,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.86,
+      "ban_rate": 15.52,
       "signal": "small_sample"
     },
     {
@@ -2694,8 +2680,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 9.76,
+      "pick_rate": 0.86,
+      "ban_rate": 8.62,
       "signal": "small_sample"
     },
     {
@@ -2705,8 +2691,8 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 16.26,
+      "pick_rate": 0.86,
+      "ban_rate": 18.1,
       "signal": "small_sample"
     },
     {
@@ -2716,8 +2702,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 5.69,
+      "pick_rate": 0.86,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -2727,7 +2713,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2738,19 +2724,19 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 2.44,
+      "pick_rate": 0.86,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Riven",
+      "champion_id": "Ornn",
       "role": "TOP",
       "games": 2,
-      "wins": 2,
+      "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
+      "pick_rate": 0.86,
+      "ban_rate": 0.0,
       "signal": "small_sample"
     },
     {
@@ -2760,8 +2746,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 1.63,
+      "pick_rate": 0.86,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2771,19 +2757,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 0.81,
-      "signal": "small_sample"
-    },
-    {
-      "champion_id": "Vayne",
-      "role": "TOP",
-      "games": 2,
-      "wins": 1,
-      "win_rate": null,
-      "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 2.44,
+      "pick_rate": 0.86,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2793,7 +2768,7 @@
       "wins": 2,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
+      "pick_rate": 0.86,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2804,8 +2779,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 1.63,
+      "pick_rate": 0.86,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2815,8 +2790,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.81,
-      "ban_rate": 7.32,
+      "pick_rate": 0.86,
+      "ban_rate": 7.76,
       "signal": "small_sample"
     },
     {
@@ -2826,8 +2801,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2837,8 +2812,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2848,7 +2823,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2859,8 +2834,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2870,7 +2845,7 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -2881,8 +2856,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -2892,8 +2867,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2903,19 +2878,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 5.69,
+      "pick_rate": 0.43,
+      "ban_rate": 6.03,
       "signal": "small_sample"
     },
     {
-      "champion_id": "Gragas",
+      "champion_id": "Illaoi",
       "role": "TOP",
       "games": 1,
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.0,
+      "pick_rate": 0.43,
+      "ban_rate": 6.9,
       "signal": "small_sample"
     },
     {
@@ -2925,8 +2900,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 4.07,
+      "pick_rate": 0.43,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -2936,8 +2911,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -2947,8 +2922,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 39.02,
+      "pick_rate": 0.43,
+      "ban_rate": 37.07,
       "signal": "small_sample"
     },
     {
@@ -2958,8 +2933,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 6.5,
+      "pick_rate": 0.43,
+      "ban_rate": 6.9,
       "signal": "small_sample"
     },
     {
@@ -2969,8 +2944,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 17.89,
+      "pick_rate": 0.43,
+      "ban_rate": 17.24,
       "signal": "small_sample"
     },
     {
@@ -2980,8 +2955,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 9.76,
+      "pick_rate": 0.43,
+      "ban_rate": 10.34,
       "signal": "small_sample"
     },
     {
@@ -2991,8 +2966,19 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 14.63,
+      "pick_rate": 0.43,
+      "ban_rate": 14.66,
+      "signal": "small_sample"
+    },
+    {
+      "champion_id": "Riven",
+      "role": "TOP",
+      "games": 1,
+      "wins": 1,
+      "win_rate": null,
+      "interval": null,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -3002,8 +2988,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -3013,8 +2999,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -3024,8 +3010,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 0.81,
+      "pick_rate": 0.43,
+      "ban_rate": 0.86,
       "signal": "small_sample"
     },
     {
@@ -3035,7 +3021,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -3046,8 +3032,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 1.63,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -3057,8 +3043,8 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 2.44,
+      "pick_rate": 0.43,
+      "ban_rate": 1.72,
       "signal": "small_sample"
     },
     {
@@ -3068,8 +3054,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 4.88,
+      "pick_rate": 0.43,
+      "ban_rate": 5.17,
       "signal": "small_sample"
     },
     {
@@ -3079,7 +3065,7 @@
       "wins": 0,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
+      "pick_rate": 0.43,
       "ban_rate": 0.0,
       "signal": "small_sample"
     },
@@ -3090,8 +3076,8 @@
       "wins": 1,
       "win_rate": null,
       "interval": null,
-      "pick_rate": 0.41,
-      "ban_rate": 32.52,
+      "pick_rate": 0.43,
+      "ban_rate": 33.62,
       "signal": "small_sample"
     }
   ],
