@@ -666,6 +666,8 @@ function renderAutoReport(item, peers = []) {
   report.questions.forEach(text => qChips.append(node('p',text,'question-chip')));
   focusCard.append(qChips, node('div',report.next_step,'answer-step'));
 
+  const matchupCard = typeof renderLaneMatchupCard === 'function' ? renderLaneMatchupCard(item) : null;
+  if (matchupCard) overviewPane.append(matchupCard);
   const bento = node('div', undefined, teamShares ? 'overview-bento-grid report-insights' : 'overview-bento-single report-insights');
   if (teamShares) {
     const rightStack = node('div', undefined, 'overview-action-stack');
@@ -911,12 +913,77 @@ gameNameInput.addEventListener('input', () => {
 tagLineInput.addEventListener('input', () => {
   if (tagLineInput.value.startsWith('#')) tagLineInput.value = tagLineInput.value.replace(/^#+/, '');
 });
-$('riot-form').addEventListener('submit', async event => {
-  event.preventDefault(); const button = event.submitter; button.disabled = true; $('riot-error').textContent = ''; $('riot-matches').replaceChildren();
-  $('review').classList.add('is-loaded'); recentReportItems=[]; autoReportSequence++; $('account-summary').hidden=true; $('recent-role').value=''; $('riot-matches').append(buildMatchesSkeleton()); $('auto-report').replaceChildren(buildReportSkeleton());
+const sessionSearches = [];
+function renderSessionSearchBar() {
+  let bar = document.getElementById('session-recent-chips');
+  if (!sessionSearches.length) {
+    if (bar) bar.remove();
+    return;
+  }
+  if (!bar) {
+    bar = node('div', undefined, 'session-search-bar');
+    bar.id = 'session-recent-chips';
+    $('riot-form').after(bar);
+  }
+  bar.replaceChildren(node('small', '이번 탭 조회', 'muted'));
+  sessionSearches.forEach(entry => {
+    const pill = node('span', undefined, 'session-chip');
+    const openBtn = node('button', `${entry.gameName} #${entry.tagLine}`, 'session-chip-btn');
+    openBtn.type = 'button';
+    openBtn.addEventListener('click', () => {
+      gameNameInput.value = entry.gameName;
+      tagLineInput.value = entry.tagLine;
+      $('riot-form').elements.count.value = String(entry.count || 10);
+      executeRiotLookup({ game_name: entry.gameName, tag_line: entry.tagLine, count: Number(entry.count || 10) });
+    });
+    const removeBtn = node('button', '×', 'session-chip-del');
+    removeBtn.type = 'button';
+    removeBtn.setAttribute('aria-label', `${entry.gameName} #${entry.tagLine} 목록에서 지우기`);
+    removeBtn.addEventListener('click', () => {
+      const idx = sessionSearches.findIndex(x => x.gameName === entry.gameName && x.tagLine === entry.tagLine);
+      if (idx >= 0) sessionSearches.splice(idx, 1);
+      renderSessionSearchBar();
+    });
+    pill.append(openBtn, removeBtn);
+    bar.append(pill);
+  });
+}
+async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
+  const submitBtn = $('riot-form').querySelector('button[type=submit]');
+  if (submitBtn) submitBtn.disabled = true;
+  $('riot-error').textContent = '';
+  $('riot-matches').replaceChildren();
+  $('review').classList.add('is-loaded');
+  recentReportItems = [];
+  autoReportSequence++;
+  $('account-summary').hidden = true;
+  $('recent-role').value = '';
+  $('riot-matches').append(buildMatchesSkeleton());
+  $('auto-report').replaceChildren(buildReportSkeleton());
   try {
-    const formPayload = Object.fromEntries(new FormData(event.target));
-    const data = await api('/api/riot/recent', formPayload), box = $('riot-matches'); box.replaceChildren();
+    const requestPayload = {
+      game_name: String(formPayload.game_name || '').trim(),
+      tag_line: String(formPayload.tag_line || '').trim(),
+      count: Number(formPayload.count || 10),
+      ...(forceRefresh ? { force_refresh: true } : {}),
+    };
+    const data = await api('/api/riot/recent', requestPayload), box = $('riot-matches');
+    box.replaceChildren();
+
+    // Keep up to 5 recent lookups strictly in JS memory (never saved to disk/localStorage).
+    const existingIdx = sessionSearches.findIndex(
+      x => x.gameName.toLowerCase() === requestPayload.game_name.toLowerCase() && x.tagLine.toLowerCase() === requestPayload.tag_line.toLowerCase(),
+    );
+    if (existingIdx >= 0) sessionSearches.splice(existingIdx, 1);
+    sessionSearches.unshift({ gameName: requestPayload.game_name, tagLine: requestPayload.tag_line, count: requestPayload.count });
+    if (sessionSearches.length > 5) sessionSearches.pop();
+    renderSessionSearchBar();
+
+    if (forceRefresh) {
+      if (data.refresh_cooldown_remaining) window.showToast?.(`${data.refresh_cooldown_remaining}초 뒤 다시 갱신할 수 있습니다.`);
+      else window.showToast?.('최신 전적을 갱신했습니다.');
+    }
+
     let summaryNode = null;
     if (data.items.length) {
       const wins=data.items.filter(item=>item.win===true).length, losses=data.items.filter(item=>item.win===false).length;
@@ -927,7 +994,12 @@ $('riot-form').addEventListener('submit', async event => {
       if (unknown) summaryText.append(node('small',`결과 미확인 ${unknown}경기 · 승률에서 제외`));
       summaryNode.append(buildWinrateDonut(wins,known),summaryText);
     }
-    renderAccountSummary(data, { gameName: formPayload.game_name, tagLine: formPayload.tag_line }, summaryNode);
+    renderAccountSummary(
+      data,
+      { gameName: requestPayload.game_name, tagLine: requestPayload.tag_line },
+      summaryNode,
+      () => executeRiotLookup(requestPayload, { forceRefresh: true }),
+    );
     if (!data.items.length) box.append(node('p', '불러올 수 있는 최근 KR 솔로듀오 완료 경기가 없습니다.'));
     recentReportItems = data.items;
     data.items.forEach(item => {
@@ -947,6 +1019,11 @@ $('riot-form').addEventListener('submit', async event => {
       if (posIcon) roleBadge.append(posIcon);
       roleBadge.append(node('span', roleKo));
       titleRow.append(roleBadge);
+      if (item.lane_opponent?.champion_id) {
+        const vsChip = node('span', undefined, 'matchup-vs-chip');
+        vsChip.append(node('small', 'vs'), championPortrait(item.lane_opponent.champion_id, 'champion-portrait vs-portrait'), node('span', item.lane_opponent.champion_name));
+        titleRow.append(vsChip);
+      }
       text.append(titleRow);
       const kdaRow = node('span', undefined, 'match-kda');
       const k = item.kills ?? '—', d = item.deaths ?? '—', a = item.assists ?? '—';
@@ -985,7 +1062,11 @@ $('riot-form').addEventListener('submit', async event => {
     });
     if (data.items.length) {renderAutoReport(data.items[0],recentReportItems); box.querySelector('button').setAttribute('aria-pressed','true');}
     else $('auto-report').replaceChildren(node('p','지원하는 최근 완료 경기가 없습니다.','empty-state'));
-  } catch(error) { $('riot-error').textContent = error.message; $('riot-matches').replaceChildren(node('p','경기를 불러오지 못했습니다. 연결 상태를 확인하고 다시 조회해주세요.','muted')); $('auto-report').replaceChildren(node('p','전적을 불러오지 못했습니다. 위의 연결 안내를 확인하고 다시 조회해주세요.','empty-state')); } finally {button.disabled = false;}
+  } catch(error) { $('riot-error').textContent = error.message; $('riot-matches').replaceChildren(node('p','경기를 불러오지 못했습니다. 연결 상태를 확인하고 다시 조회해주세요.','muted')); $('auto-report').replaceChildren(node('p','전적을 불러오지 못했습니다. 위의 연결 안내를 확인하고 다시 조회해주세요.','empty-state')); } finally {if (submitBtn) submitBtn.disabled = false;}
+}
+$('riot-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  await executeRiotLookup(Object.fromEntries(new FormData(event.target)));
 });
 window.addEventListener('storage',event=>{if (event.key==='lol-match-reports-v1' || event.key===null) renderSavedReports();});
 loadCoachStatus();

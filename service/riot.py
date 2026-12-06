@@ -45,6 +45,7 @@ RETRYABLE_STATUS_CODES = frozenset({500, 502, 503, 504})
 # Concurrency and cache constants
 MATCH_DETAIL_CONCURRENCY = 5
 RECENT_CACHE_TTL_SECONDS = 60
+MIN_FORCE_REFRESH_INTERVAL_SECONDS = 15
 RECENT_CACHE_MAX_ENTRIES = 10
 RESPONSE_CACHE_MAX_ENTRIES = 128
 TIMELINE_CONTEXT_TTL_SECONDS = 1800
@@ -161,6 +162,7 @@ class RiotGateway:
         path: str,
         params: dict | None = None,
         api_key: str | None = None,
+        bypass_cache: bool = False,
     ):
         """Execute a GET request against Riot API with rate-limit reservation and exponential backoff."""
         now = time.monotonic()
@@ -168,15 +170,16 @@ class RiotGateway:
         cache_key = hashlib.sha256(json.dumps([token, host, path, params], sort_keys=True).encode()).hexdigest()
 
         redis_resp_key = f'riot:resp:{cache_key}'
-        redis_cached = await self._redis_get_json(redis_resp_key)
-        if redis_cached is not None:
-            record_cache_hit(True)
-            return redis_cached
+        if not bypass_cache:
+            redis_cached = await self._redis_get_json(redis_resp_key)
+            if redis_cached is not None:
+                record_cache_hit(True)
+                return redis_cached
 
-        cached_entry = self.response_cache.get(cache_key)
-        if cached_entry and now < cached_entry[0]:
-            record_cache_hit(True)
-            return cached_entry[1]
+            cached_entry = self.response_cache.get(cache_key)
+            if cached_entry and now < cached_entry[0]:
+                record_cache_hit(True)
+                return cached_entry[1]
 
         method = method_key(path)
         response = None
@@ -288,23 +291,32 @@ class RiotGateway:
         """Public wrapper delegating to _get."""
         return await self._get(client, host, path, params=params, api_key=api_key)
 
-    async def recent(self, game_name: str, tag_line: str, count: int = 5):
+    async def recent(self, game_name: str, tag_line: str, count: int = 5, force_refresh: bool = False):
         api_key = _resolve_api_key()
         if not api_key:
             raise RiotError(503, '서버에 RIOT_API_KEY가 설정되지 않았습니다. 서비스 실행 안내를 확인해주세요.')
 
         cache_key = hashlib.sha256(f'{api_key}|{game_name}|{tag_line}|{count}'.encode()).hexdigest()
         redis_recent_key = f'riot:recent:{cache_key}'
-        redis_recent = await self._redis_get_json(redis_recent_key)
-        if isinstance(redis_recent, dict):
-            record_cache_hit(True)
-            return {**redis_recent, 'cached': True}
-
         now = time.monotonic()
         self.cache = {key: value for key, value in self.cache.items() if now - value[0] < RECENT_CACHE_TTL_SECONDS}
-        if cache_key in self.cache:
-            record_cache_hit(True)
-            return {**self.cache[cache_key][1], 'cached': True}
+
+        if force_refresh and cache_key in self.cache:
+            elapsed = now - self.cache[cache_key][0]
+            if elapsed < MIN_FORCE_REFRESH_INTERVAL_SECONDS:
+                record_cache_hit(True)
+                remaining = math.ceil(MIN_FORCE_REFRESH_INTERVAL_SECONDS - elapsed)
+                return {**self.cache[cache_key][1], 'cached': True, 'refresh_cooldown_remaining': remaining}
+
+        if not force_refresh:
+            redis_recent = await self._redis_get_json(redis_recent_key)
+            if isinstance(redis_recent, dict):
+                record_cache_hit(True)
+                return {**redis_recent, 'cached': True}
+
+            if cache_key in self.cache:
+                record_cache_hit(True)
+                return {**self.cache[cache_key][1], 'cached': True}
 
         async with self._borrow_client(api_key, DEFAULT_HTTP_TIMEOUT_SECONDS) as client:
             account = await self._get(
@@ -323,12 +335,14 @@ class RiotGateway:
                 '/lol/match/v5/matches/by-puuid/' + quote(puuid, safe='') + '/ids',
                 {'queue': RANKED_SOLO_QUEUE_ID, 'type': 'ranked', 'start': 0, 'count': count},
                 api_key=api_key,
+                bypass_cache=force_refresh,
             )
             ranks = await self._get(
                 client,
                 'kr',
                 '/lol/league/v4/entries/by-puuid/' + quote(puuid, safe=''),
                 api_key=api_key,
+                bypass_cache=force_refresh,
             )
             if not isinstance(match_ids, list) or not isinstance(ranks, list):
                 raise RiotError(502, '경기 목록 또는 랭크 응답 형식이 다릅니다.')
@@ -611,6 +625,10 @@ def normalize_match(data, puuid):
         if not champ or participant.get('teamId') not in VALID_TEAM_IDS:
             continue
 
+        part_lane_cs = bounded_count(participant, 'totalMinionsKilled', MAX_MINIONS_KILLED)
+        part_jungle_cs = bounded_count(participant, 'neutralMinionsKilled', MAX_MINIONS_KILLED)
+        part_cs = part_lane_cs + part_jungle_cs if part_lane_cs is not None and part_jungle_cs is not None else None
+
         scoreboard.append(
             {
                 'champion_id': champ['id'],
@@ -624,12 +642,33 @@ def normalize_match(data, puuid):
                 'gold': bounded_count(participant, 'goldEarned', MAX_GOLD_EARNED),
                 'damage': bounded_count(participant, 'totalDamageDealtToChampions', MAX_CHAMPION_DAMAGE),
                 'vision': bounded_count(participant, 'visionScore', MAX_VISION_SCORE),
+                'cs': part_cs,
                 'champ_level': extract_champ_level(participant),
                 'spells': extract_spells(participant),
                 'runes': extract_runes(participant),
                 'items': extract_items(participant),
             }
         )
+    lane_opponent = next(
+        (
+            {
+                'champion_id': row['champion_id'],
+                'champion_name': row['champion_name'],
+                'role': row['role'],
+                'kills': row['kills'],
+                'deaths': row['deaths'],
+                'assists': row['assists'],
+                'gold': row['gold'],
+                'damage': row['damage'],
+                'vision': row['vision'],
+                'cs': row['cs'],
+                'champ_level': row['champ_level'],
+            }
+            for row in scoreboard
+            if not row['is_ally'] and row['role'] == role
+        ),
+        None,
+    )
     return {
         'champion_id': champion['id'],
         'champion_name': champion['name'],
@@ -648,6 +687,7 @@ def normalize_match(data, puuid):
         'spells': extract_spells(player),
         'runes': extract_runes(player),
         'items': extract_items(player),
+        'lane_opponent': lane_opponent,
         'scoreboard': scoreboard,
         'cs': lane_cs + jungle_cs if lane_cs is not None and jungle_cs is not None else None,
         'team_damage': team_damage,

@@ -286,6 +286,7 @@ class RiotLookup(BaseModel):
     game_name: str = Field(min_length=1, max_length=70)
     tag_line: str = Field(min_length=1, max_length=16)
     count: int = Field(default=5, ge=1, le=10)
+    force_refresh: bool = False
 
     @model_validator(mode='after')
     def trim_id(self):
@@ -340,7 +341,12 @@ def personal_preferences():
 @app.post('/api/riot/recent')
 async def riot_recent(request: RiotLookup):
     try:
-        return await gateway.recent(request.game_name.strip(), request.tag_line.strip(), request.count)
+        return await gateway.recent(
+            request.game_name.strip(),
+            request.tag_line.strip(),
+            request.count,
+            force_refresh=request.force_refresh,
+        )
     except RiotError as error:
         headers = {'Retry-After': str(error.retry_after)} if error.retry_after else None
         raise HTTPException(error.status, error.message, headers=headers) from None

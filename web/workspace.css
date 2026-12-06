@@ -134,10 +134,32 @@
 .account-summary { display:flex; flex-wrap:wrap; gap:16px 22px; padding:18px 20px; margin-bottom:14px; border:1px solid var(--line); background:var(--surface); border-radius:var(--radius-card); align-items:center; }
 .account-identity { display:flex; align-items:center; gap:14px; padding-right:20px; border-right:1px solid var(--line); min-width:0; }
 .summoner-crest { width:56px; height:56px; border-radius:12px; border:2px solid var(--brand); }
-.account-id-text { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.account-id-text { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .account-riot-id { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
 .account-riot-id strong { font-size:22px; font-weight:800; letter-spacing:-0.025em; color:#ffffff; }
 .account-tag-line { font-size:16px; font-weight:600; color:var(--muted); }
+.account-refresh-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.refresh-account-btn { min-height:28px; padding:3px 10px; border-radius:4px; border:1px solid var(--brand); background:var(--brand); color:#ffffff; font-size:11px; font-weight:700; }
+.refresh-account-btn:hover:not(:disabled) { background:var(--brand-hover); }
+.refresh-account-btn:disabled { background:var(--surface-raised); border-color:var(--line-strong); color:var(--muted); }
+
+/* Tilt Guard Banner, Champ Pool Coaching Chip, and Win vs Loss Self-Pattern Card */
+.tilt-guard-banner { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:10px 14px; border-radius:6px; background:var(--loss-bg); border:1px solid var(--loss-border); font-size:12.5px; }
+.tilt-guard-banner strong { color:var(--loss-ink); font-weight:800; }
+.account-pool-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pool-focus-chip { display:inline-flex; align-items:center; padding:1px 7px; border-radius:4px; font-size:10.5px; font-weight:700; background:var(--surface-raised); border:1px solid var(--line); color:var(--muted); }
+.pool-focus-chip.is-focused { background:rgba(45,212,191,0.14); border-color:rgba(45,212,191,0.34); color:var(--positive); }
+.pool-focus-chip.is-wide { background:rgba(232,64,87,0.16); border-color:var(--loss-border); color:var(--loss-ink); }
+
+.win-loss-diff-card { flex-basis:100%; width:100%; padding:12px 16px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
+.win-loss-diff-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:13px; }
+.win-loss-diff-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.win-loss-tile { padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.win-loss-tile.is-notable { border-color:var(--brand-border); }
+.win-loss-tile small { display:block; font-size:11px; margin-bottom:3px; }
+.win-loss-nums { display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; font-size:12.5px; font-weight:700; }
+.wl-win { color:var(--win-ink); }
+.wl-loss { color:var(--loss-ink); }
 
 .account-rank { display:flex; align-items:center; gap:12px; padding-right:20px; border-right:1px solid var(--line); }
 .account-rank-text { display:flex; flex-direction:column; gap:2px; }
@@ -257,6 +279,41 @@ select:not([multiple]):not([size]) {
 .match-select .champion-portrait { width:44px; height:44px; border-radius:50%; }
 .match-import [aria-pressed=true] { padding:10px 12px 10px 16px; }
 .match-role-badge { gap:4px; }
+/* Memory-only session recent searches + Matchup 1v1 + 10m/14m Laning Scorecard */
+.session-search-bar { grid-column:1/-1; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.session-chip { display:inline-flex; align-items:center; border-radius:4px; background:var(--surface-raised); border:1px solid var(--line); overflow:hidden; }
+.session-chip-btn { border:0; background:transparent; color:var(--ink); padding:3px 8px; font-size:11.5px; font-weight:600; min-height:26px; }
+.session-chip-btn:hover { color:var(--brand-ink); background:rgba(255,255,255,0.04); }
+.session-chip-del { border:0; border-left:1px solid var(--line); background:transparent; color:var(--muted); padding:3px 6px; font-size:12px; min-height:26px; }
+.session-chip-del:hover { color:var(--loss-ink); }
+
+.matchup-vs-chip { display:inline-flex; align-items:center; gap:4px; padding:1px 6px 1px 4px; border-radius:4px; background:rgba(28,28,31,0.55); border:1px solid var(--line); font-size:10px; font-weight:600; color:var(--muted); }
+.matchup-vs-chip small { font-size:9px; color:var(--loss-ink); font-weight:800; }
+.vs-portrait { width:14px !important; height:14px !important; border-radius:50%; }
+
+.lane-matchup-card { padding:14px 16px; margin-bottom:14px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
+.lane-matchup-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.lane-fighter { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-variant-numeric:tabular-nums; }
+.lane-fighter .champion-portrait { width:34px; height:34px; border-radius:50%; }
+.lane-fighter.is-self .champion-portrait { border-color:var(--win); }
+.lane-fighter.is-opp .champion-portrait { border-color:var(--loss); }
+.lane-vs-pill { padding:2px 9px; border-radius:999px; background:var(--surface-input); border:1px solid var(--line-strong); font-size:10.5px; font-weight:800; color:var(--muted); }
+.lane-metrics-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.lane-metric-item { padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.lane-metric-top { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11.5px; color:var(--muted); margin-bottom:5px; }
+.lane-metric-top strong { font-size:11.5px; color:var(--ink); }
+.lane-duel-track { height:6px; border-radius:999px; background:var(--loss); overflow:hidden; }
+.lane-duel-self { display:block; height:100%; background:var(--win); border-radius:999px 0 0 999px; }
+
+.laning-scorecard { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:8px 0 10px; }
+.laning-score-pill { padding:10px 12px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.laning-score-pill small { display:block; font-size:11px; color:var(--muted); margin-bottom:3px; }
+.laning-score-pill strong { font-size:13px; font-weight:800; color:var(--ink); }
+.laning-score-pill.is-ahead { border-color:var(--win-border); background:var(--win-bg); }
+.laning-score-pill.is-ahead strong { color:var(--win-ink); }
+.laning-score-pill.is-behind { border-color:var(--loss-border); background:var(--loss-bg); }
+.laning-score-pill.is-behind strong { color:var(--loss-ink); }
+
 .match-quick-tag { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap; border:1px solid var(--line); background:rgba(28,28,31,0.55); color:var(--ink); }
 .match-quick-tag.warn { background:rgba(232,64,87,0.22); border-color:var(--loss-border); color:var(--loss-ink); }
 .match-quick-tag.carry { background:rgba(83,131,232,0.22); border-color:var(--win-border); color:var(--win-ink); }
@@ -457,6 +514,8 @@ select:not([multiple]):not([size]) {
   .account-identity, .account-rank, .account-summary .recent-summary { padding-right:0; border-right:0; padding-bottom:12px; border-bottom:1px solid var(--line); }
   .account-pool { flex:none; }
   .account-source { margin-left:0; padding-top:8px; border-top:1px solid var(--line); }
+  .win-loss-diff-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lane-metrics-grid, .laning-scorecard { grid-template-columns:1fr; }
   .scoreboard-summary { grid-template-columns:1fr; gap:8px; }
   .scoreboard-summary-side { justify-content:space-between; }
   .skeleton-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }

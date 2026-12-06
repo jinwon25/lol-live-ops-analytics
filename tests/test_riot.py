@@ -312,6 +312,68 @@ class RiotTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(normalized['items'], [3078, 3042, 3158, 3036, 0, 1055, 3363])
         self.assertEqual(normalized['scoreboard'][0]['items'], [3078, 3042, 3158, 3036, 0, 1055, 3363])
 
+    def test_normalize_extracts_lane_opponent_without_extra_calls(self):
+        match_payload = synthetic_match()
+        match_payload['info']['participants'].append(
+            {
+                'puuid': 'synthetic-enemy-bot',
+                'teamId': 200,
+                'championId': 222,
+                'teamPosition': 'BOTTOM',
+                'kills': 6,
+                'deaths': 5,
+                'assists': 4,
+                'goldEarned': 11800,
+                'totalDamageDealtToChampions': 23400,
+                'visionScore': 14,
+                'totalMinionsKilled': 192,
+                'neutralMinionsKilled': 4,
+                'champLevel': 15,
+            }
+        )
+        normalized = normalize_match(match_payload, 'synthetic-self')
+        self.assertIsNotNone(normalized['lane_opponent'])
+        self.assertEqual(normalized['lane_opponent']['champion_id'], 'Jinx')
+        self.assertEqual(normalized['lane_opponent']['cs'], 196)
+        self.assertEqual(normalized['lane_opponent']['gold'], 11800)
+        self.assertNotIn('synthetic-enemy-bot', json.dumps(normalized))
+
+    async def test_force_refresh_respects_cooldown_and_refreshes_after_interval(self):
+        test_gateway = RiotGateway()
+        calls = []
+
+        async def fake_get(_client, _host, path, params=None, api_key=None, bypass_cache=False):
+            calls.append((path, bypass_cache))
+            if '/accounts/by-riot-id/' in path:
+                return {'puuid': 'synthetic-self'}
+            if path.endswith('/ids'):
+                return ['KR_1001']
+            if '/league/v4/' in path:
+                return []
+            return synthetic_match()
+
+        with (
+            patch.dict(os.environ, {'RIOT_API_KEY': 'RGAPI-test-key'}),
+            patch.object(test_gateway, '_get', side_effect=fake_get),
+        ):
+            first = await test_gateway.recent('Tester', 'KR1', count=5)
+            self.assertFalse(first['cached'])
+
+            # Immediate force_refresh within 15s returns cooldown guard without upstream spam.
+            cooled = await test_gateway.recent('Tester', 'KR1', count=5, force_refresh=True)
+            self.assertTrue(cooled['cached'])
+            self.assertGreaterEqual(cooled.get('refresh_cooldown_remaining', 0), 1)
+            self.assertEqual(len(calls), 4)
+
+            # Once 15s have elapsed, force_refresh bypasses match-ids/league cache while keeping account normal.
+            cache_key = next(iter(test_gateway.cache))
+            old_ts, cached_val = test_gateway.cache[cache_key]
+            test_gateway.cache[cache_key] = (old_ts - 16, cached_val)
+            refreshed = await test_gateway.recent('Tester', 'KR1', count=5, force_refresh=True)
+            self.assertFalse(refreshed['cached'])
+            bypass_flags = {path: bypassed for path, bypassed in calls[4:]}
+            self.assertTrue(any(path.endswith('/ids') and bypassed for path, bypassed in bypass_flags.items()))
+
 
 if __name__ == '__main__':
     unittest.main()

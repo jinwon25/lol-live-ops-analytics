@@ -362,10 +362,93 @@ function renderStyleProfile(profile, items = []) {
   return card;
 }
 
-function renderAccountSummary(data, riotId = null, summaryNode = null) {
+function formatRelativeChecked(isoString) {
+  if (!isoString) return '방금 확인';
+  const diffSec = Math.max(0, Math.round((Date.now() - Date.parse(isoString)) / 1000));
+  if (!Number.isFinite(diffSec) || diffSec < 60) return '방금 확인';
+  const mins = Math.floor(diffSec / 60);
+  return mins < 60 ? `${mins}분 전 확인` : `${Math.floor(mins / 60)}시간 전 확인`;
+}
+
+function renderTiltGuard(items) {
+  let lossStreak = 0;
+  for (const it of items || []) {
+    if (it.win === false) lossStreak++;
+    else break;
+  }
+  if (lossStreak < 3) return null;
+  const banner = node('div', undefined, 'tilt-guard-banner');
+  banner.setAttribute('role', 'status');
+  banner.append(
+    node('strong', `멘탈 가드 · 최근 ${lossStreak}연패 구간`),
+    node('span', '연패 직후에는 교전 판단이 급해지기 쉽습니다. 바로 큐를 돌리기 전 5분만 쉬거나, 방금 판 첫 데스 장면 하나만 가볍게 확인해 보세요.'),
+  );
+  return banner;
+}
+
+function renderPoolFocusChip(items) {
+  const total = (items || []).length;
+  if (total < 3) return null;
+  const uniqueCount = new Set(items.map(it => it.champion_id)).size;
+  if (uniqueCount <= Math.max(2, Math.ceil(total * 0.4))) {
+    return node('span', `챔프폭 집중 우수 (${total}판 ${uniqueCount}챔프)`, 'pool-focus-chip is-focused');
+  }
+  if (uniqueCount >= Math.ceil(total * 0.7)) {
+    return node('span', `챔프폭 넓음 (${total}판 ${uniqueCount}챔프 · 주력 2~3개 압축 권장)`, 'pool-focus-chip is-wide');
+  }
+  return node('span', `${total}판 ${uniqueCount}챔프 플레이`, 'pool-focus-chip');
+}
+
+function renderWinLossSelfDiff(items) {
+  const wins = (items || []).filter(it => it.win === true);
+  const losses = (items || []).filter(it => it.win === false);
+  if (!wins.length || !losses.length) return null;
+  const avgOf = (rows, getter) => {
+    const vals = rows.map(getter).filter(v => Number.isFinite(v));
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  };
+  const specs = [
+    { label: '평균 데스', winVal: avgOf(wins, r => r.deaths), lossVal: avgOf(losses, r => r.deaths), unit: '회', digits: 1, lowerBetter: true },
+    { label: '분당 CS', winVal: avgOf(wins, r => r.report?.metrics?.cs_per_minute), lossVal: avgOf(losses, r => r.report?.metrics?.cs_per_minute), unit: '', digits: 1, lowerBetter: false },
+    { label: '분당 시야', winVal: avgOf(wins, r => r.report?.metrics?.vision_per_minute), lossVal: avgOf(losses, r => r.report?.metrics?.vision_per_minute), unit: '', digits: 2, lowerBetter: false },
+    { label: '킬 관여율', winVal: avgOf(wins, r => Number.isFinite(r.report?.metrics?.kill_participation) ? r.report.metrics.kill_participation * 100 : null), lossVal: avgOf(losses, r => Number.isFinite(r.report?.metrics?.kill_participation) ? r.report.metrics.kill_participation * 100 : null), unit: '%', digits: 0, lowerBetter: false },
+  ].filter(s => s.winVal !== null && s.lossVal !== null);
+  if (!specs.length) return null;
+
+  const card = node('section', undefined, 'win-loss-diff-card');
+  card.setAttribute('aria-label', '이번 조회 승리 판과 패배 판 내 기록 비교');
+  const head = node('div', undefined, 'win-loss-diff-head');
+  head.append(
+    node('strong', `내 승리 판(${wins.length}) vs 패배 판(${losses.length}) 평균 차이`),
+    node('span', '외부 평균이 아닌 내 실제 승·패 경기 간 비교', 'muted'),
+  );
+  const grid = node('div', undefined, 'win-loss-diff-grid');
+  specs.forEach(spec => {
+    const tile = node('div', undefined, 'win-loss-tile');
+    const gap = spec.winVal - spec.lossVal;
+    const goodWhenWin = spec.lowerBetter ? gap < -0.3 : gap > 0.05;
+    tile.append(node('small', spec.label, 'muted'));
+    const nums = node('div', undefined, 'win-loss-nums');
+    nums.append(
+      node('span', `승 ${spec.winVal.toFixed(spec.digits)}${spec.unit}`, 'wl-win'),
+      node('span', '·', 'muted'),
+      node('span', `패 ${spec.lossVal.toFixed(spec.digits)}${spec.unit}`, 'wl-loss'),
+    );
+    tile.append(nums);
+    if (goodWhenWin) tile.classList.add('is-notable');
+    grid.append(tile);
+  });
+  card.append(head, grid);
+  return card;
+}
+
+function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh = null) {
   const box = $('account-summary');
   box.replaceChildren();
   box.hidden = false;
+
+  const tiltBanner = renderTiltGuard(data.items);
+  if (tiltBanner) box.append(tiltBanner);
 
   // Count champion pool upfront so we can feature the top champion portrait as the summoner crest.
   const counts = new Map();
@@ -378,7 +461,7 @@ function renderAccountSummary(data, riotId = null, summaryNode = null) {
   });
   const topChamps = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 4);
 
-  // Col 1: YOUR.GG-style Summoner Identity Crest (in-memory Riot ID only, never persisted).
+  // Col 1: YOUR.GG-style Summoner Identity Crest + 1-click Refresh button.
   if (riotId?.gameName) {
     const identity = node('div', undefined, 'account-identity');
     if (topChamps[0]) identity.append(championPortrait(topChamps[0].id, 'champion-portrait summoner-crest'));
@@ -386,7 +469,33 @@ function renderAccountSummary(data, riotId = null, summaryNode = null) {
     const idLine = node('div', undefined, 'account-riot-id');
     idLine.append(node('strong', riotId.gameName));
     if (riotId.tagLine) idLine.append(node('span', `#${riotId.tagLine}`, 'account-tag-line'));
-    idText.append(idLine, node('small', `KR 솔로듀오 · 최근 ${data.items.length}경기 분석`, 'muted'));
+    idText.append(idLine);
+    const refreshRow = node('div', undefined, 'account-refresh-row');
+    if (typeof onRefresh === 'function') {
+      const refreshBtn = node('button', '전적 갱신', 'refresh-account-btn');
+      refreshBtn.type = 'button';
+      let remaining = Number(data.refresh_cooldown_remaining) || 0;
+      if (remaining > 0) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = `${remaining}초 후 갱신`;
+        const timer = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0 || !refreshBtn.isConnected) {
+            clearInterval(timer);
+            if (refreshBtn.isConnected) {
+              refreshBtn.disabled = false;
+              refreshBtn.textContent = '전적 갱신';
+            }
+          } else {
+            refreshBtn.textContent = `${remaining}초 후 갱신`;
+          }
+        }, 1000);
+      }
+      refreshBtn.addEventListener('click', () => onRefresh());
+      refreshRow.append(refreshBtn);
+    }
+    refreshRow.append(node('small', formatRelativeChecked(data.checked_at), 'muted'));
+    idText.append(refreshRow);
     identity.append(idText);
     box.append(identity);
   }
@@ -417,9 +526,13 @@ function renderAccountSummary(data, riotId = null, summaryNode = null) {
   // Col 3: Recent Win-Rate Donut Ring.
   if (summaryNode) box.append(summaryNode);
 
-  // Col 4: Most Played Champions + Source Disclosure.
+  // Col 4: Most Played Champions + Champ Pool Coaching Chip + Source Disclosure.
   const pool = node('div', undefined, 'account-pool');
-  pool.append(node('small', '이번에 불러온 챔피언'));
+  const poolHead = node('div', undefined, 'account-pool-head');
+  poolHead.append(node('small', '이번에 불러온 챔피언'));
+  const poolChip = renderPoolFocusChip(data.items);
+  if (poolChip) poolHead.append(poolChip);
+  pool.append(poolHead);
   const list = node('div', undefined, 'account-champions');
   topChamps.forEach(r => {
     const button = node('button', undefined, 'pool-champion');
@@ -447,6 +560,93 @@ function renderAccountSummary(data, riotId = null, summaryNode = null) {
 
   const styleCard = renderStyleProfile(data.style_profile, data.items);
   if (styleCard) box.append(styleCard);
+  const wlCard = renderWinLossSelfDiff(data.items);
+  if (wlCard) box.append(wlCard);
+}
+
+function renderLaneMatchupCard(item) {
+  const opp = item?.lane_opponent;
+  if (!opp?.champion_id) return null;
+  const card = node('section', undefined, 'lane-matchup-card');
+  card.setAttribute('aria-label', '맞라이너 1대1 비교');
+
+  const head = node('div', undefined, 'lane-matchup-head');
+  const leftSide = node('div', undefined, 'lane-fighter is-self');
+  leftSide.append(
+    championPortrait(item.champion_id),
+    node('strong', `${item.champion_name}`),
+    node('span', `${item.kills ?? '—'}/${item.deaths ?? '—'}/${item.assists ?? '—'}`, 'muted'),
+  );
+  const vsLabel = node('span', 'VS 맞라이너', 'lane-vs-pill');
+  const rightSide = node('div', undefined, 'lane-fighter is-opp');
+  rightSide.append(
+    node('span', `${opp.kills ?? '—'}/${opp.deaths ?? '—'}/${opp.assists ?? '—'}`, 'muted'),
+    node('strong', `${opp.champion_name}`),
+    championPortrait(opp.champion_id),
+  );
+  head.append(leftSide, vsLabel, rightSide);
+
+  const metricsGrid = node('div', undefined, 'lane-metrics-grid');
+  const rows = [
+    ['골드', item.gold, opp.gold, 'G'],
+    ['CS', item.cs, opp.cs, ''],
+    ['챔피언 피해', item.damage, opp.damage, ''],
+  ].filter(([, a, b]) => Number.isFinite(a) && Number.isFinite(b));
+
+  rows.forEach(([label, myVal, oppVal, suffix]) => {
+    const diff = myVal - oppVal;
+    const total = Math.max(1, myVal + oppVal);
+    const myPct = Math.round((myVal / total) * 100);
+    const col = node('div', undefined, 'lane-metric-item');
+    const topLine = node('div', undefined, 'lane-metric-top');
+    const diffText = `${diff > 0 ? '+' : ''}${diff.toLocaleString('ko-KR')}${suffix}`;
+    topLine.append(
+      node('span', `${myVal.toLocaleString('ko-KR')}${suffix}`),
+      node('strong', `${label} (${diffText})`, diff > 0 ? 'delta-pos' : diff < 0 ? 'delta-neg' : ''),
+      node('span', `${oppVal.toLocaleString('ko-KR')}${suffix}`),
+    );
+    const bar = node('div', undefined, 'lane-duel-track');
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = node('span', undefined, 'lane-duel-self');
+    fill.style.width = `${myPct}%`;
+    bar.append(fill);
+    col.append(topLine, bar);
+    metricsGrid.append(col);
+  });
+
+  card.append(head, metricsGrid);
+  return card;
+}
+
+function renderLaningScorecard(data) {
+  const points = Array.isArray(data?.points) ? data.points : [];
+  const pickNear = target =>
+    points
+      .filter(p => Number.isFinite(p.minute) && Math.abs(p.minute - target) <= 1.2 && Number.isFinite(p.gold_difference))
+      .reduce((best, curr) => (!best || Math.abs(curr.minute - target) < Math.abs(best.minute - target) ? curr : best), null);
+
+  const at10 = pickNear(10);
+  const at14 = pickNear(14);
+  if (!at10 && !at14) return null;
+
+  const strip = node('div', undefined, 'laning-scorecard');
+  strip.setAttribute('aria-label', '라인전 구간 성적표');
+  for (const [title, pt] of [['10분 라인전 기준', at10], ['14분 포탑 방패 종료 시점', at14]]) {
+    if (!pt) continue;
+    const gDiff = Math.round(pt.gold_difference);
+    const csDiff = Number.isFinite(pt.cs_difference) ? pt.cs_difference : null;
+    const stateCls = gDiff >= 250 ? 'is-ahead' : gDiff <= -250 ? 'is-behind' : 'is-even';
+    const stateLabel = gDiff >= 250 ? '라인전 우위' : gDiff <= -250 ? '라인전 열세' : '라인전 백중';
+    const pill = node('div', undefined, `laning-score-pill ${stateCls}`);
+    const gTxt = `골드 ${gDiff > 0 ? '+' : ''}${gDiff.toLocaleString('ko-KR')}G`;
+    const csTxt = csDiff !== null ? ` · CS ${csDiff > 0 ? '+' : ''}${csDiff}` : '';
+    pill.append(
+      node('small', `${title} (${pt.minute}분)`),
+      node('strong', `${stateLabel} · ${gTxt}${csTxt}`),
+    );
+    strip.append(pill);
+  }
+  return strip;
 }
 
 function formatKdaRatio(kills, deaths, assists) {
@@ -939,6 +1139,8 @@ async function renderMatchFlow(box, item, sequence) {
       if (turning) box.append(turning);
     }
     box.append(node('h3', '같은 포지션 상대와 골드 차이'));
+    const laningCard = renderLaningScorecard(data);
+    if (laningCard) box.append(laningCard);
     const points = data.points.filter(point => Number.isFinite(point.gold_difference));
     if (points.length > 1) {
       box.append(renderInteractiveGoldChart(data, points, sequence));
