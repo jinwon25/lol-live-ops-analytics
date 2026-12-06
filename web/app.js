@@ -30,6 +30,97 @@ function championPortrait(id, className = 'champion-portrait') {
   } else img.hidden = true;
   return img;
 }
+const BUNDLED_ITEM_IDS = new Set(['1054','1055','3006','3031','3036','3042','3078','3153','3158','3340','3363']);
+const VALID_ROLE_CODES = new Set(['TOP','JUNGLE','MID','BOT','SUPPORT']);
+const VALID_TIER_CODES = new Set(['IRON','BRONZE','SILVER','GOLD','PLATINUM','EMERALD','DIAMOND','MASTER','GRANDMASTER','CHALLENGER']);
+function positionIcon(role, className = 'role-icon') {
+  if (!VALID_ROLE_CODES.has(role)) return null;
+  const img = node('img', undefined, className);
+  img.alt = ''; img.width = 16; img.height = 16; img.decoding = 'async';
+  img.src = `/assets/images/positions/${role}.png`;
+  img.addEventListener('error', () => { img.hidden = true; });
+  return img;
+}
+function tierEmblem(tier) {
+  const normalized = typeof tier === 'string' ? tier.toUpperCase() : '';
+  if (!VALID_TIER_CODES.has(normalized)) return null;
+  const img = node('img', undefined, 'tier-emblem');
+  img.alt = ''; img.width = 68; img.height = 68; img.decoding = 'async';
+  img.src = `/assets/images/tiers/${normalized}.png`;
+  img.addEventListener('error', () => { img.hidden = true; });
+  return img;
+}
+function avatarWithLevel(championId, champLevel) {
+  const wrap = node('span', undefined, 'champ-avatar-wrap');
+  wrap.append(championPortrait(championId));
+  if (Number.isFinite(champLevel) && champLevel >= 1) {
+    wrap.append(node('span', String(champLevel), 'champ-level-badge'));
+  }
+  return wrap;
+}
+function loadoutCluster(entity, compact = false) {
+  const spells = Array.isArray(entity?.spells) ? entity.spells.filter(id => Number.isInteger(id) && id > 0).slice(0, 2) : [];
+  const runes = Array.isArray(entity?.runes) ? entity.runes.filter(id => Number.isInteger(id) && id > 0).slice(0, 2) : [];
+  if (!spells.length && !runes.length) return null;
+  const wrap = node('span', undefined, compact ? 'loadout-cluster is-compact' : 'loadout-cluster');
+  wrap.setAttribute('aria-hidden', 'true');
+  if (spells.length) {
+    const col = node('span', undefined, 'loadout-col');
+    spells.forEach(spellId => {
+      const img = node('img', undefined, 'spell-icon');
+      img.alt = ''; img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
+      img.src = `/assets/images/spells/${spellId}.png`;
+      img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+      col.append(img);
+    });
+    wrap.append(col);
+  }
+  if (runes.length) {
+    const col = node('span', undefined, 'loadout-col');
+    runes.forEach((runeId, idx) => {
+      const img = node('img', undefined, idx === 0 ? 'rune-icon is-keystone' : 'rune-icon is-sub');
+      img.alt = ''; img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
+      img.src = `/assets/images/runes/${runeId}.png`;
+      img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+      col.append(img);
+    });
+    wrap.append(col);
+  }
+  return wrap;
+}
+function itemStrip(items, compact = false) {
+  if (!Array.isArray(items) || !items.length) return null;
+  const strip = node('div', undefined, compact ? 'item-strip is-compact' : 'item-strip');
+  strip.setAttribute('aria-hidden', 'true');
+  const version = overviewData?.static_data?.version;
+  items.slice(0, 7).forEach((rawId, idx) => {
+    const slot = node('span', undefined, idx === 6 ? 'item-slot is-trinket' : 'item-slot');
+    const itemId = Number.isInteger(rawId) && rawId > 0 ? String(rawId) : null;
+    if (itemId) {
+      const img = node('img', undefined, 'item-icon');
+      img.alt = ''; img.width = compact ? 18 : 24; img.height = compact ? 18 : 24; img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      let triedCdn = false;
+      img.addEventListener('error', () => {
+        if (!triedCdn && /^\d+\.\d+\.\d+$/.test(version || '')) {
+          triedCdn = true;
+          img.src = `https://ddragon.leagueoflegends.com/cdn/${version}/img/item/${itemId}.png`;
+        } else {
+          img.hidden = true;
+        }
+      });
+      img.src = BUNDLED_ITEM_IDS.has(itemId)
+        ? `/assets/images/game/${itemId}.png`
+        : (/^\d+\.\d+\.\d+$/.test(version || '') ? `https://ddragon.leagueoflegends.com/cdn/${version}/img/item/${itemId}.png` : `/assets/images/game/${itemId}.png`);
+      slot.append(img);
+    } else {
+      slot.classList.add('is-empty');
+    }
+    strip.append(slot);
+  });
+  return strip;
+}
+window.GameIcons = { positionIcon, tierEmblem, avatarWithLevel, loadoutCluster, itemStrip };
 function actionPill(record) {return node('span',actionLabels[record.action_status || 'planned'],'state-pill '+(record.action_status || 'planned'));}
 async function api(path, payload) {
   const response = await fetch(path, payload ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)} : {});
@@ -533,10 +624,22 @@ function renderAutoReport(item, peers = []) {
   const sequence=++autoReportSequence;
   const box = $('auto-report'); box.replaceChildren();
   if (!item.report) {box.append(node('p','리포트를 생성하지 못했습니다. 전적을 다시 조회해주세요.','error-text')); return;}
-  const report = item.report, heading = node('div',undefined,'auto-match-heading'), title = node('div');
-  title.append(node('h3',`${item.champion_name} · ${item.role}`),node('p',`${new Date(item.played_at).toLocaleString('ko-KR')} · ${item.duration_minutes}분 · KR 솔로듀오 · ${item.patch}`,'muted'));
+  const report = item.report, heading = node('div',undefined,'auto-match-heading'), title = node('div',undefined,'auto-match-title');
+  const roleKo = {TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'}[item.role] || item.role;
+  const h3 = node('h3');
+  const posImg = positionIcon(item.role, 'heading-role-icon');
+  if (posImg) h3.append(posImg);
+  h3.append(node('span', `${item.champion_name} · ${roleKo}`));
+  title.append(h3,node('p',`${new Date(item.played_at).toLocaleString('ko-KR')} · ${item.duration_minutes}분 · KR 솔로듀오 · ${item.patch}`,'muted'));
   const championInfo=node('button','챔피언 정보 →','text-button');championInfo.addEventListener('click',()=>{page('champions');window.ChampionInsights?.champion(item.champion_id);});title.append(championInfo);
-  heading.append(championPortrait(item.champion_id),title,node('span',reportOutcome(item),'outcome '+(item.win === true ? 'win' : item.win === false ? 'loss' : ''))); box.append(heading);
+  const heroCluster = node('div', undefined, 'auto-match-hero');
+  heroCluster.append(avatarWithLevel(item.champion_id, item.champ_level));
+  const loadout = loadoutCluster(item, false);
+  if (loadout) heroCluster.append(loadout);
+  heading.append(heroCluster, title);
+  const itemsEl = itemStrip(item.items, false);
+  if (itemsEl) heading.append(itemsEl);
+  heading.append(node('span',reportOutcome(item),'outcome '+(item.win === true ? 'win' : item.win === false ? 'loss' : ''))); box.append(heading);
   const metrics = node('div',undefined,'auto-report-metrics');
   const labels = {gpm:'분당 골드',dpm:'분당 챔피언 피해',vision_per_minute:'분당 시야',kill_participation:'킬 관여율',cs_per_minute:'분당 CS',damage_share:'팀 내 피해 비중'};
   const hints = {gpm:'1분당 번 골드입니다. 파밍·포탑 방패·킬 관여를 함께 반영합니다.',dpm:'1분당 상대 챔피언에게 입힌 피해량입니다.',vision_per_minute:'1분당 시야 점수입니다. 와드 설치와 제거 기여를 반영합니다.',kill_participation:'우리 팀 전체 킬 중 내가 킬·도움으로 관여한 비율입니다.',cs_per_minute:'1분당 미니언·정글 몬스터 처치 수입니다.',damage_share:'우리 팀 5명 합계 피해량 중 내 비중입니다(팀 평균 20%).'};
@@ -556,17 +659,28 @@ function renderAutoReport(item, peers = []) {
     flowTab.focus();
     flowTab.click();
   } : null);
-  if (practice) overviewPane.append(practice);
   const teamShares = typeof renderMatchTeamShares === 'function' ? renderMatchTeamShares(item) : null;
-  if (teamShares) overviewPane.append(teamShares);
-  const grid = node('div',undefined,'report-insights'), facts = node('section'), questions = node('section');
-  facts.append(node('h3','수치에서 확인한 사실'));
-  const list = node('ul'); report.facts.forEach(text => list.append(node('li',text))); facts.append(list);
-  questions.append(node('p','복기할 장면','section-kicker'),node('h3',report.focus.label));
-  report.questions.forEach(text => questions.append(node('p',text))); questions.append(node('div',report.next_step,'answer-step')); grid.append(facts,questions); overviewPane.append(grid);
+  const focusCard = node('section', undefined, 'focus-question-card');
+  focusCard.append(node('p','이번 판 복기 초점','section-kicker'),node('h3',report.focus.label));
+  const qChips = node('div', undefined, 'question-chip-list');
+  report.questions.forEach(text => qChips.append(node('p',text,'question-chip')));
+  focusCard.append(qChips, node('div',report.next_step,'answer-step'));
+
+  const bento = node('div', undefined, teamShares ? 'overview-bento-grid report-insights' : 'overview-bento-single report-insights');
+  if (teamShares) {
+    const rightStack = node('div', undefined, 'overview-action-stack');
+    if (practice) rightStack.append(practice);
+    rightStack.append(focusCard);
+    bento.append(teamShares, rightStack);
+  } else {
+    if (practice) bento.append(practice);
+    bento.append(focusCard);
+  }
+  overviewPane.append(bento);
+
   const compatible = peers.filter(other => other !== item && other.champion_id===item.champion_id && other.role===item.role && other.patch===item.patch && Date.parse(other.played_at)<Date.parse(item.played_at));
-  const comparison = node('section',undefined,'auto-comparison'); comparison.append(node('h3','같은 조건의 이전 경기'));
   if (compatible.length) {
+    const comparison = node('section',undefined,'auto-comparison'); comparison.append(node('h3','같은 조건의 이전 경기'));
     const table = node('table'), head = node('tr'); ['지표','이번 경기',`이전 ${compatible.length}경기 평균`,'차이'].forEach(t=>head.append(node('th',t))); const thead=node('thead'); thead.append(head); table.append(thead);
     const body=node('tbody'); ['gpm','dpm','vision_per_minute','kill_participation'].forEach(key => {
       const values=compatible.map(x=>x.report?.metrics[key]).filter(x=>Number.isFinite(x)), current=report.metrics[key], average=values.length ? values.reduce((a,b)=>a+b,0)/values.length : null;
@@ -574,8 +688,13 @@ function renderAutoReport(item, peers = []) {
       const decimals=key==='vision_per_minute'?2:1, delta=difference===null?null:Number((difference*(key==='kill_participation'?100:1)).toFixed(decimals));
       [labels[key],format(key,current),average===null ? '—' : format(key,Number(average.toFixed(3))),delta===null ? '—' : `${delta>0?'+':''}${delta.toFixed(decimals)}${key==='kill_participation'?'%p':''}`].forEach(t=>row.append(node('td',t))); body.append(row);
     }); table.append(body); const wrap=node('div',undefined,'table-scroll'); wrap.append(table); comparison.append(wrap,node('p',`같은 챔피언·포지션·패치의 이전 ${compatible.length}경기만 사용합니다. 경기 당시 티어는 알 수 없고, 평균의 차이가 실력 변화나 승패 원인을 뜻하지는 않습니다.`,'muted'));
-  } else comparison.append(node('p','이번에 불러온 경기 안에 같은 챔피언·포지션·패치의 이전 경기가 없습니다. 비교 가능한 경기가 생기면 자동으로 표시합니다.','muted'));
-  overviewPane.append(comparison);
+    overviewPane.append(comparison);
+  }
+
+  const factsDrawer = node('details', undefined, 'facts-drawer');
+  factsDrawer.append(node('summary', `수치에서 확인한 사실 · 상세 기록 보기 (${report.facts.length}건)`));
+  const list = node('ul'); report.facts.forEach(text => list.append(node('li',text))); factsDrawer.append(list);
+  overviewPane.append(factsDrawer);
   const ai=node('section',undefined,'local-coach-panel'), aiButton=node('button','로컬 AI 복기 제안 · 실험','text-button'), aiResult=node('div'); aiResult.setAttribute('aria-live','polite'); aiButton.hidden=!localCoachAvailable; aiButton.dataset.localCoach='true';
   aiButton.addEventListener('click',async()=>{
     aiButton.disabled=true; aiResult.replaceChildren(node('p','이 컴퓨터에서 복기 초점을 검토하고 있습니다.','muted'));
@@ -796,17 +915,19 @@ $('riot-form').addEventListener('submit', async event => {
   event.preventDefault(); const button = event.submitter; button.disabled = true; $('riot-error').textContent = ''; $('riot-matches').replaceChildren();
   $('review').classList.add('is-loaded'); recentReportItems=[]; autoReportSequence++; $('account-summary').hidden=true; $('recent-role').value=''; $('riot-matches').append(buildMatchesSkeleton()); $('auto-report').replaceChildren(buildReportSkeleton());
   try {
-    const data = await api('/api/riot/recent', Object.fromEntries(new FormData(event.target))), box = $('riot-matches'); box.replaceChildren();
-    renderAccountSummary(data);
+    const formPayload = Object.fromEntries(new FormData(event.target));
+    const data = await api('/api/riot/recent', formPayload), box = $('riot-matches'); box.replaceChildren();
+    let summaryNode = null;
     if (data.items.length) {
       const wins=data.items.filter(item=>item.win===true).length, losses=data.items.filter(item=>item.win===false).length;
-      const known=wins+losses, unknown=data.items.length-known, summary=node('div',undefined,'recent-summary');
+      const known=wins+losses, unknown=data.items.length-known;
+      summaryNode=node('div',undefined,'recent-summary');
       const summaryText=node('div',undefined,'recent-summary-text');
       summaryText.append(node('span',`${data.items.length}경기 요약`),node('strong',`${wins}승 ${losses}패`),node('span',known ? `승률 ${(wins/known*100).toFixed(0)}%` : '승률 —'));
       if (unknown) summaryText.append(node('small',`결과 미확인 ${unknown}경기 · 승률에서 제외`));
-      summary.append(buildWinrateDonut(wins,known),summaryText);
-      $('account-summary').prepend(summary);
+      summaryNode.append(buildWinrateDonut(wins,known),summaryText);
     }
+    renderAccountSummary(data, { gameName: formPayload.game_name, tagLine: formPayload.tag_line }, summaryNode);
     if (!data.items.length) box.append(node('p', '불러올 수 있는 최근 KR 솔로듀오 완료 경기가 없습니다.'));
     recentReportItems = data.items;
     data.items.forEach(item => {
@@ -820,7 +941,12 @@ $('riot-form').addEventListener('submit', async event => {
       const text=node('span',undefined,'match-summary'), meta=node('span',undefined,'match-meta');
       const roleKo = {TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'}[item.role] || item.role;
       const titleRow = node('span', undefined, 'match-substats');
-      titleRow.append(node('strong', item.champion_name), node('span', roleKo, 'match-role-badge'));
+      titleRow.append(node('strong', item.champion_name));
+      const roleBadge = node('span', undefined, 'match-role-badge');
+      const posIcon = positionIcon(item.role, 'badge-role-icon');
+      if (posIcon) roleBadge.append(posIcon);
+      roleBadge.append(node('span', roleKo));
+      titleRow.append(roleBadge);
       text.append(titleRow);
       const kdaRow = node('span', undefined, 'match-kda');
       const k = item.kills ?? '—', d = item.deaths ?? '—', a = item.assists ?? '—';
@@ -842,9 +968,15 @@ $('riot-form').addEventListener('submit', async event => {
       else if (Number.isFinite(kp) && kp >= 0.65) subRow.append(node('span', `관여 ${Math.round(kp * 100)}%`, 'match-quick-tag team'));
       else if (Number.isFinite(cspm) && cspm >= 7.0) subRow.append(node('span', `CS ${cspm.toFixed(1)}`, 'match-quick-tag farm'));
       text.append(subRow);
+      const miniItems = itemStrip(item.items, true);
+      if (miniItems) text.append(miniItems);
       // Keep single outcome and date badge pair.
       meta.append(node('strong',reportOutcome(item)),node('span',date));
-      select.append(championPortrait(item.champion_id),text,meta);
+      const leftIcons = node('span', undefined, 'match-left-icons');
+      leftIcons.append(avatarWithLevel(item.champion_id, item.champ_level));
+      const miniLoadout = loadoutCluster(item, true);
+      if (miniLoadout) leftIcons.append(miniLoadout);
+      select.append(leftIcons,text,meta);
       select.addEventListener('click', () => {
         box.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===select)));
         renderAutoReport(item,recentReportItems);

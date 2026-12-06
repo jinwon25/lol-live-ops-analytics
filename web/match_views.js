@@ -186,13 +186,118 @@ function renderEvidencePractice(role, data) {
   return section;
 }
 
-function renderStyleProfile(profile) {
+const RADAR_SIZE = 196;
+const RADAR_CENTER = RADAR_SIZE / 2;
+const RADAR_MAX_RADIUS = 62;
+const RADAR_MAX_PCT = 40;
+
+function renderFiveAxisRadar(axes, ariaLabel) {
+  // Render a pure SVG YOUR.GG-style pentagon radar comparing player 5-axis shares against the 20% team baseline.
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${RADAR_SIZE} ${RADAR_SIZE}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', ariaLabel);
+  svg.classList.add('five-axis-radar');
+
+  const createEl = (tag, attrs, text) => {
+    const el = document.createElementNS(svgNs, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+
+  const angleFor = idx => -Math.PI / 2 + (idx * 2 * Math.PI) / 5;
+  const pointAt = (idx, pct) => {
+    const clamped = Math.max(0, Math.min(RADAR_MAX_PCT, pct));
+    const r = (clamped / RADAR_MAX_PCT) * RADAR_MAX_RADIUS;
+    const angle = angleFor(idx);
+    return [RADAR_CENTER + Math.cos(angle) * r, RADAR_CENTER + Math.sin(angle) * r];
+  };
+
+  // Concentric pentagon grid rings (10%, 20% baseline, 30%, 40%).
+  for (const ringPct of [10, 20, 30, 40]) {
+    const pts = [0, 1, 2, 3, 4].map(idx => pointAt(idx, ringPct).map(n => n.toFixed(1)).join(',')).join(' ');
+    svg.append(
+      createEl('polygon', {
+        points: pts,
+        class: ringPct === TEAM_AVG_SHARE_PCT ? 'radar-ring is-baseline' : 'radar-ring',
+      }),
+    );
+  }
+
+  // Axis spokes and outer labels.
+  axes.forEach((axis, idx) => {
+    const [outerX, outerY] = pointAt(idx, RADAR_MAX_PCT);
+    svg.append(createEl('line', { x1: RADAR_CENTER, y1: RADAR_CENTER, x2: outerX.toFixed(1), y2: outerY.toFixed(1), class: 'radar-spoke' }));
+    const angle = angleFor(idx);
+    const labelR = RADAR_MAX_RADIUS + 20;
+    const lx = RADAR_CENTER + Math.cos(angle) * labelR;
+    const ly = RADAR_CENTER + Math.sin(angle) * labelR + 4;
+    svg.append(createEl('text', { x: lx.toFixed(1), y: ly.toFixed(1), 'text-anchor': 'middle', class: 'radar-label' }, axis.label));
+  });
+
+  // Player polygon fill and vertex dots.
+  const polyPoints = axes.map((axis, idx) => pointAt(idx, axis.visualPct).map(n => n.toFixed(1)).join(',')).join(' ');
+  svg.append(createEl('polygon', { points: polyPoints, class: 'radar-polygon' }));
+  axes.forEach((axis, idx) => {
+    const [px, py] = pointAt(idx, axis.visualPct);
+    svg.append(createEl('circle', { cx: px.toFixed(1), cy: py.toFixed(1), r: 3.2, class: axis.isAlert ? 'radar-dot is-alert' : 'radar-dot' }));
+  });
+
+  return svg;
+}
+
+function computeAverageRadarAxes(items) {
+  const valid = (items || []).filter(
+    it =>
+      Number.isFinite(it.gold) && it.team_gold > 0 &&
+      Number.isFinite(it.damage) && it.team_damage > 0 &&
+      Number.isFinite(it.damage_taken) && it.team_damage_taken > 0 &&
+      Number.isFinite(it.vision) && it.team_vision > 0 &&
+      Number.isFinite(it.deaths) && it.team_deaths >= 0,
+  );
+  if (!valid.length) return null;
+  const avgShare = (numKey, denKey, fallbackPct) => {
+    const vals = valid.map(it => (it[denKey] > 0 ? (it[numKey] / it[denKey]) * 100 : fallbackPct));
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+  const goldPct = avgShare('gold', 'team_gold', 20);
+  const dmgPct = avgShare('damage', 'team_damage', 20);
+  const tankPct = avgShare('damage_taken', 'team_damage_taken', 20);
+  const visPct = avgShare('vision', 'team_vision', 20);
+  const deathPct = avgShare('deaths', 'team_deaths', 20);
+  // Survival maps 20% average death share -> 20% baseline; lower death share expands outward.
+  const survivalVisual = Math.max(4, Math.min(38, 40 - deathPct));
+  return [
+    { label: '골드', pct: goldPct, visualPct: goldPct, isAlert: false },
+    { label: '딜량', pct: dmgPct, visualPct: dmgPct, isAlert: false },
+    { label: '탱킹', pct: tankPct, visualPct: tankPct, isAlert: false },
+    { label: '시야', pct: visPct, visualPct: visPct, isAlert: false },
+    { label: '생존', pct: deathPct, visualPct: survivalVisual, isAlert: deathPct >= 25 },
+  ];
+}
+
+function renderStyleProfile(profile, items = []) {
   if (!profile) return null;
   if (!profile.available) {
     return profile.reason ? node('p', profile.reason, 'muted style-profile-note') : null;
   }
   const card = node('section', undefined, 'style-profile-card');
   card.setAttribute('aria-label', '최근 경기 플레이 유형');
+
+  const radarAxes = computeAverageRadarAxes(items);
+  if (radarAxes) {
+    const radarCol = node('div', undefined, 'style-radar-col');
+    radarCol.append(
+      renderFiveAxisRadar(radarAxes, '최근 경기 5축 역할 오각형 · 점선은 팀 평균 20%'),
+      node('small', '점선 오각형 = 5인 평균(20%)', 'radar-caption muted'),
+    );
+    card.append(radarCol);
+  } else {
+    card.classList.add('no-radar');
+  }
+
   const mainCol = node('div', undefined, 'style-profile-main');
   const sideCol = node('div', undefined, 'style-profile-side');
   const kicker = `최근 ${profile.games_analyzed}경기 플레이 유형${profile.primary_role_label ? ` · 주 포지션 ${profile.primary_role_label}` : ''}`;
@@ -216,14 +321,21 @@ function renderStyleProfile(profile) {
     });
     mainCol.append(list);
   }
+
   const guidance = node('div', undefined, 'style-guidance');
-  if (profile.strength) guidance.append(node('p', `강점: ${profile.strength}`));
-  if (profile.role_context) guidance.append(node('p', `포지션 참고: ${profile.role_context}`, 'muted'));
+  if (profile.strength) {
+    const strengthChip = node('div', undefined, 'style-chip is-strength');
+    strengthChip.append(node('strong', '강점'), node('span', profile.strength));
+    guidance.append(strengthChip);
+  }
   if (Array.isArray(profile.improvements) && profile.improvements.length) {
-    guidance.append(node('h4', '보완해 볼 점'));
-    const ul = node('ul');
-    profile.improvements.forEach(text => ul.append(node('li', text)));
-    guidance.append(ul);
+    const impWrap = node('div', undefined, 'style-improvement-chips');
+    profile.improvements.forEach(text => {
+      const chip = node('div', undefined, 'style-chip is-improve');
+      chip.append(node('strong', '보완'), node('span', text));
+      impWrap.append(chip);
+    });
+    guidance.append(impWrap);
   }
   sideCol.append(guidance);
   if (profile.recommended_action) {
@@ -250,19 +362,90 @@ function renderStyleProfile(profile) {
   return card;
 }
 
-function renderAccountSummary(data) {
-  const box=$('account-summary');box.replaceChildren();box.hidden=false;
-  const rank=node('div',undefined,'account-rank'); rank.append(node('small','현재 솔로랭크'));
-  rank.append(node('strong',data.current_rank?`${data.current_rank.tier} ${data.current_rank.rank}`:'랭크 정보 없음'));
-  rank.append(node('span',data.current_rank?`${data.current_rank.leaguePoints} LP`:'현재 조회 결과','muted'));box.append(rank);
-  const pool=node('div',undefined,'account-pool');pool.append(node('small','이번에 불러온 챔피언'));
-  const counts=new Map(); data.items.forEach(item=>{const row=counts.get(item.champion_id)||{id:item.champion_id,name:item.champion_name,count:0,wins:0,known:0};row.count++;row.wins+=Number(item.win===true);row.known+=Number(typeof item.win==='boolean');counts.set(row.id,row);});
-  const list=node('div',undefined,'account-champions');[...counts.values()].sort((a,b)=>b.count-a.count).slice(0,4).forEach(r=>{const button=node('button',undefined,'pool-champion'), text=node('span');text.append(node('strong',r.name),node('small',`${r.count}경기 · ${r.known?`${Math.round(r.wins/r.known*100)}%`:'승률 —'}`));button.append(championPortrait(r.id),text);button.addEventListener('click',()=>{page('champions');window.ChampionInsights?.champion(r.id);});list.append(button);});pool.append(list);box.append(pool);
-  const disclosure=node('details',undefined,'account-source');disclosure.append(node('summary','조회 범위'));
-  disclosure.append(node('p',`${data.source} · 분석 ${data.items.length}경기 · 제외 ${data.skipped}경기${data.cached?' · 60초 캐시':''}`,'muted'),node('p',data.caveat,'muted'));
-  if (data.exclusion_counts) Object.entries(data.exclusion_counts).forEach(([reason,count])=>disclosure.append(node('p',`${reason} ${count}경기`,'muted')));
-  if (data.checked_at) disclosure.append(node('p',`조회 ${new Date(data.checked_at).toLocaleString('ko-KR')}`,'muted')); box.append(disclosure);
-  const styleCard = renderStyleProfile(data.style_profile);
+function renderAccountSummary(data, riotId = null, summaryNode = null) {
+  const box = $('account-summary');
+  box.replaceChildren();
+  box.hidden = false;
+
+  // Count champion pool upfront so we can feature the top champion portrait as the summoner crest.
+  const counts = new Map();
+  data.items.forEach(item => {
+    const row = counts.get(item.champion_id) || { id: item.champion_id, name: item.champion_name, count: 0, wins: 0, known: 0 };
+    row.count++;
+    row.wins += Number(item.win === true);
+    row.known += Number(typeof item.win === 'boolean');
+    counts.set(row.id, row);
+  });
+  const topChamps = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 4);
+
+  // Col 1: YOUR.GG-style Summoner Identity Crest (in-memory Riot ID only, never persisted).
+  if (riotId?.gameName) {
+    const identity = node('div', undefined, 'account-identity');
+    if (topChamps[0]) identity.append(championPortrait(topChamps[0].id, 'champion-portrait summoner-crest'));
+    const idText = node('div', undefined, 'account-id-text');
+    const idLine = node('div', undefined, 'account-riot-id');
+    idLine.append(node('strong', riotId.gameName));
+    if (riotId.tagLine) idLine.append(node('span', `#${riotId.tagLine}`, 'account-tag-line'));
+    idText.append(idLine, node('small', `KR 솔로듀오 · 최근 ${data.items.length}경기 분석`, 'muted'));
+    identity.append(idText);
+    box.append(identity);
+  }
+
+  // Col 2: Official Ranked Tier Wing Emblem + Tier/LP/Season Winrate.
+  const rank = node('div', undefined, 'account-rank');
+  if (data.current_rank?.tier) {
+    const emblem = window.GameIcons?.tierEmblem(data.current_rank.tier);
+    if (emblem) rank.append(emblem);
+  }
+  const rankText = node('div', undefined, 'account-rank-text');
+  rankText.append(
+    node('small', '현재 솔로랭크'),
+    node('strong', data.current_rank ? `${data.current_rank.tier} ${data.current_rank.rank}` : '랭크 정보 없음'),
+  );
+  if (data.current_rank) {
+    const seasonW = Number(data.current_rank.wins) || 0;
+    const seasonL = Number(data.current_rank.losses) || 0;
+    const seasonTotal = seasonW + seasonL;
+    const seasonTxt = seasonTotal > 0 ? `${data.current_rank.leaguePoints} LP · ${seasonW}승 ${seasonL}패 (${Math.round((seasonW / seasonTotal) * 100)}%)` : `${data.current_rank.leaguePoints} LP`;
+    rankText.append(node('span', seasonTxt, 'muted'));
+  } else {
+    rankText.append(node('span', '현재 조회 결과', 'muted'));
+  }
+  rank.append(rankText);
+  box.append(rank);
+
+  // Col 3: Recent Win-Rate Donut Ring.
+  if (summaryNode) box.append(summaryNode);
+
+  // Col 4: Most Played Champions + Source Disclosure.
+  const pool = node('div', undefined, 'account-pool');
+  pool.append(node('small', '이번에 불러온 챔피언'));
+  const list = node('div', undefined, 'account-champions');
+  topChamps.forEach(r => {
+    const button = node('button', undefined, 'pool-champion');
+    const text = node('span');
+    text.append(node('strong', r.name), node('small', `${r.count}경기 · ${r.known ? `${Math.round((r.wins / r.known) * 100)}%` : '승률 —'}`));
+    button.append(championPortrait(r.id), text);
+    button.addEventListener('click', () => {
+      page('champions');
+      window.ChampionInsights?.champion(r.id);
+    });
+    list.append(button);
+  });
+  pool.append(list);
+  box.append(pool);
+
+  const disclosure = node('details', undefined, 'account-source');
+  disclosure.append(node('summary', '조회 범위'));
+  disclosure.append(
+    node('p', `${data.source} · 분석 ${data.items.length}경기 · 제외 ${data.skipped}경기${data.cached ? ' · 60초 캐시' : ''}`, 'muted'),
+    node('p', data.caveat, 'muted'),
+  );
+  if (data.exclusion_counts) Object.entries(data.exclusion_counts).forEach(([reason, count]) => disclosure.append(node('p', `${reason} ${count}경기`, 'muted')));
+  if (data.checked_at) disclosure.append(node('p', `조회 ${new Date(data.checked_at).toLocaleString('ko-KR')}`, 'muted'));
+  box.append(disclosure);
+
+  const styleCard = renderStyleProfile(data.style_profile, data.items);
   if (styleCard) box.append(styleCard);
 }
 
@@ -306,8 +489,12 @@ function renderMatchTeam(box, item) {
   const wrap = node('div', undefined, 'table-scroll');
   const table = node('table', undefined, 'scoreboard-table');
   const header = node('tr');
+  const hasAnyItems = item.scoreboard.some(player => Array.isArray(player.items) && player.items.length);
+  const colTitles = hasAnyItems
+    ? ['챔피언', '포지션', '아이템 빌드', 'K / D / A', '골드', '챔피언 피해', '시야']
+    : ['챔피언', '포지션', 'K / D / A', '골드', '챔피언 피해', '시야'];
   table.append(node('caption', '참가자 이름을 제외한 경기 종료 수치 · 피해량 막대는 이번 경기 최대 피해량 기준'));
-  ['챔피언', '포지션', 'K / D / A', '골드', '챔피언 피해', '시야'].forEach(title => {
+  colTitles.forEach(title => {
     const th = node('th', title);
     th.scope = 'col';
     header.append(th);
@@ -321,25 +508,34 @@ function renderMatchTeam(box, item) {
     if (!rows.length) return;
     const groupRow = node('tr', undefined, `scoreboard-team-header ${teamClass}`);
     const groupCell = node('th');
-    groupCell.colSpan = 6;
+    groupCell.colSpan = colTitles.length;
     groupCell.scope = 'colgroup';
     groupCell.append(
       node('span', teamLabel, 'scoreboard-team-label'),
       node('span', `총 ${teamKills}킬 · ${teamGold.toLocaleString('ko-KR')}G`, 'scoreboard-team-totals'),
     );
-    groupRow.append(groupCell);
+    groupRow.append(groupRow.firstChild || groupCell);
+    groupRow.replaceChildren(groupCell);
     body.append(groupRow);
 
     rows.forEach(player => {
       const row = node('tr', undefined, player.is_self ? 'scoreboard-self' : '');
       const champCell = node('td', undefined, 'scoreboard-champion');
+      const avatar = window.GameIcons ? window.GameIcons.avatarWithLevel(player.champion_id, player.champ_level) : championPortrait(player.champion_id);
+      const miniLoadout = window.GameIcons?.loadoutCluster(player, true);
       const nameWrap = node('span', undefined, 'scoreboard-name-wrap');
       nameWrap.append(node('span', player.champion_name));
       if (player.is_self) nameWrap.append(node('span', '나', 'scoreboard-self-badge'));
-      champCell.append(championPortrait(player.champion_id), nameWrap);
+      champCell.append(avatar);
+      if (miniLoadout) champCell.append(miniLoadout);
+      champCell.append(nameWrap);
 
       const roleCell = node('td');
-      roleCell.append(node('span', ROLE_LABELS_KO[player.role] || player.role, 'match-role-badge'));
+      const roleBadge = node('span', undefined, 'match-role-badge');
+      const posImg = window.GameIcons?.positionIcon(player.role, 'badge-role-icon');
+      if (posImg) roleBadge.append(posImg);
+      roleBadge.append(node('span', ROLE_LABELS_KO[player.role] || player.role));
+      roleCell.append(roleBadge);
 
       const kdaCell = node('td', undefined, 'scoreboard-kda');
       const kdaLine = node('span', undefined, 'scoreboard-kda-nums');
@@ -367,7 +563,14 @@ function renderMatchTeam(box, item) {
       }
 
       const visionCell = node('td', player.vision === null || player.vision === undefined ? '—' : player.vision.toLocaleString('ko-KR'));
-      row.append(champCell, roleCell, kdaCell, goldCell, damageCell, visionCell);
+      if (hasAnyItems) {
+        const itemsCell = node('td', undefined, 'scoreboard-items');
+        const strip = window.GameIcons?.itemStrip(player.items, true);
+        if (strip) itemsCell.append(strip);
+        row.append(champCell, roleCell, itemsCell, kdaCell, goldCell, damageCell, visionCell);
+      } else {
+        row.append(champCell, roleCell, kdaCell, goldCell, damageCell, visionCell);
+      }
       body.append(row);
     });
   };
@@ -424,18 +627,34 @@ function renderTurningPoints(data) {
 
 function renderMatchTeamShares(item) {
   const pairs = [
-    ['골드 비중', item.gold, item.team_gold, false],
-    ['챔피언 피해', item.damage, item.team_damage, false],
-    ['받은 피해', item.damage_taken, item.team_damage_taken, false],
-    ['시야 비중', item.vision, item.team_vision, false],
-    ['데스 비중', item.deaths, item.team_deaths, true],
-  ].filter(([, val, total]) => Number.isFinite(val) && Number.isFinite(total) && total > 0 && val >= 0);
+    ['골드 비중', '골드', item.gold, item.team_gold, false],
+    ['챔피언 피해', '딜량', item.damage, item.team_damage, false],
+    ['받은 피해', '탱킹', item.damage_taken, item.team_damage_taken, false],
+    ['시야 비중', '시야', item.vision, item.team_vision, false],
+    ['데스 비중', '생존', item.deaths, item.team_deaths, true],
+  ].filter(([, , val, total]) => Number.isFinite(val) && Number.isFinite(total) && total > 0 && val >= 0);
   if (pairs.length < 3) return null;
   const section = node('section', undefined, 'match-team-shares');
   section.setAttribute('aria-label', '이번 경기 팀 내 비중');
-  section.append(node('h3', '이번 판 우리 팀 안에서의 내 비중'));
+  section.append(node('p', '5인 평균(20%) 대비 내 기여', 'section-kicker'), node('h3', '이번 판 내 역할 오각형'));
+
+  if (pairs.length === 5) {
+    const radarAxes = pairs.map(([, shortLabel, val, total, isRisk]) => {
+      const pct = (val / total) * 100;
+      return {
+        label: shortLabel,
+        pct,
+        visualPct: isRisk ? Math.max(4, Math.min(38, 40 - pct)) : pct,
+        isAlert: isRisk && pct >= 25,
+      };
+    });
+    const radarWrap = node('div', undefined, 'match-radar-wrap');
+    radarWrap.append(renderFiveAxisRadar(radarAxes, '이번 경기 5축 역할 오각형'));
+    section.append(radarWrap);
+  }
+
   const grid = node('div', undefined, 'style-prob-list');
-  pairs.forEach(([label, val, total, isRisk]) => {
+  pairs.forEach(([label, , val, total, isRisk]) => {
     const pct = Math.round((val / total) * 1000) / 10;
     const cls = isRisk && pct >= 25 ? 'style-prob-item is-alert' : (!isRisk && pct >= 25 ? 'style-prob-item is-primary' : 'style-prob-item');
     const row = node('div', undefined, cls);
@@ -454,7 +673,7 @@ function renderMatchTeamShares(item) {
   });
   section.append(
     grid,
-    node('p', '우리 팀 5명 합계를 100%로 둔 상대 비중이며, 막대의 세로 기준선은 5인 평균(20%)입니다. 팀 승패나 경기 길이와 무관하게 내가 팀에서 맡은 역할을 보여줍니다.', 'muted'),
+    node('p', '점선 오각형·막대 기준선은 5인 평균(20%)입니다. 생존 축은 데스 비중이 낮을수록 바깥으로 넓어집니다.', 'muted'),
   );
   return section;
 }
