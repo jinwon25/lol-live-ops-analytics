@@ -45,15 +45,28 @@ def rows(filename: str) -> list[dict[str, str]]:
     return [dict(row) for row in _cached_rows(filename)]
 
 
-@lru_cache(maxsize=1)
+CATALOGUE_PATH = ROOT / 'service/data/catalogue.json'
+_catalogue_cache: dict[str, Any] = {'mtime_ns': None, 'data': None, 'by_id': None}
+
+
+def _load_catalogue_state() -> dict[str, Any]:
+    """Load catalogue.json and hot-reload automatically when file mtime changes."""
+    current_mtime_ns = CATALOGUE_PATH.stat().st_mtime_ns
+    if _catalogue_cache['mtime_ns'] != current_mtime_ns or _catalogue_cache['data'] is None:
+        loaded = json.loads(CATALOGUE_PATH.read_text(encoding='utf-8'))
+        _catalogue_cache['mtime_ns'] = current_mtime_ns
+        _catalogue_cache['data'] = loaded
+        _catalogue_cache['by_id'] = {champ['id']: champ for champ in loaded['champions']}
+    return _catalogue_cache
+
+
 def catalogue() -> dict[str, Any]:
-    return json.loads((ROOT / 'service/data/catalogue.json').read_text(encoding='utf-8'))
+    return _load_catalogue_state()['data']
 
 
-@lru_cache(maxsize=1)
 def catalogue_by_id() -> dict[str, dict[str, Any]]:
     """Return an O(1) lookup dictionary mapping champion ID to static metadata."""
-    return {champ['id']: champ for champ in catalogue()['champions']}
+    return _load_catalogue_state()['by_id']
 
 
 @lru_cache(maxsize=1)

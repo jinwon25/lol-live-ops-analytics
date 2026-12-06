@@ -260,6 +260,47 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue(rows)
         self.assertEqual(rows[0]['champion_en'], 'Ezreal')
 
+    def test_catalogue_hot_reloads_when_mtime_changes(self):
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+
+        from service import evidence
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_path = Path(tmpdir) / 'catalogue.json'
+            first_payload = {
+                'version': '16.19.1',
+                'checked_at': '2026-10-01T00:00:00+00:00',
+                'source_url': 'https://ddragon.leagueoflegends.com/cdn/16.19.1/data/ko_KR/champion.json',
+                'champions': [{'id': 'Ezreal', 'key': '81', 'name': '이즈리얼', 'tags': ['Marksman']}],
+            }
+            second_payload = {
+                **first_payload,
+                'version': '16.20.1',
+                'champions': [
+                    {'id': 'Ezreal', 'key': '81', 'name': '이즈리얼', 'tags': ['Marksman']},
+                    {'id': 'Ahri', 'key': '103', 'name': '아리', 'tags': ['Mage']},
+                ],
+            }
+            temp_path.write_text(json.dumps(first_payload, ensure_ascii=False), encoding='utf-8')
+            saved_cache = dict(evidence._catalogue_cache)
+            try:
+                evidence._catalogue_cache.update({'mtime_ns': None, 'data': None, 'by_id': None})
+                with patch.object(evidence, 'CATALOGUE_PATH', temp_path):
+                    self.assertEqual(evidence.catalogue()['version'], '16.19.1')
+                    self.assertNotIn('Ahri', evidence.catalogue_by_id())
+
+                    temp_path.write_text(json.dumps(second_payload, ensure_ascii=False), encoding='utf-8')
+                    bumped_ns = temp_path.stat().st_mtime_ns + 1_000_000_000
+                    os.utime(temp_path, ns=(bumped_ns, bumped_ns))
+
+                    self.assertEqual(evidence.catalogue()['version'], '16.20.1')
+                    self.assertIn('Ahri', evidence.catalogue_by_id())
+            finally:
+                evidence._catalogue_cache.update(saved_cache)
+
 
 if __name__ == '__main__':
     unittest.main()
