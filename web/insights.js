@@ -34,7 +34,9 @@
     const body=node('tbody');items.forEach((r,i)=>{
       const row=node('tr');row.append(node('td',String(i+1)));
       const cell=node('td'), button=node('button',undefined,'meta-champion');button.append(championPortrait(r.champion_id),node('span',name(r.champion_id)));button.addEventListener('click',()=>champion(r.champion_id));cell.append(button);row.append(cell);
-      [r.win_rate===null?'—':`${r.win_rate}%`,r.interval?`${r.interval.join('–')}%`:'30회 미만',`${r.pick_rate}%`,r.ban_rate===null?'—':`${r.ban_rate}%`,`${r.games}회`,r.signal==='positive'&&!data.stale?'긍정 신호':r.signal==='small_sample'?'소표본':'우열 미확정'].forEach(t=>row.append(node('td',t))); body.append(row);
+      const wrClass = r.interval && !data.stale ? (r.interval[0] >= 50 ? 'meta-wr-positive' : r.interval[1] < 50 ? 'meta-wr-negative' : undefined) : undefined;
+      row.append(node('td', r.win_rate===null?'—':`${r.win_rate}%`, wrClass));
+      [r.interval?`${r.interval.join('–')}%`:'30회 미만',`${r.pick_rate}%`,r.ban_rate===null?'—':`${r.ban_rate}%`,`${r.games}회`,r.signal==='positive'&&!data.stale?'긍정 신호':r.signal==='small_sample'?'소표본':'우열 미확정'].forEach(t=>row.append(node('td',t))); body.append(row);
     });table.append(body);box.append(table);const hint=node('p','표를 좌우로 넘기면 픽·밴 비중과 표본 수를 볼 수 있습니다.','meta-table-hint muted');box.after(hint);
   }
   async function load() {

@@ -739,9 +739,21 @@ $('riot-form').addEventListener('submit', async event => {
       else if (item.win===false) row.classList.add('match-loss');
       select.setAttribute('aria-label',label); select.setAttribute('aria-pressed','false');
       const text=node('span',undefined,'match-summary'), meta=node('span',undefined,'match-meta');
-      text.append(node('strong',item.champion_name),node('span',`${item.role} · ${item.duration_minutes}분`));
-      const kda=[item.kills,item.deaths,item.assists].map(value=>value===null || value===undefined?'—':value).join(' / ');
-      text.append(node('span',`${kda} KDA`,'match-kda'));
+      const roleKo = {TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'}[item.role] || item.role;
+      const titleRow = node('span', undefined, 'match-substats');
+      titleRow.append(node('strong', item.champion_name), node('span', roleKo, 'match-role-badge'));
+      text.append(titleRow);
+      const kdaRow = node('span', undefined, 'match-kda');
+      const k = item.kills ?? '—', d = item.deaths ?? '—', a = item.assists ?? '—';
+      const ratio = Number.isFinite(item.kills) && Number.isFinite(item.assists) && Number.isFinite(item.deaths) ? (item.deaths === 0 ? '완벽' : `${((item.kills + item.assists) / item.deaths).toFixed(2)}:1`) : null;
+      const kdaNums = node('span');
+      kdaNums.append(node('span', `${k} / `), node('span', String(d), 'kda-deaths'), node('span', ` / ${a}`));
+      kdaRow.append(kdaNums);
+      if (ratio) kdaRow.append(node('span', ratio, 'kda-ratio'));
+      text.append(kdaRow);
+      const csText = Number.isFinite(item.cs) && item.duration_minutes > 0 ? `CS ${item.cs} (${(item.cs / item.duration_minutes).toFixed(1)}/분)` : null;
+      text.append(node('span', [csText, `${item.duration_minutes}분`].filter(Boolean).join(' · '), 'match-substats'));
+      // Keep single outcome and date badge pair.
       meta.append(node('strong',reportOutcome(item)),node('span',date));
       select.append(championPortrait(item.champion_id),text,meta);
       select.addEventListener('click', () => {

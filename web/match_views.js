@@ -170,8 +170,10 @@ function renderStyleProfile(profile) {
   }
   const card = node('section', undefined, 'style-profile-card');
   card.setAttribute('aria-label', '최근 경기 플레이 유형');
+  const mainCol = node('div', undefined, 'style-profile-main');
+  const sideCol = node('div', undefined, 'style-profile-side');
   const kicker = `최근 ${profile.games_analyzed}경기 플레이 유형${profile.primary_role_label ? ` · 주 포지션 ${profile.primary_role_label}` : ''}`;
-  card.append(
+  mainCol.append(
     node('p', kicker, 'section-kicker'),
     node('h3', profile.headline),
     node('p', profile.summary, 'muted'),
@@ -189,7 +191,7 @@ function renderStyleProfile(profile) {
       item.append(head, track);
       list.append(item);
     });
-    card.append(list);
+    mainCol.append(list);
   }
   const guidance = node('div', undefined, 'style-guidance');
   if (profile.strength) guidance.append(node('p', `강점: ${profile.strength}`));
@@ -200,7 +202,7 @@ function renderStyleProfile(profile) {
     profile.improvements.forEach(text => ul.append(node('li', text)));
     guidance.append(ul);
   }
-  card.append(guidance);
+  sideCol.append(guidance);
   if (profile.recommended_action) {
     const controls = node('div', undefined, 'practice-controls');
     const status = node('p', '', 'muted');
@@ -216,8 +218,9 @@ function renderStyleProfile(profile) {
       }
     });
     controls.append(saveBtn);
-    card.append(controls, status);
+    sideCol.append(controls, status);
   }
+  card.append(mainCol, sideCol);
   const metaParts = [profile.baseline_scope, profile.caveat].filter(Boolean);
   if (metaParts.length) card.append(node('p', metaParts.join(' · '), 'muted style-profile-caveat'));
   return card;
@@ -335,9 +338,15 @@ async function renderMatchFlow(box,item,sequence) {
     if (sequence!==autoReportSequence) return;box.replaceChildren();
     if (!data.available) {box.append(node('p','표시할 타임라인 프레임이 없습니다.','empty-state'));return;}
     const practice = renderEvidencePractice(item.role, data);
-    if (practice) box.append(practice);
     const turning = renderTurningPoints(data);
-    if (turning) box.append(turning);
+    if (practice && turning) {
+      const grid = node('div', undefined, 'flow-highlights-grid');
+      grid.append(practice, turning);
+      box.append(grid);
+    } else {
+      if (practice) box.append(practice);
+      if (turning) box.append(turning);
+    }
     box.append(node('h3','같은 포지션 상대와 골드 차이'));
     const points=data.points.filter(p=>Number.isFinite(p.gold_difference));
     if (points.length>1) {

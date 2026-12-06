@@ -38,7 +38,7 @@
         <button id="export-reports" class="primary with-icon"><img src="/assets/images/icons/download.svg" alt="" class="button-icon">리포트 백업</button>
       </div>
       <div class="report-library-filters">
-        <div><label class="search-label" for="report-role">포지션</label><select id="report-role" aria-controls="saved-reports"><option value="">전체 포지션</option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></div>
+        <div><label class="search-label" for="report-role">포지션</label><select id="report-role" aria-controls="saved-reports"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></div>
         <div><label class="search-label" for="report-outcome">경기 결과</label><select id="report-outcome" aria-controls="saved-reports"><option value="">전체 결과</option><option value="win">승리</option><option value="loss">패배</option><option value="unknown">결과 미확인</option></select></div>
         <button id="reset-report-filters" class="text-button">검색·필터 초기화</button>
       </div>
@@ -108,14 +108,14 @@
       <form id="riot-form" class="form-grid">
         <label>Riot ID 게임 이름 <kbd class="search-shortcut" aria-hidden="true">Ctrl K</kbd><input name="game_name" maxlength="70" required autocomplete="off" placeholder="게임 이름" aria-keyshortcuts="Control+K Meta+K"></label>
         <label>태그<input name="tag_line" maxlength="16" required autocomplete="off" placeholder="KR1"></label>
-        <button type="submit" class="primary wide">전적 분석</button><label class="match-count-label">조회 범위<select name="count"><option value="5">최근 5경기</option><option value="10" selected>최근 10경기</option></select></label>
+        <label class="match-count-label">조회 범위<select name="count"><option value="5">최근 5경기</option><option value="10" selected>최근 10경기</option></select></label><button type="submit" class="primary wide">전적 분석</button>
       </form>
       <details class="connection-help"><summary>전적 연결·개인정보 안내</summary><p class="muted">입력한 ID는 조회를 위해 로컬 서버와 Riot에만 전달됩니다. ID·원본 전적은 디스크에 저장하지 않습니다. 키는 서버 환경 변수로 설정합니다.</p><a href="https://github.com/jinwon25/lol-live-ops-analytics/blob/main/service/README.md" target="_blank" rel="noopener noreferrer">연결 설정·실행 안내 ↗</a></details>
       <p id="riot-error" role="alert" class="error-text"></p>
     </article>
     <section id="account-summary" class="account-summary" hidden aria-label="조회한 계정 요약"></section>
     <div class="match-workspace"><article class="card match-list-panel"><div class="section-title"><h2>최근 경기</h2><span>솔로듀오</span></div><label class="search-label match-role-control">포지션<select id="recent-role"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></label><div id="riot-matches" aria-live="polite"><p class="muted">Riot ID를 조회하면 경기 목록이 표시됩니다.</p></div><p class="mobile-match-hint muted">경기 목록을 좌우로 넘겨 선택하세요.</p></article>
-    <article class="card auto-report-card" id="auto-report-card"><div class="section-title"><div><h2>경기 분석 리포트</h2></div><span class="tag">공식 전적 기반</span></div><div id="auto-report" aria-live="polite"><div class="report-start"><img src="/assets/images/icons/target.svg" alt="" width="28" height="28"><h3>경기를 불러오면 리포트가 열립니다</h3><p>전적을 불러오면 최신 경기의 리포트가 열립니다.<br>최근 경기 목록에서 다른 경기를 선택할 수 있습니다.</p></div></div></article>
+    <article class="card auto-report-card" id="auto-report-card"><div class="section-title"><div><h2>경기 분석 리포트</h2></div><span class="tag">공식 전적 기반</span></div><div id="auto-report" aria-live="polite"><div class="report-start"><img src="/assets/images/icons/target.svg" alt="" width="28" height="28"><h3>경기를 불러오면 리포트가 열립니다</h3><p>Riot ID를 조회하면 최신 경기의 복기 리포트가 바로 열립니다. AI 점수나 남과의 비교 대신 내 경기에서 다시 볼 장면과 다음 판 행동 하나에 집중합니다.</p><div class="report-start-steps"><div class="report-start-step"><span>STEP 1 · 장면 찾기</span><strong>첫 데스·골드 전환점 확인</strong><p>15분 전 첫 데스 직전 와드 유무, 최대 골드 하락 구간, 오브젝트 1분 전 시야 준비를 시각과 함께 정리합니다.</p></div><div class="report-start-step"><span>STEP 2 · 내 유형 알기</span><strong>최근 5~10경기 플레이 유형</strong><p>팀 내 비중 5축으로 나의 평소 유형(캐리·앞선·시야·보조)과 포지션별 보완 포인트를 한눈에 확인합니다.</p></div><div class="report-start-step"><span>STEP 3 · 습관 만들기</span><strong>다음 판 행동 1개 기록·추적</strong><p>이번 경기에서 고른 행동 하나를 브라우저 노트에 저장하고, 다음 경기 뒤 시도 여부와 실행률을 추적합니다.</p></div></div></div></div></article>
     </div>
     <article class="card notebook">
       <div class="section-title"><h2 id="practice-log-heading" tabindex="-1">연습 행동과 결과</h2><span id="note-count">0 / 10개</span></div>
