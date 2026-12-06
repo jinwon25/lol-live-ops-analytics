@@ -34,9 +34,41 @@
     const body=node('tbody');items.forEach((r,i)=>{
       const row=node('tr');row.append(node('td',String(i+1)));
       const cell=node('td'), button=node('button',undefined,'meta-champion');button.append(championPortrait(r.champion_id),node('span',name(r.champion_id)));button.addEventListener('click',()=>champion(r.champion_id));cell.append(button);row.append(cell);
-      const wrClass = r.interval && !data.stale ? (r.interval[0] >= 50 ? 'meta-wr-positive' : r.interval[1] < 50 ? 'meta-wr-negative' : undefined) : undefined;
-      row.append(node('td', r.win_rate===null?'—':`${r.win_rate}%`, wrClass));
-      [r.interval?`${r.interval.join('–')}%`:'30회 미만',`${r.pick_rate}%`,r.ban_rate===null?'—':`${r.ban_rate}%`,`${r.games}회`,r.signal==='positive'&&!data.stale?'긍정 신호':r.signal==='small_sample'?'소표본':'우열 미확정'].forEach(t=>row.append(node('td',t))); body.append(row);
+      const wrState = r.interval && !data.stale ? (r.interval[0] >= 50 ? 'positive' : r.interval[1] < 50 ? 'negative' : '') : '';
+      const wrCell = node('td', undefined, wrState ? `meta-wr-${wrState}` : undefined);
+      if (r.win_rate === null) {
+        wrCell.textContent = '—';
+      } else {
+        const wrWrap = node('div', undefined, 'meta-bar-cell');
+        wrWrap.append(node('span', `${r.win_rate}%`));
+        const wrTrack = node('div', undefined, 'meta-mini-track');
+        wrTrack.setAttribute('aria-hidden', 'true');
+        const wrFill = node('span', undefined, `meta-mini-fill${wrState ? ` ${wrState}` : ''}`);
+        wrFill.style.width = `${Math.max(4, Math.min(100, Number(r.win_rate) || 0))}%`;
+        wrTrack.append(wrFill);
+        wrWrap.append(wrTrack);
+        wrCell.append(wrWrap);
+      }
+      row.append(wrCell);
+      row.append(node('td', r.interval ? `${r.interval.join('–')}%` : '30회 미만'));
+      const pickCell = node('td');
+      const pickWrap = node('div', undefined, 'meta-bar-cell');
+      pickWrap.append(node('span', `${r.pick_rate}%`));
+      const pickTrack = node('div', undefined, 'meta-mini-track');
+      pickTrack.setAttribute('aria-hidden', 'true');
+      const pickFill = node('span', undefined, 'meta-mini-fill pick');
+      pickFill.style.width = `${Math.max(4, Math.min(100, Math.round((Number(r.pick_rate) || 0) * 4)))}%`;
+      pickTrack.append(pickFill);
+      pickWrap.append(pickTrack);
+      pickCell.append(pickWrap);
+      row.append(pickCell);
+      row.append(node('td', r.ban_rate === null ? '—' : `${r.ban_rate}%`), node('td', `${r.games}회`));
+      const statusCell = node('td');
+      const statusText = r.signal === 'positive' && !data.stale ? '긍정 신호' : r.signal === 'small_sample' ? '소표본' : '우열 미확정';
+      const statusMod = r.signal === 'positive' && !data.stale ? ' positive' : r.signal === 'small_sample' ? ' small' : '';
+      statusCell.append(node('span', statusText, `meta-status-pill${statusMod}`));
+      row.append(statusCell);
+      body.append(row);
     });table.append(body);box.append(table);const hint=node('p','표를 좌우로 넘기면 픽·밴 비중과 표본 수를 볼 수 있습니다.','meta-table-hint muted');box.after(hint);
   }
   async function load() {

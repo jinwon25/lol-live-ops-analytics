@@ -543,13 +543,13 @@ function renderInteractiveGoldChart(data, points, chartIdSuffix) {
 
   const posGrad = createSvg('linearGradient', { id: posGradId, x1: '0', y1: '0', x2: '0', y2: '1' });
   posGrad.append(
-    createSvg('stop', { offset: '0%', 'stop-color': '#60a5fa', 'stop-opacity': '0.32' }),
-    createSvg('stop', { offset: '100%', 'stop-color': '#60a5fa', 'stop-opacity': '0.02' }),
+    createSvg('stop', { offset: '0%', 'stop-color': '#5383e8', 'stop-opacity': '0.36' }),
+    createSvg('stop', { offset: '100%', 'stop-color': '#5383e8', 'stop-opacity': '0.03' }),
   );
   const negGrad = createSvg('linearGradient', { id: negGradId, x1: '0', y1: '0', x2: '0', y2: '1' });
   negGrad.append(
-    createSvg('stop', { offset: '0%', 'stop-color': '#fb7185', 'stop-opacity': '0.02' }),
-    createSvg('stop', { offset: '100%', 'stop-color': '#fb7185', 'stop-opacity': '0.32' }),
+    createSvg('stop', { offset: '0%', 'stop-color': '#e84057', 'stop-opacity': '0.03' }),
+    createSvg('stop', { offset: '100%', 'stop-color': '#e84057', 'stop-opacity': '0.36' }),
   );
   const clipPos = createSvg('clipPath', { id: clipPosId });
   clipPos.append(createSvg('rect', { x: TIMELINE_PAD_LEFT, y: TIMELINE_PAD_TOP - 8, width: TIMELINE_PLOT_WIDTH, height: TIMELINE_ZERO_Y - TIMELINE_PAD_TOP + 8 }));
