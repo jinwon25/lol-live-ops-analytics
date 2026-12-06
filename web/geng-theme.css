@@ -362,7 +362,7 @@ nav [aria-selected=true]::after {
   font-variant-numeric: tabular-nums;
 }
 
-.match-kda .kda-deaths {
+.kda-deaths {
   color: var(--loss);
 }
 
@@ -828,11 +828,23 @@ footer {
   .auto-comparison table td {
     padding: 9px 6px;
   }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .skeleton-block {
+    animation: none;
+  }
+  .toast-region,
+  .style-prob-fill,
+  .damage-bar-fill {
+    transition: none;
   }
 }

@@ -37,6 +37,28 @@ const rolePractice = {
   },
 };
 
+const ROLE_LABELS_KO = { TOP: '탑', JUNGLE: '정글', MID: '미드', BOT: '원딜', SUPPORT: '서포터' };
+const ROLE_ORDER = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'];
+const TEAM_AVG_SHARE_PCT = 20;
+const SAVED_FLASH_MS = 1400;
+const TIMELINE_VIEWBOX_WIDTH = 720;
+const TIMELINE_VIEWBOX_HEIGHT = 240;
+const TIMELINE_PAD_LEFT = 56;
+const TIMELINE_PAD_RIGHT = 24;
+const TIMELINE_PAD_TOP = 24;
+const TIMELINE_PAD_BOTTOM = 36;
+const TIMELINE_PLOT_WIDTH = TIMELINE_VIEWBOX_WIDTH - TIMELINE_PAD_LEFT - TIMELINE_PAD_RIGHT;
+const TIMELINE_PLOT_HEIGHT = TIMELINE_VIEWBOX_HEIGHT - TIMELINE_PAD_TOP - TIMELINE_PAD_BOTTOM;
+const TIMELINE_ZERO_Y = TIMELINE_PAD_TOP + TIMELINE_PLOT_HEIGHT / 2;
+const TIMELINE_HALF_HEIGHT = TIMELINE_PLOT_HEIGHT / 2 - 6;
+
+function flashSavedButton(button, toastMessage) {
+  button.classList.add('is-saved');
+  clearTimeout(button._savedTimer);
+  button._savedTimer = setTimeout(() => button.classList.remove('is-saved'), SAVED_FLASH_MS);
+  if (toastMessage) window.showToast?.(toastMessage);
+}
+
 function practiceSaveButton(action, status) {
   const save = node('button', '행동 노트에 저장', 'primary');
   save.addEventListener('click', () => {
@@ -44,6 +66,7 @@ function practiceSaveButton(action, status) {
       practiceNotes.save(action());
       renderNotes();
       status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
+      flashSavedButton(save, '행동 노트에 저장했습니다.');
     } catch (error) {
       status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
     }
@@ -213,6 +236,7 @@ function renderStyleProfile(profile) {
         practiceNotes.save(profile.recommended_action);
         renderNotes();
         status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
+        flashSavedButton(saveBtn, '보완 행동을 행동 노트에 저장했습니다.');
       } catch (error) {
         status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
       }
@@ -242,15 +266,117 @@ function renderAccountSummary(data) {
   if (styleCard) box.append(styleCard);
 }
 
-function renderMatchTeam(box,item) {
-  if (!item.scoreboard?.length) {box.append(node('p','팀 비교는 전적을 새로 조회한 경기에서 확인할 수 있습니다. 보관한 리포트에는 개인 요약을 저장합니다.','empty-state'));return;}
-  const wrap=node('div',undefined,'table-scroll'), table=node('table'), header=node('tr'); table.append(node('caption','참가자 이름을 제외한 경기 종료 수치'));
-  ['팀','챔피언','포지션','K / D / A','골드','챔피언 피해','시야'].forEach(t=>{const th=node('th',t);th.scope='col';header.append(th);});const head=node('thead');head.append(header);table.append(head);const body=node('tbody');
-  const order=['TOP','JUNGLE','MID','BOT','SUPPORT'];[...item.scoreboard].sort((a,b)=>Number(b.is_ally)-Number(a.is_ally)||order.indexOf(a.role)-order.indexOf(b.role)).forEach(p=>{
-    const row=node('tr',undefined,p.is_self?'scoreboard-self':'');row.append(node('td',p.is_ally?'아군':'상대'));
-    const cell=node('td',undefined,'scoreboard-champion');cell.append(championPortrait(p.champion_id),node('span',`${p.champion_name}${p.is_self?' · 나':''}`));row.append(cell,node('td',p.role),node('td',[p.kills,p.deaths,p.assists].map(v=>v??'—').join(' / ')));
-    [p.gold,p.damage,p.vision].forEach(v=>row.append(node('td',v===null||v===undefined?'—':v.toLocaleString('ko-KR'))));body.append(row);
-  });table.append(body);wrap.append(table);box.append(wrap,node('p','수치는 종료 시점의 기록입니다. 높은 수치만으로 기여도·팀운·실력을 판정하지 않습니다.','muted'));
+function formatKdaRatio(kills, deaths, assists) {
+  if (!Number.isFinite(kills) || !Number.isFinite(deaths) || !Number.isFinite(assists)) return null;
+  if (deaths === 0) return '완벽';
+  return `${((kills + assists) / deaths).toFixed(2)}:1`;
+}
+
+function renderMatchTeam(box, item) {
+  if (!item.scoreboard?.length) {
+    box.append(node('p', '팀 비교는 전적을 새로 조회한 경기에서 확인할 수 있습니다. 보관한 리포트에는 개인 요약을 저장합니다.', 'empty-state'));
+    return;
+  }
+  const sortByRole = (left, right) => ROLE_ORDER.indexOf(left.role) - ROLE_ORDER.indexOf(right.role);
+  const allies = item.scoreboard.filter(player => player.is_ally).sort(sortByRole);
+  const enemies = item.scoreboard.filter(player => !player.is_ally).sort(sortByRole);
+  const sumField = (rows, field) => rows.reduce((total, row) => total + (Number.isFinite(row[field]) ? row[field] : 0), 0);
+  const allyKills = sumField(allies, 'kills');
+  const enemyKills = sumField(enemies, 'kills');
+  const allyGold = sumField(allies, 'gold');
+  const enemyGold = sumField(enemies, 'gold');
+  const maxDamage = Math.max(1, ...item.scoreboard.map(player => (Number.isFinite(player.damage) ? player.damage : 0)));
+
+  // Render compact team totals comparison bar above the scoreboard.
+  const summaryBar = node('div', undefined, 'scoreboard-summary');
+  const totalKills = allyKills + enemyKills;
+  const allyKillPct = totalKills > 0 ? Math.round((allyKills / totalKills) * 100) : 50;
+  const allyMeta = node('div', undefined, 'scoreboard-summary-side ally');
+  allyMeta.append(node('span', '아군 합계'), node('strong', `${allyKills}킬 · ${(allyGold / 1000).toFixed(1)}kG`));
+  const barTrack = node('div', undefined, 'scoreboard-balance-track');
+  barTrack.setAttribute('aria-hidden', 'true');
+  const barAlly = node('span', undefined, 'scoreboard-balance-ally');
+  barAlly.style.width = `${allyKillPct}%`;
+  barTrack.append(barAlly);
+  const enemyMeta = node('div', undefined, 'scoreboard-summary-side enemy');
+  enemyMeta.append(node('strong', `${enemyKills}킬 · ${(enemyGold / 1000).toFixed(1)}kG`), node('span', '상대 합계'));
+  summaryBar.append(allyMeta, barTrack, enemyMeta);
+  box.append(summaryBar);
+
+  const wrap = node('div', undefined, 'table-scroll');
+  const table = node('table', undefined, 'scoreboard-table');
+  const header = node('tr');
+  table.append(node('caption', '참가자 이름을 제외한 경기 종료 수치 · 피해량 막대는 이번 경기 최대 피해량 기준'));
+  ['챔피언', '포지션', 'K / D / A', '골드', '챔피언 피해', '시야'].forEach(title => {
+    const th = node('th', title);
+    th.scope = 'col';
+    header.append(th);
+  });
+  const head = node('thead');
+  head.append(header);
+  table.append(head);
+  const body = node('tbody');
+
+  const appendTeamGroup = (teamLabel, teamClass, rows, teamKills, teamGold) => {
+    if (!rows.length) return;
+    const groupRow = node('tr', undefined, `scoreboard-team-header ${teamClass}`);
+    const groupCell = node('th');
+    groupCell.colSpan = 6;
+    groupCell.scope = 'colgroup';
+    groupCell.append(
+      node('span', teamLabel, 'scoreboard-team-label'),
+      node('span', `총 ${teamKills}킬 · ${teamGold.toLocaleString('ko-KR')}G`, 'scoreboard-team-totals'),
+    );
+    groupRow.append(groupCell);
+    body.append(groupRow);
+
+    rows.forEach(player => {
+      const row = node('tr', undefined, player.is_self ? 'scoreboard-self' : '');
+      const champCell = node('td', undefined, 'scoreboard-champion');
+      const nameWrap = node('span', undefined, 'scoreboard-name-wrap');
+      nameWrap.append(node('span', player.champion_name));
+      if (player.is_self) nameWrap.append(node('span', '나', 'scoreboard-self-badge'));
+      champCell.append(championPortrait(player.champion_id), nameWrap);
+
+      const roleCell = node('td');
+      roleCell.append(node('span', ROLE_LABELS_KO[player.role] || player.role, 'match-role-badge'));
+
+      const kdaCell = node('td', undefined, 'scoreboard-kda');
+      const kdaLine = node('span', undefined, 'scoreboard-kda-nums');
+      kdaLine.append(
+        node('span', `${player.kills ?? '—'} / `),
+        node('span', String(player.deaths ?? '—'), 'kda-deaths'),
+        node('span', ` / ${player.assists ?? '—'}`),
+      );
+      kdaCell.append(kdaLine);
+      const ratio = formatKdaRatio(player.kills, player.deaths, player.assists);
+      if (ratio) kdaCell.append(node('small', ratio, 'scoreboard-kda-ratio'));
+
+      const goldCell = node('td', player.gold === null || player.gold === undefined ? '—' : player.gold.toLocaleString('ko-KR'));
+
+      const damageCell = node('td', undefined, 'scoreboard-damage');
+      const hasDamage = Number.isFinite(player.damage);
+      damageCell.append(node('span', hasDamage ? player.damage.toLocaleString('ko-KR') : '—'));
+      if (hasDamage) {
+        const dmgTrack = node('div', undefined, 'damage-bar-track');
+        dmgTrack.setAttribute('aria-hidden', 'true');
+        const dmgFill = node('span', undefined, `damage-bar-fill ${teamClass}`);
+        dmgFill.style.width = `${Math.max(4, Math.min(100, Math.round((player.damage / maxDamage) * 100)))}%`;
+        dmgTrack.append(dmgFill);
+        damageCell.append(dmgTrack);
+      }
+
+      const visionCell = node('td', player.vision === null || player.vision === undefined ? '—' : player.vision.toLocaleString('ko-KR'));
+      row.append(champCell, roleCell, kdaCell, goldCell, damageCell, visionCell);
+      body.append(row);
+    });
+  };
+
+  appendTeamGroup('아군 팀', 'ally', allies, allyKills, allyGold);
+  appendTeamGroup('상대 팀', 'enemy', enemies, enemyKills, enemyGold);
+  table.append(body);
+  wrap.append(table);
+  box.append(wrap, node('p', '수치는 종료 시점의 기록입니다. 높은 수치만으로 기여도·팀운·실력을 판정하지 않습니다.', 'muted'));
 }
 
 function renderTurningPoints(data) {
@@ -315,28 +441,274 @@ function renderMatchTeamShares(item) {
     const row = node('div', undefined, cls);
     const head = node('div', undefined, 'style-prob-head');
     head.append(node('span', label), node('strong', `${pct.toFixed(1)}%`));
-    const track = node('div', undefined, 'style-prob-track');
+    const track = node('div', undefined, 'style-prob-track has-avg-marker');
     const fill = node('span', undefined, 'style-prob-fill');
     fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-    track.append(fill);
+    const avgMarker = node('span', undefined, 'share-avg-marker');
+    avgMarker.style.left = `${TEAM_AVG_SHARE_PCT}%`;
+    avgMarker.setAttribute('aria-hidden', 'true');
+    avgMarker.title = `5인 팀 평균 ${TEAM_AVG_SHARE_PCT}%`;
+    track.append(fill, avgMarker);
     row.append(head, track);
     grid.append(row);
   });
   section.append(
     grid,
-    node('p', '우리 팀 5명 합계를 100%로 둔 상대 비중입니다. 팀 승패나 경기 길이와 무관하게 내가 팀에서 맡은 역할을 보여줍니다.', 'muted'),
+    node('p', '우리 팀 5명 합계를 100%로 둔 상대 비중이며, 막대의 세로 기준선은 5인 평균(20%)입니다. 팀 승패나 경기 길이와 무관하게 내가 팀에서 맡은 역할을 보여줍니다.', 'muted'),
   );
   return section;
 }
 
-async function renderMatchFlow(box,item,sequence) {
+function interpolateGoldDiff(points, targetMinute) {
+  if (!points.length) return 0;
+  if (targetMinute <= points[0].minute) return points[0].gold_difference;
+  const lastPoint = points[points.length - 1];
+  if (targetMinute >= lastPoint.minute) return lastPoint.gold_difference;
+  for (let index = 1; index < points.length; index++) {
+    const prev = points[index - 1];
+    const curr = points[index];
+    if (targetMinute <= curr.minute) {
+      const span = curr.minute - prev.minute;
+      if (span <= 0) return curr.gold_difference;
+      const ratio = (targetMinute - prev.minute) / span;
+      return prev.gold_difference + (curr.gold_difference - prev.gold_difference) * ratio;
+    }
+  }
+  return lastPoint.gold_difference;
+}
+
+function buildTimelineSkeleton() {
+  const skeleton = node('div', undefined, 'flow-skeleton');
+  skeleton.setAttribute('aria-busy', 'true');
+  skeleton.append(
+    node('div', undefined, 'skeleton-grid-2'),
+    node('div', undefined, 'skeleton-block skeleton-chart'),
+    node('p', '공식 타임라인을 불러오는 중입니다.', 'muted'),
+  );
+  const grid = skeleton.firstChild;
+  grid.append(node('div', undefined, 'skeleton-block skeleton-card'), node('div', undefined, 'skeleton-block skeleton-card'));
+  return skeleton;
+}
+
+function renderInteractiveGoldChart(data, points, chartIdSuffix) {
+  const container = node('div', undefined, 'timeline-chart-wrap');
+  const maxTime = Math.max(1, ...points.map(point => point.minute));
+  const maxDelta = Math.max(500, ...points.map(point => Math.abs(point.gold_difference)));
+  const xForMinute = minute => TIMELINE_PAD_LEFT + (minute / maxTime) * TIMELINE_PLOT_WIDTH;
+  const yForDelta = delta => TIMELINE_ZERO_Y - (delta / maxDelta) * TIMELINE_HALF_HEIGHT;
+
+  // Interactive readout bar above the chart for exact minute inspection.
+  const readout = node('div', undefined, 'timeline-readout');
+  readout.setAttribute('aria-live', 'polite');
+  const defaultPoint = data.turning_point
+    ? points.reduce((best, curr) => (Math.abs(curr.minute - data.turning_point.to_minute) < Math.abs(best.minute - data.turning_point.to_minute) ? curr : best), points[0])
+    : points[points.length - 1];
+
+  const updateReadout = point => {
+    const diffText = `${point.gold_difference > 0 ? '+' : ''}${Math.round(point.gold_difference).toLocaleString('ko-KR')}G`;
+    const diffClass = point.gold_difference > 0 ? 'delta-pos' : point.gold_difference < 0 ? 'delta-neg' : '';
+    const csDiff = Number.isFinite(point.cs_difference)
+      ? `${point.cs_difference > 0 ? '+' : ''}${point.cs_difference}`
+      : '—';
+    readout.replaceChildren(
+      node('strong', `${point.minute}분 시점`),
+      node('span', `내 골드 ${Number.isFinite(point.gold) ? point.gold.toLocaleString('ko-KR') : '—'}`),
+      node('span', `상대 ${Number.isFinite(point.opponent_gold) ? point.opponent_gold.toLocaleString('ko-KR') : '—'}`),
+      node('strong', `격차 ${diffText}`, diffClass),
+      node('span', `CS 차이 ${csDiff}`, 'muted'),
+    );
+  };
+  updateReadout(defaultPoint);
+
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${TIMELINE_VIEWBOX_WIDTH} ${TIMELINE_VIEWBOX_HEIGHT}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', '시간에 따른 같은 포지션 상대 대비 골드 차이');
+  svg.classList.add('timeline-chart');
+
+  const createSvg = (tag, attrs, text) => {
+    const el = document.createElementNS(svgNs, tag);
+    Object.entries(attrs).forEach(([key, val]) => el.setAttribute(key, String(val)));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+
+  // Gradient and clip definitions for dual-tone above/below zero fill.
+  const defs = createSvg('defs', {});
+  const posGradId = `gold-pos-${chartIdSuffix}`;
+  const negGradId = `gold-neg-${chartIdSuffix}`;
+  const clipPosId = `clip-pos-${chartIdSuffix}`;
+  const clipNegId = `clip-neg-${chartIdSuffix}`;
+
+  const posGrad = createSvg('linearGradient', { id: posGradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+  posGrad.append(
+    createSvg('stop', { offset: '0%', 'stop-color': '#60a5fa', 'stop-opacity': '0.32' }),
+    createSvg('stop', { offset: '100%', 'stop-color': '#60a5fa', 'stop-opacity': '0.02' }),
+  );
+  const negGrad = createSvg('linearGradient', { id: negGradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+  negGrad.append(
+    createSvg('stop', { offset: '0%', 'stop-color': '#fb7185', 'stop-opacity': '0.02' }),
+    createSvg('stop', { offset: '100%', 'stop-color': '#fb7185', 'stop-opacity': '0.32' }),
+  );
+  const clipPos = createSvg('clipPath', { id: clipPosId });
+  clipPos.append(createSvg('rect', { x: TIMELINE_PAD_LEFT, y: TIMELINE_PAD_TOP - 8, width: TIMELINE_PLOT_WIDTH, height: TIMELINE_ZERO_Y - TIMELINE_PAD_TOP + 8 }));
+  const clipNeg = createSvg('clipPath', { id: clipNegId });
+  clipNeg.append(createSvg('rect', { x: TIMELINE_PAD_LEFT, y: TIMELINE_ZERO_Y, width: TIMELINE_PLOT_WIDTH, height: TIMELINE_VIEWBOX_HEIGHT - TIMELINE_ZERO_Y }));
+  defs.append(posGrad, negGrad, clipPos, clipNeg);
+  svg.append(defs);
+
+  // Highlight turning point swing interval on the chart background.
+  if (data.turning_point && Number.isFinite(data.turning_point.from_minute) && Number.isFinite(data.turning_point.to_minute)) {
+    const bandX = xForMinute(data.turning_point.from_minute);
+    const bandW = Math.max(8, xForMinute(data.turning_point.to_minute) - bandX);
+    svg.append(
+      createSvg('rect', {
+        x: bandX,
+        y: TIMELINE_PAD_TOP,
+        width: bandW,
+        height: TIMELINE_PLOT_HEIGHT,
+        class: 'timeline-turning-band',
+      }),
+    );
+  }
+
+  // Horizontal gridlines and labels.
+  for (const value of [-maxDelta, 0, maxDelta]) {
+    const gridY = yForDelta(value);
+    svg.append(
+      createSvg('line', {
+        x1: TIMELINE_PAD_LEFT,
+        x2: TIMELINE_PAD_LEFT + TIMELINE_PLOT_WIDTH,
+        y1: gridY,
+        y2: gridY,
+        class: value === 0 ? 'timeline-zero-line' : 'timeline-grid',
+      }),
+      createSvg(
+        'text',
+        { x: TIMELINE_PAD_LEFT - 8, y: gridY + 4, 'text-anchor': 'end' },
+        value === 0 ? '0G' : `${value > 0 ? '+' : ''}${Math.round(value).toLocaleString('ko-KR')}`,
+      ),
+    );
+  }
+
+  // X-axis minute ticks every 5 minutes.
+  for (let minute = 0; minute <= maxTime; minute += 5) {
+    svg.append(
+      createSvg(
+        'text',
+        { x: xForMinute(minute), y: TIMELINE_VIEWBOX_HEIGHT - 12, 'text-anchor': 'middle' },
+        `${minute}분`,
+      ),
+    );
+  }
+
+  // Dual-tone area fills and split-color strokes.
+  const lineCoords = points.map(point => `${xForMinute(point.minute).toFixed(1)},${yForDelta(point.gold_difference).toFixed(1)}`).join(' ');
+  const firstX = xForMinute(points[0].minute).toFixed(1);
+  const lastX = xForMinute(points[points.length - 1].minute).toFixed(1);
+  const areaPoints = `${firstX},${TIMELINE_ZERO_Y} ${lineCoords} ${lastX},${TIMELINE_ZERO_Y}`;
+
+  svg.append(
+    createSvg('polygon', { points: areaPoints, fill: `url(#${posGradId})`, 'clip-path': `url(#${clipPosId})` }),
+    createSvg('polygon', { points: areaPoints, fill: `url(#${negGradId})`, 'clip-path': `url(#${clipNegId})` }),
+    createSvg('polyline', { points: lineCoords, fill: 'none', class: 'timeline-line timeline-line-pos', 'clip-path': `url(#${clipPosId})` }),
+    createSvg('polyline', { points: lineCoords, fill: 'none', class: 'timeline-line timeline-line-neg', 'clip-path': `url(#${clipNegId})` }),
+  );
+
+  // Objective markers along the bottom plot rail.
+  const objectiveY = TIMELINE_PAD_TOP + TIMELINE_PLOT_HEIGHT - 6;
+  (data.objectives ?? []).forEach(obj => {
+    if (!Number.isFinite(obj.minute)) return;
+    const objX = xForMinute(obj.minute);
+    const diamond = createSvg('polygon', {
+      points: `${objX},${objectiveY - 4} ${objX + 4},${objectiveY} ${objX},${objectiveY + 4} ${objX - 4},${objectiveY}`,
+      class: obj.ally_secured ? 'timeline-obj-marker ally' : 'timeline-obj-marker enemy',
+    });
+    diamond.append(createSvg('title', {}, `${matchClock(obj.minute)} ${obj.monster} (${obj.ally_secured ? '아군 확보' : '상대 확보'})`));
+    svg.append(diamond);
+  });
+
+  // Player death markers interpolated onto the gold curve.
+  (data.deaths ?? []).forEach(deathMinute => {
+    if (!Number.isFinite(deathMinute) || deathMinute < 0 || deathMinute > maxTime) return;
+    const deathX = xForMinute(deathMinute);
+    const deathY = yForDelta(interpolateGoldDiff(points, deathMinute));
+    const dot = createSvg('circle', { cx: deathX, cy: deathY, r: 4, class: 'timeline-death-marker' });
+    dot.append(createSvg('title', {}, `본인 데스 · ${matchClock(deathMinute)}`));
+    svg.append(dot);
+  });
+
+  // Active crosshair and focus dot updated on hover/keyboard focus.
+  const activeLine = createSvg('line', {
+    x1: xForMinute(defaultPoint.minute),
+    x2: xForMinute(defaultPoint.minute),
+    y1: TIMELINE_PAD_TOP,
+    y2: TIMELINE_PAD_TOP + TIMELINE_PLOT_HEIGHT,
+    class: 'timeline-cursor-line',
+  });
+  const activeDot = createSvg('circle', {
+    cx: xForMinute(defaultPoint.minute),
+    cy: yForDelta(defaultPoint.gold_difference),
+    r: 5,
+    class: 'timeline-active-dot',
+  });
+  svg.append(activeLine, activeDot);
+
+  const highlightPoint = point => {
+    const px = xForMinute(point.minute);
+    const py = yForDelta(point.gold_difference);
+    activeLine.setAttribute('x1', String(px));
+    activeLine.setAttribute('x2', String(px));
+    activeDot.setAttribute('cx', String(px));
+    activeDot.setAttribute('cy', String(py));
+    updateReadout(point);
+  };
+
+  // Interactive hit bands for smooth mouse hover and keyboard traversal.
+  const stepWidth = Math.max(12, TIMELINE_PLOT_WIDTH / Math.max(1, points.length));
+  points.forEach(point => {
+    const px = xForMinute(point.minute);
+    const hit = createSvg('rect', {
+      x: Math.max(TIMELINE_PAD_LEFT, px - stepWidth / 2),
+      y: TIMELINE_PAD_TOP,
+      width: stepWidth,
+      height: TIMELINE_PLOT_HEIGHT,
+      fill: 'transparent',
+      class: 'timeline-hit-band',
+    });
+    hit.addEventListener('mouseenter', () => highlightPoint(point));
+    hit.addEventListener('click', () => highlightPoint(point));
+    svg.append(hit);
+  });
+
+  const legend = node('div', undefined, 'timeline-legend');
+  legend.append(
+    node('span', '골드 우위', 'legend-item pos'),
+    node('span', '열세', 'legend-item neg'),
+    node('span', '본인 데스', 'legend-item death'),
+    node('span', '주요 오브젝트', 'legend-item obj'),
+  );
+
+  container.append(readout, svg, legend);
+  return container;
+}
+
+async function renderMatchFlow(box, item, sequence) {
   box.replaceChildren();
-  if (!item.timeline_ref) {box.append(node('p','이 경기의 흐름을 보려면 전적을 다시 불러와주세요. 경기 연결은 조회 후 30분 동안 유지됩니다.','empty-state'));return;}
-  box.append(node('p','공식 타임라인을 불러오는 중입니다.','muted'));
+  if (!item.timeline_ref) {
+    box.append(node('p', '이 경기의 흐름을 보려면 전적을 다시 불러와주세요. 경기 연결은 조회 후 30분 동안 유지됩니다.', 'empty-state'));
+    return;
+  }
+  box.append(buildTimelineSkeleton());
   try {
-    const data=await api(`/api/riot/timeline/${encodeURIComponent(item.timeline_ref)}`);
-    if (sequence!==autoReportSequence) return;box.replaceChildren();
-    if (!data.available) {box.append(node('p','표시할 타임라인 프레임이 없습니다.','empty-state'));return;}
+    const data = await api(`/api/riot/timeline/${encodeURIComponent(item.timeline_ref)}`);
+    if (sequence !== autoReportSequence) return;
+    box.replaceChildren();
+    if (!data.available) {
+      box.append(node('p', '표시할 타임라인 프레임이 없습니다.', 'empty-state'));
+      return;
+    }
     const practice = renderEvidencePractice(item.role, data);
     const turning = renderTurningPoints(data);
     if (practice && turning) {
@@ -347,23 +719,57 @@ async function renderMatchFlow(box,item,sequence) {
       if (practice) box.append(practice);
       if (turning) box.append(turning);
     }
-    box.append(node('h3','같은 포지션 상대와 골드 차이'));
-    const points=data.points.filter(p=>Number.isFinite(p.gold_difference));
-    if (points.length>1) {
-      const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 720 220');svg.setAttribute('role','img');svg.setAttribute('aria-label','시간에 따른 같은 포지션 상대 대비 골드 차이');svg.classList.add('timeline-chart');
-      const maxTime=Math.max(1,...points.map(p=>p.minute)), maxDelta=Math.max(500,...points.map(p=>Math.abs(p.gold_difference)));
-      const x=p=>52+p.minute/maxTime*640, y=p=>100-p.gold_difference/maxDelta*72;
-      function draw(tag,attrs,text){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!==undefined)el.textContent=text;svg.append(el);return el;}
-      for (const value of [-maxDelta,0,maxDelta]) {const yy=100-value/maxDelta*72;draw('line',{x1:52,x2:692,y1:yy,y2:yy,class:'timeline-grid'});draw('text',{x:45,y:yy+4,'text-anchor':'end'},`${value>0?'+':''}${Math.round(value).toLocaleString()}`);}
-      for (let minute=0;minute<=maxTime;minute+=5) draw('text',{x:52+minute/maxTime*640,y:198,'text-anchor':'middle'},`${minute}분`);
-      draw('polyline',{points:points.map(p=>`${x(p)},${y(p)}`).join(' '),fill:'none',class:'timeline-line'});box.append(svg);
+    box.append(node('h3', '같은 포지션 상대와 골드 차이'));
+    const points = data.points.filter(point => Number.isFinite(point.gold_difference));
+    if (points.length > 1) {
+      box.append(renderInteractiveGoldChart(data, points, sequence));
     }
-    const table=node('table'), header=node('tr');table.append(node('caption','주요 시점의 실제 프레임 · CS는 정글 몬스터 포함'));
-    ['시점','내 골드','상대 골드','골드 차이','내 CS','상대 CS','CS 차이'].forEach(t=>{const th=node('th',t);th.scope='col';header.append(th);});const head=node('thead');head.append(header);table.append(head);const body=node('tbody');
-    const milestones=data.points.filter(p=>p.minute>0 && Math.abs(p.minute/5-Math.round(p.minute/5))<.02);const last=data.points.at(-1);if (last&&!milestones.includes(last)) milestones.push(last);
-    milestones.forEach(p=>{const row=node('tr');[`${p.minute}분`,p.gold,p.opponent_gold,p.gold_difference,p.cs,p.opponent_cs,p.cs_difference].forEach((v,i)=>row.append(node('td',v===null?'—':i===0?v:`${[3,6].includes(i)&&v>0?'+':''}${Number(v).toLocaleString()}`)));body.append(row);});table.append(body);const wrap=node('div',undefined,'table-scroll');wrap.append(table);box.append(wrap);
-    box.append(node('p',`데스 시점: ${data.deaths.length ? data.deaths.map(matchClock).join(' · ') : '기록 없음'}`,'muted'),node('p',data.caveat,'muted'));
-  } catch(error) {if(sequence===autoReportSequence){box.replaceChildren(node('p',error.message,'error-text'));const retry=node('button','흐름 다시 불러오기','text-button');retry.addEventListener('click',()=>renderMatchFlow(box,item,sequence));box.append(retry);}}
+    const table = node('table');
+    const header = node('tr');
+    table.append(node('caption', '주요 시점의 실제 프레임 · CS는 정글 몬스터 포함'));
+    ['시점', '내 골드', '상대 골드', '골드 차이', '내 CS', '상대 CS', 'CS 차이'].forEach(title => {
+      const th = node('th', title);
+      th.scope = 'col';
+      header.append(th);
+    });
+    const head = node('thead');
+    head.append(header);
+    table.append(head);
+    const body = node('tbody');
+    const milestones = data.points.filter(point => point.minute > 0 && Math.abs(point.minute / 5 - Math.round(point.minute / 5)) < 0.02);
+    const last = data.points.at(-1);
+    if (last && !milestones.includes(last)) milestones.push(last);
+    milestones.forEach(point => {
+      const row = node('tr');
+      const values = [point.minute, point.gold, point.opponent_gold, point.gold_difference, point.cs, point.opponent_cs, point.cs_difference];
+      values.forEach((value, idx) => {
+        const isDelta = idx === 3 || idx === 6;
+        const deltaClass = isDelta && Number.isFinite(value) ? (value > 0 ? 'delta-pos' : value < 0 ? 'delta-neg' : undefined) : undefined;
+        const text = value === null || value === undefined
+          ? '—'
+          : idx === 0
+            ? `${value}분`
+            : `${isDelta && value > 0 ? '+' : ''}${Number(value).toLocaleString('ko-KR')}`;
+        row.append(node('td', text, deltaClass));
+      });
+      body.append(row);
+    });
+    table.append(body);
+    const wrap = node('div', undefined, 'table-scroll');
+    wrap.append(table);
+    box.append(wrap);
+    box.append(
+      node('p', `데스 시점: ${data.deaths.length ? data.deaths.map(matchClock).join(' · ') : '기록 없음'}`, 'muted'),
+      node('p', data.caveat, 'muted'),
+    );
+  } catch (error) {
+    if (sequence === autoReportSequence) {
+      box.replaceChildren(node('p', error.message, 'error-text'));
+      const retry = node('button', '흐름 다시 불러오기', 'text-button');
+      retry.addEventListener('click', () => renderMatchFlow(box, item, sequence));
+      box.append(retry);
+    }
+  }
 }
 
 $('recent-role').addEventListener('change',()=>{

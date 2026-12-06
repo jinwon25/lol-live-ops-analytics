@@ -590,7 +590,7 @@ function renderAutoReport(item, peers = []) {
   refreshCoach.addEventListener('click',async()=>{refreshCoach.disabled=true; try {await loadCoachStatus();} finally {refreshCoach.disabled=false;}});
   ai.append(coachState,aiButton,refreshCoach,aiResult); overviewPane.append(ai);
   const tools=node('div',undefined,'auto-report-tools'), keep=node('button','이 리포트 보관','primary'), status=node('p','별도 입력 없이 보관할 수 있습니다. 이 브라우저에 최대 50경기 보관하며, Riot ID·PUUID는 저장하지 않습니다.','muted'); status.setAttribute('role','status');
-  keep.addEventListener('click',()=> {try {window.MatchReports.save(item); status.textContent='경기 리포트를 보관했습니다. 보관함에서 다시 열 수 있습니다.'; renderSavedReports();} catch(error) {status.textContent=error.message || '브라우저 저장 공간을 확인해주세요.';}});
+  keep.addEventListener('click',()=> {try {window.MatchReports.save(item); status.textContent='경기 리포트를 보관했습니다. 보관함에서 다시 열 수 있습니다.'; renderSavedReports(); keep.classList.add('is-saved'); clearTimeout(keep._savedTimer); keep._savedTimer=setTimeout(()=>keep.classList.remove('is-saved'),1400); window.showToast?.('경기 리포트를 보관함에 저장했습니다.');} catch(error) {status.textContent=error.message || '브라우저 저장 공간을 확인해주세요.';}});
   tools.append(keep); box.append(tools,status); const limits=node('details',undefined,'report-method'); limits.append(node('summary','분석 기준과 확인 범위')); report.limitations.forEach(text=>limits.append(node('p',text,'muted'))); box.append(limits);
 }
 let reportImportPreview = null, reportImportSequence = 0, deletedReport = null;
@@ -714,18 +714,92 @@ function renderSavedReports() {
     });
   } catch(error) {comparedReports.clear(); renderReportComparison([],[]); $('report-library-status').textContent=error.message || '보관한 리포트를 읽지 못했습니다.';}
 }
+let toastTimer = null;
+window.showToast = function showToast(message) {
+  const region = $('toast-region');
+  if (!region || !message) return;
+  region.textContent = message;
+  region.hidden = false;
+  region.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    region.classList.remove('is-visible');
+    region.hidden = true;
+  }, 2600);
+};
+function buildWinrateDonut(wins, known) {
+  const radius = 21;
+  const circumference = 2 * Math.PI * radius;
+  const pct = known > 0 ? Math.round((wins / known) * 100) : null;
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', '0 0 56 56');
+  svg.setAttribute('width', '56');
+  svg.setAttribute('height', '56');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('winrate-donut');
+  const bg = document.createElementNS(svgNs, 'circle');
+  bg.setAttribute('cx', '28'); bg.setAttribute('cy', '28'); bg.setAttribute('r', String(radius));
+  bg.setAttribute('class', known > 0 ? 'donut-loss' : 'donut-empty');
+  svg.append(bg);
+  if (known > 0) {
+    const fg = document.createElementNS(svgNs, 'circle');
+    fg.setAttribute('cx', '28'); fg.setAttribute('cy', '28'); fg.setAttribute('r', String(radius));
+    fg.setAttribute('class', 'donut-win');
+    fg.setAttribute('stroke-dasharray', `${(circumference * (wins / known)).toFixed(2)} ${circumference.toFixed(2)}`);
+    fg.setAttribute('transform', 'rotate(-90 28 28)');
+    svg.append(fg);
+  }
+  const label = document.createElementNS(svgNs, 'text');
+  label.setAttribute('x', '28'); label.setAttribute('y', '32'); label.setAttribute('text-anchor', 'middle');
+  label.setAttribute('class', 'donut-label');
+  label.textContent = pct === null ? '—' : `${pct}%`;
+  svg.append(label);
+  return svg;
+}
+function buildMatchesSkeleton() {
+  const frag = document.createDocumentFragment();
+  const sr = node('p', '최근 경기를 불러오는 중입니다.', 'muted');
+  frag.append(sr);
+  for (let index = 0; index < 3; index++) frag.append(node('div', undefined, 'skeleton-block skeleton-match'));
+  return frag;
+}
+function buildReportSkeleton() {
+  const wrap = node('div', undefined, 'report-skeleton');
+  wrap.setAttribute('aria-busy', 'true');
+  wrap.append(node('div', undefined, 'skeleton-block skeleton-header'));
+  const kpis = node('div', undefined, 'skeleton-kpi-grid');
+  for (let index = 0; index < 6; index++) kpis.append(node('div', undefined, 'skeleton-block skeleton-kpi'));
+  wrap.append(kpis, node('div', undefined, 'skeleton-block skeleton-card'), node('p', '최근 경기를 불러와 리포트를 만드는 중입니다.', 'muted'));
+  return wrap;
+}
+// Auto-split pasted or typed "GameName#TAG" into separate Riot ID inputs.
+const gameNameInput = $('riot-form').elements.game_name;
+const tagLineInput = $('riot-form').elements.tag_line;
+gameNameInput.addEventListener('input', () => {
+  const hashIndex = gameNameInput.value.indexOf('#');
+  if (hashIndex === -1) return;
+  const rawName = gameNameInput.value.slice(0, hashIndex).trim();
+  const rawTag = gameNameInput.value.slice(hashIndex + 1).replace(/^#+/, '').trim();
+  gameNameInput.value = rawName;
+  if (rawTag) tagLineInput.value = rawTag.slice(0, 16);
+});
+tagLineInput.addEventListener('input', () => {
+  if (tagLineInput.value.startsWith('#')) tagLineInput.value = tagLineInput.value.replace(/^#+/, '');
+});
 $('riot-form').addEventListener('submit', async event => {
   event.preventDefault(); const button = event.submitter; button.disabled = true; $('riot-error').textContent = ''; $('riot-matches').replaceChildren();
-  recentReportItems=[]; autoReportSequence++; $('account-summary').hidden=true; $('recent-role').value=''; $('riot-matches').append(node('p','최근 경기를 불러오는 중입니다.','muted')); $('auto-report').replaceChildren(node('p','최근 경기를 불러와 리포트를 만드는 중입니다.','empty-state'));
+  recentReportItems=[]; autoReportSequence++; $('account-summary').hidden=true; $('recent-role').value=''; $('riot-matches').append(buildMatchesSkeleton()); $('auto-report').replaceChildren(buildReportSkeleton());
   try {
     const data = await api('/api/riot/recent', Object.fromEntries(new FormData(event.target))), box = $('riot-matches'); box.replaceChildren();
     renderAccountSummary(data);
     if (data.items.length) {
       const wins=data.items.filter(item=>item.win===true).length, losses=data.items.filter(item=>item.win===false).length;
       const known=wins+losses, unknown=data.items.length-known, summary=node('div',undefined,'recent-summary');
-      summary.append(node('span',`${data.items.length}경기 요약`),node('strong',`${wins}승 ${losses}패`));
-      summary.append(node('span',known ? `승률 ${(wins/known*100).toFixed(0)}%` : '승률 —'));
-      if (unknown) summary.append(node('small',`결과 미확인 ${unknown}경기 · 승률에서 제외`));
+      const summaryText=node('div',undefined,'recent-summary-text');
+      summaryText.append(node('span',`${data.items.length}경기 요약`),node('strong',`${wins}승 ${losses}패`),node('span',known ? `승률 ${(wins/known*100).toFixed(0)}%` : '승률 —'));
+      if (unknown) summaryText.append(node('small',`결과 미확인 ${unknown}경기 · 승률에서 제외`));
+      summary.append(buildWinrateDonut(wins,known),summaryText);
       $('account-summary').prepend(summary);
     }
     if (!data.items.length) box.append(node('p', '불러올 수 있는 최근 KR 솔로듀오 완료 경기가 없습니다.'));
