@@ -1,0 +1,54 @@
+name: 개인 계정 복기 점검
+# 실제 Riot API로 최근 경기·캐시·타임라인 전환점을 확인한다. 계정명·경기 ID는 출력하지 않고 집계만 남긴다.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install .
+      - name: 최근 경기와 첫 타임라인 확인
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          TEST_ACCOUNT: ${{ secrets.RIOT_TEST_ACCOUNT }}
+        run: |
+          python - <<'PY'
+          import asyncio
+          import logging
+          import os
+          from service.riot import RiotGateway
+
+          async def check():
+              logging.disable(logging.CRITICAL)
+              gateway = RiotGateway()
+              name, tag = os.environ['TEST_ACCOUNT'].rsplit('#', 1)
+              recent = await gateway.recent(name, tag, 5)
+              rows = recent['items']
+              cached = await gateway.recent(name, tag, 5)
+              if not rows or not cached['cached'] or not all(row.get('report') for row in rows):
+                  raise RuntimeError('최근 경기 리포트 또는 캐시 확인 실패')
+              item = next(row for row in rows if row.get('timeline_ref'))
+              timeline = await gateway.timeline(item['timeline_ref'])
+              if not timeline['available']:
+                  raise RuntimeError('타임라인 프레임 누락')
+              turning = timeline['turning_point']
+              if turning is not None:
+                  if not 0.95 <= turning['to_minute'] - turning['from_minute'] <= 1.05:
+                      raise RuntimeError('전환점 구간이 1분이 아님')
+                  if not isinstance(turning['deaths_in_window'], int):
+                      raise RuntimeError('전환점 구간 데스 수 누락')
+              state = '전환점 확인' if turning else '전환점 없음'
+              print(f"리포트 {len(rows)}건, 제외 {recent['skipped']}건, 타임라인 {len(timeline['points'])}프레임, {state}, 캐시 재조회 성공")
+
+          try:
+              asyncio.run(check())
+          except Exception as error:
+              raise SystemExit(f'개인 계정 점검 실패 ({type(error).__name__}, status={getattr(error, "status", None)})') from None
+          PY

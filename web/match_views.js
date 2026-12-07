@@ -790,7 +790,7 @@ function renderTurningPoints(data) {
     card.append(
       node(
         'p',
-        `최대 격차 하락 · ${matchClock(turning.from_minute)} → ${matchClock(turning.to_minute)} (${turning.gold_swing.toLocaleString('ko-KR')}G)`,
+        `최대 격차 하락 · ${matchClock(turning.from_minute)} → ${matchClock(turning.to_minute)} (${turning.gold_swing.toLocaleString('ko-KR')}G)${Number.isInteger(turning.deaths_in_window) ? ` · 이 구간 내 데스 ${turning.deaths_in_window}회` : ''}`,
         'turning-highlight',
       ),
       node(

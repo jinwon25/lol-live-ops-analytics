@@ -86,6 +86,7 @@ def test_timeline_extracts_death_context_turning_point_and_objectives_without_co
         'to_minute': 12.0,
         'gold_swing': -700,
         'gold_difference_after': -800,
+        'deaths_in_window': 1,
     }
     assert summary['objectives'] == [
         {
@@ -96,6 +97,11 @@ def test_timeline_extracts_death_context_turning_point_and_objectives_without_co
         }
     ]
     assert 'position' not in str(summary)
+
+
+def test_turning_point_skips_windows_longer_than_one_minute() -> None:
+    raw = {'info': {'frames': [_frame(10, 4000, 4000, 80, 80), _frame(12, 4200, 5200, 90, 100)]}}
+    assert timeline_summary(raw, participant_id=1, opponent_id=6, team_id=100)['turning_point'] is None
 
 
 def test_timeline_handles_invalid_payload_safely() -> None:

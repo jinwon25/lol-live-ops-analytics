@@ -811,6 +811,7 @@ def main():
                             'to_minute': 10.01,
                             'gold_swing': -650,
                             'gold_difference_after': -200,
+                            'deaths_in_window': 1,
                         },
                         'objectives': [
                             {

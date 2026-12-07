@@ -13,6 +13,8 @@ EARLY_DEATH_WINDOW_MINUTES = 15.0
 DEATH_WARD_LOOKBACK_MS = 90000
 OBJECTIVE_WARD_LOOKBACK_MS = 60000
 TURNING_POINT_MIN_DROP_GOLD = -400
+# 빠진 프레임 때문에 2분 이상 구간을 '1분'으로 표시하지 않도록 인접 프레임만 비교한다.
+TURNING_POINT_WINDOW_MINUTES = (0.95, 1.05)
 MAX_DEATH_RECORDS = 200
 MAX_OBJECTIVE_RECORDS = 12
 
@@ -36,14 +38,15 @@ def _count_wards_in_window(ward_timestamps: list[float], event_ms: float, lookba
     return sum(1 for stamp in ward_timestamps if lower <= stamp <= event_ms)
 
 
-def _find_largest_gold_drop(points: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _find_largest_gold_drop(points: list[dict[str, Any]], deaths: list[float]) -> dict[str, Any] | None:
     worst: dict[str, Any] | None = None
     previous: dict[str, Any] | None = None
     for point in points:
         diff = point.get('gold_difference')
         if diff is None:
             continue
-        if previous is not None and previous.get('gold_difference') is not None:
+        low, high = TURNING_POINT_WINDOW_MINUTES
+        if previous is not None and low <= point['minute'] - previous['minute'] <= high:
             swing = int(round(diff - previous['gold_difference']))
             if swing <= TURNING_POINT_MIN_DROP_GOLD and (worst is None or swing < worst['gold_swing']):
                 worst = {
@@ -53,6 +56,8 @@ def _find_largest_gold_drop(points: list[dict[str, Any]]) -> dict[str, Any] | No
                     'gold_difference_after': int(round(diff)),
                 }
         previous = point
+    if worst is not None:
+        worst['deaths_in_window'] = sum(worst['from_minute'] < minute <= worst['to_minute'] for minute in deaths)
     return worst
 
 
@@ -161,7 +166,7 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
         'points': points,
         'deaths': deaths[:MAX_DEATH_RECORDS],
         'early_death_context': early_death_context,
-        'turning_point': _find_largest_gold_drop(points),
+        'turning_point': _find_largest_gold_drop(points, deaths),
         'objectives': objectives,
         'caveat': '같은 포지션 상대와 비교한 실제 프레임 수치입니다. 라인 교대·로밍·정글 개입과 교환 이득은 이 차이만으로 판단할 수 없습니다.',
     }
