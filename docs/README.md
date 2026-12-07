@@ -7,6 +7,7 @@
 | 읽고 싶은 내용 | 문서 | 확인할 점 |
 | --- | --- | --- |
 | 직접 서비스 실행 | [웹서비스 안내](../service/README.md) → [Riot 연동](08_riot_integration.md) | 서버 시작, 키 설정, 최근 경기 조회, 행동 기록과 백업 |
+| 공개 서비스로 운영 | [공개 운영 준비](28_public_operation.md) | Riot 공개 운영 요건, 키 없는 공개 데모 배포, 프로덕션 키 신청 초안 |
 | 아브실골 복기 서비스 이해 | [서비스 방향과 검증 계획](24_project_review.md) → [보관함 경기 비교](23_service_references_and_match_comparison.md) | 지금 가능한 복기·연습과 근거를 활용하는 에이전트 개발 범위 |
 | 과거 데이터와 분석 결과 확인 | [데이터와 표본](01_phase1_notes.md) → [메타 분석](02_phase2_notes.md) → [경기 행동 군집](03_phase3_notes.md) → [97,000경기 백필 확장 분석](27_backfill_analysis.md) | EUN 15.1·15.3의 비교 조건, 경기×참여자 단위, 47개 패치 EUN·KR 확장과 서비스 시사점 |
 | 수집·배치를 재현 | [데이터 파이프라인](25_data_pipeline.md) → [EUN·KR 백필](26_backfill_sample.md) → [백필 마트·확장 분석](27_backfill_analysis.md) | 스냅샷, 경기 격리, 집계 게시, 체크포인트 복구와 분석용 내보내기 |
