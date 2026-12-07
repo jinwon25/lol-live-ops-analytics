@@ -18,7 +18,7 @@ def git_blob_hash(data: bytes) -> str:
 
 def skill_entries(entries: list[dict], name: str) -> list[dict]:
     prefix = name + '/'
-    return [{**entry, 'path': entry['path'][len(prefix):]} for entry in entries if entry['path'].startswith(prefix)]
+    return [{**entry, 'path': entry['path'][len(prefix) :]} for entry in entries if entry['path'].startswith(prefix)]
 
 
 def verify_tree(root: Path, entries: list[dict], *, exact: bool = False) -> None:
