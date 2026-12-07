@@ -615,6 +615,46 @@ function renderLaneMatchupCard(item) {
   return card;
 }
 
+function renderShoppingCard(data) {
+  const shop = data?.shopping;
+  if (!shop || (!shop.first_back && !shop.longest_unspent && !shop.visits?.length)) return null;
+  const card = node('section', undefined, 'shopping-card');
+  card.setAttribute('aria-label', '귀환과 골드 사용');
+  card.append(node('h3', '귀환과 골드 사용'));
+  const facts = node('div', undefined, 'shopping-facts');
+  if (shop.first_back) {
+    const back = shop.first_back;
+    const gold = Number.isFinite(back.gold_before) ? ` · 들고 간 골드 ${back.gold_before.toLocaleString('ko-KR')}G` : '';
+    const fact = node('p', undefined, 'shopping-fact');
+    fact.append(node('strong', `첫 귀환 ${matchClock(back.minute)}`), node('span', `${gold}${back.after_death ? ' · 데스 직후 귀환' : ''}`));
+    facts.append(fact);
+  }
+  if (shop.longest_unspent) {
+    const hold = shop.longest_unspent;
+    const fact = node('p', undefined, 'shopping-fact is-warn');
+    fact.append(
+      node('strong', `${matchClock(hold.from_minute)}–${matchClock(hold.to_minute)} 골드 보유`),
+      node('span', ` · 1,500G 이상을 쓰지 못한 가장 긴 구간 (최대 ${hold.peak_gold.toLocaleString('ko-KR')}G)`),
+    );
+    facts.append(fact, node('p', '이 구간에 귀환하지 못한 이유(웨이브·교전·오브젝트)를 리플레이에서 확인해 보세요. 쓰지 못한 골드는 아이템 능력치로 바뀌지 않습니다.', 'muted'));
+  }
+  card.append(facts);
+  if (shop.visits?.length) {
+    const list = node('ol', undefined, 'shop-visits');
+    list.setAttribute('aria-label', '상점 방문별 구매 아이템');
+    shop.visits.forEach(visit => {
+      const entry = node('li', undefined, 'shop-visit');
+      entry.append(node('span', matchClock(visit.minute), 'shop-visit-time'));
+      const strip = window.GameIcons?.itemStrip(visit.items, true);
+      if (strip) entry.append(strip);
+      entry.append(node('span', `${visit.items.length}개 구매`, 'visually-hidden'));
+      list.append(entry);
+    });
+    card.append(list);
+  }
+  return card;
+}
+
 function renderLaningScorecard(data) {
   const points = Array.isArray(data?.points) ? data.points : [];
   const pickNear = target =>
@@ -637,9 +677,11 @@ function renderLaningScorecard(data) {
     const pill = node('div', undefined, `laning-score-pill ${stateCls}`);
     const gTxt = `골드 ${gDiff > 0 ? '+' : ''}${gDiff.toLocaleString('ko-KR')}G`;
     const csTxt = csDiff !== null ? ` · CS ${csDiff > 0 ? '+' : ''}${csDiff}` : '';
+    const lvDiff = Number.isFinite(pt.level_difference) ? pt.level_difference : null;
+    const lvTxt = lvDiff !== null && lvDiff !== 0 ? ` · 레벨 ${lvDiff > 0 ? '+' : ''}${lvDiff}` : '';
     pill.append(
       node('small', `${title} · ${pt.minute}분`),
-      node('strong', `${stateLabel} · ${gTxt}${csTxt}`),
+      node('strong', `${stateLabel} · ${gTxt}${csTxt}${lvTxt}`),
     );
     strip.append(pill);
   }
@@ -1135,6 +1177,8 @@ async function renderMatchFlow(box, item, sequence) {
       if (practice) box.append(practice);
       if (turning) box.append(turning);
     }
+    const shoppingCard = renderShoppingCard(data);
+    if (shoppingCard) box.append(shoppingCard);
     box.append(node('h3', '같은 포지션 상대와 골드 차이'));
     const laningCard = renderLaningScorecard(data);
     if (laningCard) box.append(laningCard);

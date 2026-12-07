@@ -110,3 +110,55 @@ def test_timeline_handles_invalid_payload_safely() -> None:
     assert empty['early_death_context'] is None
     assert empty['turning_point'] is None
     assert empty['objectives'] == []
+
+
+def _bank_frame(minute: int, current_gold: int, events: list | None = None) -> dict:
+    frame = _frame(minute, 500 + minute * 400, 500 + minute * 400, minute * 7, minute * 7, events)
+    frame['participantFrames']['1']['currentGold'] = current_gold
+    return frame
+
+
+def test_shopping_finds_first_back_and_longest_unspent_gold() -> None:
+    death = {'type': 'CHAMPION_KILL', 'timestamp': 6 * 60000 + 10000, 'victimId': 1, 'killerId': 6}
+    buy = {'type': 'ITEM_PURCHASED', 'timestamp': 6 * 60000 + 40000, 'participantId': 1, 'itemId': 1036}
+    start_item = {'type': 'ITEM_PURCHASED', 'timestamp': 20000, 'participantId': 1, 'itemId': 1055}
+    other_buy = {'type': 'ITEM_PURCHASED', 'timestamp': 3 * 60000, 'participantId': 6, 'itemId': 1055}
+    gold_by_minute = [500, 300, 600, 900, 1200, 1400, 1700, 200, 900, 1600, 1900, 2300, 2500, 400]
+    frames = [_bank_frame(0, 500, [start_item])]
+    for minute, gold in enumerate(gold_by_minute[1:], start=1):
+        events = {3: [other_buy], 6: [death, buy]}.get(minute, [])
+        frames.append(_bank_frame(minute, gold, events))
+    shopping = timeline_summary({'info': {'frames': frames}}, 1, 6, 100)['shopping']
+    assert shopping['first_back'] == {'minute': 6.67, 'gold_before': 1700, 'after_death': True}
+    assert shopping['longest_unspent'] == {'from_minute': 9.0, 'to_minute': 12.0, 'peak_gold': 2500}
+
+
+def test_shopping_ignores_short_or_gapped_gold_holds() -> None:
+    frames = [
+        _bank_frame(0, 500),
+        _bank_frame(1, 1600),
+        _bank_frame(2, 1700),
+        _bank_frame(5, 1800),
+        _bank_frame(6, 1900),
+    ]
+    assert timeline_summary({'info': {'frames': frames}}, 1, 6, 100)['shopping'] is None
+
+
+def test_shop_visits_group_purchases_and_respect_undo() -> None:
+    def buy(seconds: int, item: int) -> dict:
+        return {'type': 'ITEM_PURCHASED', 'timestamp': seconds * 1000, 'participantId': 1, 'itemId': item}
+
+    undo = {'type': 'ITEM_UNDO', 'timestamp': 431000, 'participantId': 1, 'beforeId': 1037, 'afterId': 0}
+    frames = [
+        _bank_frame(0, 500, [buy(5, 1055), buy(8, 2003)]),
+        _bank_frame(7, 300, [buy(420, 1036), buy(425, 1037), undo, buy(440, 3006)]),
+    ]
+    frames[1]['participantFrames']['1']['level'] = 8
+    frames[1]['participantFrames']['6']['level'] = 7
+    summary = timeline_summary({'info': {'frames': frames}}, 1, 6, 100)
+    assert summary['shopping']['visits'] == [
+        {'minute': 0.08, 'items': [1055, 2003]},
+        {'minute': 7.0, 'items': [1036, 3006]},
+    ]
+    assert summary['shopping']['first_back']['minute'] == 7.0
+    assert summary['points'][-1]['level_difference'] == 1

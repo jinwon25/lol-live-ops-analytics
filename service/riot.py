@@ -59,6 +59,7 @@ MAX_GOLD_EARNED = 100000
 MAX_CHAMPION_DAMAGE = 500000
 MAX_DAMAGE_TAKEN = 500000
 MAX_VISION_SCORE = 1000
+MAX_CONTROL_WARDS = 200
 MAX_KILLS = 200
 MAX_DEATHS = 200
 MAX_ASSISTS = 300
@@ -686,6 +687,7 @@ def normalize_match(data, puuid):
         'win': player.get('win') if type(player.get('win')) is bool else None,
         'tier': None,
         'deaths': bounded_count(player, 'deaths', MAX_DEATHS),
+        'control_wards_bought': bounded_count(player, 'visionWardsBoughtInGame', MAX_CONTROL_WARDS),
         'champ_level': extract_champ_level(player),
         'spells': extract_spells(player),
         'runes': extract_runes(player),

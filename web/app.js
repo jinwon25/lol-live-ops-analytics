@@ -1053,7 +1053,7 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
       if (ratio) kdaRow.append(node('span', ratio, 'kda-ratio'));
       text.append(kdaRow);
       const csText = Number.isFinite(item.cs) && item.duration_minutes > 0 ? `CS ${item.cs} (${(item.cs / item.duration_minutes).toFixed(1)}/분)` : null;
-      const subRow = node('span', undefined, 'match-substats');
+      const subRow = node('span', undefined, 'match-substats match-sub-row');
       subRow.append(node('span', [csText, `${item.duration_minutes}분`].filter(Boolean).join(' · ')));
       const dmgShare = item.report?.metrics?.damage_share;
       const kp = item.report?.metrics?.kill_participation;
@@ -1063,6 +1063,8 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
       else if (Number.isFinite(dmgShare) && dmgShare >= 0.27) subRow.append(node('span', `딜 ${Math.round(dmgShare * 100)}%`, 'match-quick-tag carry'));
       else if (Number.isFinite(kp) && kp >= 0.65) subRow.append(node('span', `관여 ${Math.round(kp * 100)}%`, 'match-quick-tag team'));
       else if (Number.isFinite(cspm) && cspm >= 7.0) subRow.append(node('span', `CS ${cspm.toFixed(1)}`, 'match-quick-tag farm'));
+      // 20분 넘게 했는데 제어 와드를 한 번도 사지 않은 경기는 습관 점검 대상으로 따로 표시한다.
+      if (item.control_wards_bought === 0 && item.duration_minutes >= 20) subRow.append(node('span', '제어 와드 0', 'match-quick-tag warn'));
       text.append(subRow);
       const miniItems = itemStrip(item.items, true);
       if (miniItems) text.append(miniItems);

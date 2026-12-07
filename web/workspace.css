@@ -38,7 +38,7 @@
 
 /* Official LoL Icon Primitives: Level, Spells, Runes, Items, Positions, Tier Emblems */
 .champ-avatar-wrap { position:relative; display:inline-flex; flex-shrink:0; }
-.champ-level-badge { position:absolute; right:-3px; bottom:-3px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#141418; border:1px solid var(--line-strong); color:#ffffff; font-size:10px; font-weight:800; line-height:1; display:grid; place-items:center; font-variant-numeric:tabular-nums; }
+.champ-level-badge { position:absolute; right:-3px; bottom:-3px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#141418; border:1px solid var(--line-strong); color:#ffffff; font-size:11px; font-weight:800; line-height:1; display:grid; place-items:center; font-variant-numeric:tabular-nums; }
 .loadout-cluster { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; }
 .loadout-col { display:grid; gap:3px; }
 .loadout-cluster.is-compact { gap:2px; }
@@ -147,7 +147,7 @@
 .tilt-guard-banner { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:10px 14px; border-radius:6px; background:var(--loss-bg); border:1px solid var(--loss-border); font-size:12.5px; }
 .tilt-guard-banner strong { color:var(--loss-ink); font-weight:800; }
 .account-pool-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.pool-focus-chip { display:inline-flex; align-items:center; padding:1px 7px; border-radius:4px; font-size:10.5px; font-weight:700; background:var(--surface-raised); border:1px solid var(--line); color:var(--muted); }
+.pool-focus-chip { display:inline-flex; align-items:center; padding:1px 7px; border-radius:4px; font-size:11px; font-weight:700; background:var(--surface-raised); border:1px solid var(--line); color:var(--muted); }
 .pool-focus-chip.is-focused { background:rgba(45,212,191,0.14); border-color:rgba(45,212,191,0.34); color:var(--positive); }
 .pool-focus-chip.is-wide { background:rgba(232,64,87,0.16); border-color:var(--loss-border); color:var(--loss-ink); }
 
@@ -225,7 +225,7 @@
 .style-guidance { display:grid; gap:8px; }
 .style-improvement-chips { display:grid; gap:6px; }
 .style-chip { display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-size:12px; line-height:1.5; }
-.style-chip strong { flex-shrink:0; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:800; margin-top:2px; }
+.style-chip strong { flex-shrink:0; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:800; margin-top:2px; }
 .style-chip.is-strength { border-color:rgba(45,212,191,0.32); }
 .style-chip.is-strength strong { background:rgba(45,212,191,0.16); color:var(--positive); }
 .style-chip.is-improve strong { background:var(--brand-tint); color:var(--brand-ink); }
@@ -287,10 +287,10 @@ select:not([multiple]):not([size]) {
 .session-chip-del { display:inline-grid; place-items:center; min-width:26px; min-height:26px; padding:0; border:0; border-left:1px solid var(--line); background:transparent; color:var(--muted); }
 .session-chip-del:hover { color:var(--loss-ink); }
 
-.matchup-vs-chip { display:inline-flex; align-items:center; gap:4px; padding:1px 6px 1px 4px; border-radius:4px; background:rgba(28,28,31,0.55); border:1px solid var(--line); font-size:10px; font-weight:600; color:var(--muted); }
-.matchup-vs-chip small { font-size:9px; color:var(--loss-ink); font-weight:800; }
+.matchup-vs-chip { display:inline-flex; align-items:center; gap:4px; padding:1px 6px 1px 4px; border-radius:4px; background:rgba(28,28,31,0.55); border:1px solid var(--line); font-size:11px; font-weight:600; color:var(--muted); }
+.matchup-vs-chip small { font-size:11px; color:var(--loss-ink); font-weight:800; }
 .vs-portrait { width:14px !important; height:14px !important; border-radius:50%; }
-.match-title-row { flex-wrap:wrap; row-gap:4px; }
+.match-title-row, .match-sub-row { flex-wrap:wrap; row-gap:4px; }
 
 .lane-matchup-card { padding:14px 16px; margin-bottom:14px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
 .lane-matchup-head { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; margin-bottom:10px; }
@@ -302,7 +302,7 @@ select:not([multiple]):not([size]) {
 .lane-fighter .champion-portrait { flex:none; width:34px; height:34px; border-radius:50%; }
 .lane-fighter.is-self .champion-portrait { border-color:var(--win); }
 .lane-fighter.is-opp .champion-portrait { border-color:var(--loss); }
-.lane-vs-pill { padding:2px 9px; border-radius:999px; background:var(--surface-input); border:1px solid var(--line-strong); font-size:10.5px; font-weight:800; color:var(--muted); }
+.lane-vs-pill { padding:2px 9px; border-radius:999px; background:var(--surface-input); border:1px solid var(--line-strong); font-size:11px; font-weight:800; color:var(--muted); }
 .lane-metrics-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .lane-metric-item { padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
 .lane-metric-top { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11.5px; color:var(--muted); margin-bottom:5px; }
@@ -321,8 +321,8 @@ select:not([multiple]):not([size]) {
 .laning-score-pill.is-behind { border-color:var(--loss-border); background:var(--loss-bg); }
 .laning-score-pill.is-behind strong { color:var(--loss-ink); }
 
-.match-quick-tag { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap; border:1px solid var(--line); background:rgba(28,28,31,0.55); color:var(--ink); }
-.match-quick-tag.warn { background:rgba(232,64,87,0.22); border-color:var(--loss-border); color:var(--loss-ink); }
+.match-quick-tag { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:700; white-space:nowrap; border:1px solid var(--line); background:rgba(28,28,31,0.55); color:var(--ink); }
+.match-quick-tag.warn { background:rgba(232,64,87,0.14); border-color:var(--loss-border); color:var(--loss-ink); }
 .match-quick-tag.carry { background:rgba(83,131,232,0.22); border-color:var(--win-border); color:var(--win-ink); }
 .match-quick-tag.team { background:rgba(45,212,191,0.16); border-color:rgba(45,212,191,0.38); color:var(--positive); }
 
@@ -341,7 +341,8 @@ select:not([multiple]):not([size]) {
 .report-start h3 { font-size:20px; font-weight:800; margin:10px 0 6px; color:var(--ink); }
 .report-start > p { max-width:56ch; margin:0 auto 22px; color:var(--muted); font-size:13px; line-height:1.65; }
 .report-start-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; text-align:left; margin-top:18px; }
-.report-start-step { padding:16px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
+/* 카드 안 카드 대신 위쪽 구분선으로 단계를 나눈다 */
+.report-start-step { padding:14px 0 0; border-top:1px solid var(--line-strong); }
 .report-start-step strong { display:block; font-size:14px; font-weight:700; color:var(--ink); margin:4px 0 6px; }
 .report-start-step span { font-size:11px; font-weight:800; color:var(--brand-ink); }
 .report-start-step p { margin:0; font-size:12px; color:var(--muted); line-height:1.55; }
@@ -423,7 +424,7 @@ select:not([multiple]):not([size]) {
 .scoreboard-champion .champion-portrait { width:34px; height:34px; border-radius:50%; }
 .scoreboard-name-wrap { display:inline-flex; align-items:center; gap:6px; min-width:0; }
 .scoreboard-self { background:var(--brand-tint); }
-.scoreboard-self-badge { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; background:var(--brand); color:#ffffff; font-size:10px; font-weight:800; line-height:1.4; }
+.scoreboard-self-badge { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; background:var(--brand); color:#ffffff; font-size:11px; font-weight:800; line-height:1.4; }
 .scoreboard-kda-nums { display:block; font-weight:700; }
 .scoreboard-kda-ratio { display:block; font-size:11px; color:var(--muted); }
 .scoreboard-damage { min-width:112px; }
@@ -548,3 +549,23 @@ select:not([multiple]):not([size]) {
   .explorer-layout:not(:has(#champion-detail[hidden])) .champion-list { max-height:190px; }
   .report-start { padding:20px 10px; }
 }
+
+/* Shopping & recall review card (timeline purchases, first back, unspent gold) */
+.visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.shopping-card { margin:14px 0; padding:14px 16px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
+.shopping-card h3 { margin:0 0 8px; }
+.shopping-facts { display:flex; flex-direction:column; gap:4px; margin-bottom:10px; }
+.shopping-fact { margin:0; font-size:13px; font-variant-numeric:tabular-nums; }
+.shopping-fact strong { color:var(--ink); }
+.shopping-fact.is-warn strong { color:var(--loss-ink); }
+.shopping-facts .muted { margin:2px 0 0; font-size:12px; }
+.shop-visits { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.shop-visit { display:flex; align-items:center; gap:6px; padding:4px 8px 4px 6px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); }
+.shop-visit-time { font-size:11px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+/* 승·패 카드 위 보조 글자는 회색 대신 카드 색조로 물들여 대비 4.5:1 이상 유지 */
+.match-import.match-win { --muted:#c0c9de; }
+.match-import.match-loss { --muted:#d6bcc1; }
+
+/* WCAG 2.5.8: 텍스트 버튼도 최소 24px 높이의 누를 영역을 갖는다 */
+.text-button { min-height:24px; }

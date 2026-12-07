@@ -16,6 +16,15 @@ TURNING_POINT_MIN_DROP_GOLD = -400
 # 빠진 프레임 때문에 2분 이상 구간을 '1분'으로 표시하지 않도록 인접 프레임만 비교한다.
 TURNING_POINT_WINDOW_MINUTES = (0.95, 1.05)
 MAX_DEATH_RECORDS = 200
+# 시작 아이템 구매(0~90초)는 귀환으로 세지 않는다.
+START_ITEM_WINDOW_MS = 90000
+BACK_AFTER_DEATH_MS = 60000
+# 부품 하나를 살 수 있는 골드를 2분 넘게 들고 있으면 귀환·구매 시점을 다시 볼 장면으로 본다.
+UNSPENT_GOLD_THRESHOLD = 1500
+UNSPENT_MIN_SPAN_MINUTES = 2.0
+# 같은 상점 방문으로 묶을 연속 구매 간격과 표시할 최대 방문 수.
+SHOP_VISIT_GAP_MS = 45000
+MAX_SHOP_VISITS = 30
 MAX_OBJECTIVE_RECORDS = 12
 
 MONSTER_LABELS: dict[str, str] = {
@@ -61,6 +70,55 @@ def _find_largest_gold_drop(points: list[dict[str, Any]], deaths: list[float]) -
     return worst
 
 
+def _shop_visits(purchases: list[tuple[float, int]]) -> list[dict[str, Any]]:
+    """Group purchases made within a short gap into one shop visit, like a per-back build order."""
+    visits: list[dict[str, Any]] = []
+    last_stamp = -math.inf
+    for stamp, item_id in sorted(purchases):
+        if stamp - last_stamp > SHOP_VISIT_GAP_MS:
+            visits.append({'minute': round(stamp / MS_PER_MINUTE, 2), 'items': []})
+        visits[-1]['items'].append(item_id)
+        last_stamp = stamp
+    return visits[:MAX_SHOP_VISITS]
+
+
+def _shopping_summary(
+    bank: list[tuple[float, float]], purchases: list[tuple[float, int]], death_stamps: list[float]
+) -> dict[str, Any] | None:
+    """Shop visits, first back after start items and the longest stretch of unspent gold, from observed data only."""
+    first_back = None
+    backs = [stamp for stamp, _ in purchases if stamp > START_ITEM_WINDOW_MS]
+    if backs:
+        stamp = min(backs)
+        before = [gold for minute, gold in bank if minute * MS_PER_MINUTE <= stamp]
+        first_back = {
+            'minute': round(stamp / MS_PER_MINUTE, 2),
+            'gold_before': int(before[-1]) if before else None,
+            'after_death': any(stamp - BACK_AFTER_DEATH_MS <= death <= stamp for death in death_stamps),
+        }
+    longest = None
+    run: list[tuple[float, float]] = []
+    low, high = TURNING_POINT_WINDOW_MINUTES
+    for minute, gold in [*bank, (math.inf, 0.0)]:
+        adjacent = bool(run) and low <= minute - run[-1][0] <= high
+        if gold >= UNSPENT_GOLD_THRESHOLD and (adjacent or not run):
+            run.append((minute, gold))
+            continue
+        if run and run[-1][0] - run[0][0] >= UNSPENT_MIN_SPAN_MINUTES:
+            span = run[-1][0] - run[0][0]
+            if longest is None or span > longest['to_minute'] - longest['from_minute']:
+                longest = {
+                    'from_minute': run[0][0],
+                    'to_minute': run[-1][0],
+                    'peak_gold': int(max(gold_value for _, gold_value in run)),
+                }
+        run = [(minute, gold)] if gold >= UNSPENT_GOLD_THRESHOLD else []
+    visits = _shop_visits(purchases)
+    if first_back is None and longest is None and not visits:
+        return None
+    return {'first_back': first_back, 'longest_unspent': longest, 'visits': visits}
+
+
 def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: int) -> dict[str, Any]:
     """Summarize Match-V5 timeline frames into actionable Iron-Gold review evidence."""
     info = raw.get('info', {}) if isinstance(raw, dict) else {}
@@ -73,6 +131,7 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
             'early_death_context': None,
             'turning_point': None,
             'objectives': [],
+            'shopping': None,
         }
 
     points: list[dict[str, Any]] = []
@@ -80,6 +139,8 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
     death_events: list[tuple[float, int]] = []
     ward_timestamps: list[float] = []
     raw_objectives: list[tuple[float, str, bool]] = []
+    bank: list[tuple[float, float]] = []
+    purchases: list[tuple[float, int]] = []
 
     for frame in frames:
         if not isinstance(frame, dict):
@@ -90,6 +151,9 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
             continue
         own = pf.get(str(participant_id), {})
         other = pf.get(str(opponent_id), {})
+        current_gold = _finite_non_negative(own.get('currentGold')) if isinstance(own, dict) else None
+        if current_gold is not None:
+            bank.append((round(timestamp / MS_PER_MINUTE, 2), current_gold))
         if isinstance(own, dict) and isinstance(other, dict):
             gold = _finite_non_negative(own.get('totalGold'))
             enemy_gold = _finite_non_negative(other.get('totalGold'))
@@ -97,6 +161,8 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
             own_jungle = _finite_non_negative(own.get('jungleMinionsKilled'))
             enemy_minions = _finite_non_negative(other.get('minionsKilled'))
             enemy_jungle = _finite_non_negative(other.get('jungleMinionsKilled'))
+            own_level = _finite_non_negative(own.get('level'))
+            enemy_level = _finite_non_negative(other.get('level'))
             own_cs = own_minions + own_jungle if own_minions is not None and own_jungle is not None else None
             enemy_cs = enemy_minions + enemy_jungle if enemy_minions is not None and enemy_jungle is not None else None
             # Keep actual observed frame timestamps rather than interpolating fixed minutes.
@@ -109,6 +175,9 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
                     'cs': own_cs,
                     'opponent_cs': enemy_cs,
                     'cs_difference': own_cs - enemy_cs if own_cs is not None and enemy_cs is not None else None,
+                    'level_difference': own_level - enemy_level
+                    if own_level is not None and enemy_level is not None
+                    else None,
                 }
             )
 
@@ -133,6 +202,16 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
                 killer_id = event.get('killerId')
                 attackers = (1 if isinstance(killer_id, int) and killer_id > 0 else 0) + assist_count
                 death_events.append((stamp, attackers))
+            elif event_type == 'ITEM_PURCHASED' and event.get('participantId') == participant_id:
+                if type(event.get('itemId')) is int and event['itemId'] > 0:
+                    purchases.append((stamp, event['itemId']))
+            elif event_type == 'ITEM_UNDO' and event.get('participantId') == participant_id:
+                # 구매 취소는 가장 최근의 같은 아이템 구매를 지운다.
+                undone = event.get('beforeId')
+                for index in range(len(purchases) - 1, -1, -1):
+                    if purchases[index][1] == undone:
+                        del purchases[index]
+                        break
             elif event_type == 'ELITE_MONSTER_KILL':
                 monster_key = str(event.get('monsterType', ''))
                 if monster_key in MONSTER_LABELS:
@@ -168,5 +247,6 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
         'early_death_context': early_death_context,
         'turning_point': _find_largest_gold_drop(points, deaths),
         'objectives': objectives,
+        'shopping': _shopping_summary(bank, purchases, [stamp for stamp, _ in death_events]),
         'caveat': '같은 포지션 상대와 비교한 실제 프레임 수치입니다. 라인 교대·로밍·정글 개입과 교환 이득은 이 차이만으로 판단할 수 없습니다.',
     }

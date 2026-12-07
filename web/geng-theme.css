@@ -10,9 +10,10 @@
   --muted: #9e9eb1;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --brand: #5383e8;
-  --brand-hover: #4171d6;
-  --brand-ink: #7aa2ff;
+  /* 흰 글자 채움 버튼이 WCAG AA(4.5:1)를 넘도록 어둡게, 글자용 ink는 어두운 승·선택 배경에서도 4.5:1 이상 */
+  --brand: #3a6bd6;
+  --brand-hover: #3260c8;
+  --brand-ink: #9db9ff;
   --brand-tint: rgba(83, 131, 232, 0.16);
   --brand-border: rgba(83, 131, 232, 0.42);
   --brand-gold: var(--brand-ink);
@@ -20,12 +21,12 @@
   --green-light: var(--brand-tint);
   --orange: var(--brand-ink);
   --win: #5383e8;
-  --win-ink: #7aa2ff;
+  --win-ink: #9db9ff;
   --win-bg: #28344e;
   --win-bg-hover: #2f3e5e;
   --win-border: rgba(83, 131, 232, 0.36);
   --loss: #e84057;
-  --loss-ink: #ff7a8a;
+  --loss-ink: #ffa9b3;
   --loss-bg: #462a32;
   --loss-bg-hover: #54313b;
   --loss-border: rgba(232, 64, 87, 0.38);
@@ -69,7 +70,7 @@ input, select, textarea {
 }
 
 input::placeholder, textarea::placeholder {
-  color: #7c7c92;
+  color: #8a8aa0;
   opacity: 1;
 }
 
@@ -174,9 +175,9 @@ a:hover {
 
 .brand small {
   color: var(--brand-ink);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   font-weight: 700;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .brand-icon {
@@ -409,7 +410,7 @@ nav [aria-selected=true]::after {
   border-radius: 4px;
   background: rgba(28, 28, 31, 0.55);
   border: 1px solid var(--line);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -438,7 +439,7 @@ nav [aria-selected=true]::after {
 }
 
 .match-loss .match-meta strong {
-  background: rgba(232, 64, 87, 0.24);
+  background: rgba(232, 64, 87, 0.16);
   color: var(--loss-ink);
 }
 

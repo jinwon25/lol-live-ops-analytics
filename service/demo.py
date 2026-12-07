@@ -25,6 +25,8 @@ ENEMY_TEAMS = [[266, 64, 103, 51, 412], [84, 121, 7, 498, 117], [24, 254, 238, 2
 RESULTS = [False, False, False, True, True, False, True, True, False, True]
 SUMMONERS = (4, 7)
 ITEMS = [3031, 3006, 3094, 3036, 0, 1055, 3363]
+# 귀환마다 사는 아이템 묶음(시작 → 부품 → 완성). 데모 화면의 구매 기록용.
+SHOP_BUNDLES = [[1055, 2003], [1038, 1001], [3031], [3006, 1037], [3094], [3036]]
 PERKS = {'styles': [{'style': 8000, 'selections': [{'perk': 8008}]}, {'style': 8100}]}
 
 
@@ -46,6 +48,7 @@ def _participant(rng: random.Random, pid: int, team: int, champion: int, positio
         'totalMinionsKilled': rng.randint(120, 240),
         'neutralMinionsKilled': rng.randint(0, 20),
         'champLevel': rng.randint(13, 17),
+        'visionWardsBoughtInGame': rng.choice([0, 0, 1, 2, 3]),
         'summoner1Id': SUMMONERS[0],
         'summoner2Id': SUMMONERS[1],
         **{f'item{slot}': item for slot, item in enumerate(ITEMS)},
@@ -81,12 +84,32 @@ def demo_timeline(index: int) -> dict[str, Any]:
     own_id, enemy_id = SELF_INDEX + 1, SELF_INDEX + 6
     frames, own_gold, enemy_gold, own_cs, enemy_cs = [], 500, 500, 0, 0
     swing_minute = 12 + index % 6
+    # 귀환 시각: 첫 귀환과 이후 방문. 그 사이에는 골드가 쌓여 '쓰지 못한 구간'이 생긴다.
+    back_minutes = [6 + index % 3, 12 + index % 2, 19 + index % 3, 24]
+    current_gold, bundle = 500, 0
     for minute in range(26 + index % 5):
-        own_gold += rng.randint(280, 460)
+        income = rng.randint(280, 460)
+        own_gold += income
         enemy_gold += rng.randint(280, 440) + (900 if minute == swing_minute else 0)
         own_cs += rng.randint(5, 9)
         enemy_cs += rng.randint(5, 9)
         events: list[dict[str, Any]] = []
+        if minute == 0 or minute in back_minutes:
+            for offset, item_id in enumerate(SHOP_BUNDLES[min(bundle, len(SHOP_BUNDLES) - 1)]):
+                events.append(
+                    {
+                        'type': 'ITEM_PURCHASED',
+                        'timestamp': minute * 60000 + 8000 + offset * 3000,
+                        'participantId': own_id,
+                        'itemId': item_id,
+                    }
+                )
+            bundle += 1
+            frame_gold = current_gold + income  # 프레임은 구매 직전 보유 골드를 보여준다
+            current_gold = rng.randint(80, 260)
+        else:
+            current_gold += income
+            frame_gold = current_gold
         if minute in (6, swing_minute - 1):
             events.append(
                 {
@@ -120,8 +143,19 @@ def demo_timeline(index: int) -> dict[str, Any]:
                 'timestamp': minute * 60000,
                 'events': events,
                 'participantFrames': {
-                    str(own_id): {'totalGold': own_gold, 'minionsKilled': own_cs, 'jungleMinionsKilled': 0},
-                    str(enemy_id): {'totalGold': enemy_gold, 'minionsKilled': enemy_cs, 'jungleMinionsKilled': 0},
+                    str(own_id): {
+                        'totalGold': own_gold,
+                        'currentGold': frame_gold,
+                        'minionsKilled': own_cs,
+                        'jungleMinionsKilled': 0,
+                        'level': min(18, 1 + minute * 2 // 3),
+                    },
+                    str(enemy_id): {
+                        'totalGold': enemy_gold,
+                        'minionsKilled': enemy_cs,
+                        'jungleMinionsKilled': 0,
+                        'level': min(18, 1 + (minute * 2 + 1) // 3),
+                    },
                 },
             }
         )
