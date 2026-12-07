@@ -571,19 +571,16 @@ function renderLaneMatchupCard(item) {
   card.setAttribute('aria-label', '맞라이너 1대1 비교');
 
   const head = node('div', undefined, 'lane-matchup-head');
+  const fighterText = (name, row) => {
+    const text = node('div', undefined, 'lane-fighter-text');
+    text.append(node('strong', name), node('span', `${row.kills ?? '—'}/${row.deaths ?? '—'}/${row.assists ?? '—'}`, 'muted'));
+    return text;
+  };
   const leftSide = node('div', undefined, 'lane-fighter is-self');
-  leftSide.append(
-    championPortrait(item.champion_id),
-    node('strong', `${item.champion_name}`),
-    node('span', `${item.kills ?? '—'}/${item.deaths ?? '—'}/${item.assists ?? '—'}`, 'muted'),
-  );
-  const vsLabel = node('span', 'VS 맞라이너', 'lane-vs-pill');
+  leftSide.append(championPortrait(item.champion_id), fighterText(item.champion_name, item));
+  const vsLabel = node('span', 'VS', 'lane-vs-pill');
   const rightSide = node('div', undefined, 'lane-fighter is-opp');
-  rightSide.append(
-    node('span', `${opp.kills ?? '—'}/${opp.deaths ?? '—'}/${opp.assists ?? '—'}`, 'muted'),
-    node('strong', `${opp.champion_name}`),
-    championPortrait(opp.champion_id),
-  );
+  rightSide.append(fighterText(opp.champion_name, opp), championPortrait(opp.champion_id));
   head.append(leftSide, vsLabel, rightSide);
 
   const metricsGrid = node('div', undefined, 'lane-metrics-grid');
@@ -631,7 +628,7 @@ function renderLaningScorecard(data) {
 
   const strip = node('div', undefined, 'laning-scorecard');
   strip.setAttribute('aria-label', '라인전 구간 성적표');
-  for (const [title, pt] of [['10분 라인전 기준', at10], ['14분 포탑 방패 종료 시점', at14]]) {
+  for (const [title, pt] of [['라인전 중반', at10], ['포탑 방패 종료', at14]]) {
     if (!pt) continue;
     const gDiff = Math.round(pt.gold_difference);
     const csDiff = Number.isFinite(pt.cs_difference) ? pt.cs_difference : null;
@@ -641,7 +638,7 @@ function renderLaningScorecard(data) {
     const gTxt = `골드 ${gDiff > 0 ? '+' : ''}${gDiff.toLocaleString('ko-KR')}G`;
     const csTxt = csDiff !== null ? ` · CS ${csDiff > 0 ? '+' : ''}${csDiff}` : '';
     pill.append(
-      node('small', `${title} (${pt.minute}분)`),
+      node('small', `${title} · ${pt.minute}분`),
       node('strong', `${stateLabel} · ${gTxt}${csTxt}`),
     );
     strip.append(pill);

@@ -284,17 +284,22 @@ select:not([multiple]):not([size]) {
 .session-chip { display:inline-flex; align-items:center; border-radius:4px; background:var(--surface-raised); border:1px solid var(--line); overflow:hidden; }
 .session-chip-btn { border:0; background:transparent; color:var(--ink); padding:3px 8px; font-size:11.5px; font-weight:600; min-height:26px; }
 .session-chip-btn:hover { color:var(--brand-ink); background:rgba(255,255,255,0.04); }
-.session-chip-del { border:0; border-left:1px solid var(--line); background:transparent; color:var(--muted); padding:3px 6px; font-size:12px; min-height:26px; }
+.session-chip-del { display:inline-grid; place-items:center; min-width:26px; min-height:26px; padding:0; border:0; border-left:1px solid var(--line); background:transparent; color:var(--muted); }
 .session-chip-del:hover { color:var(--loss-ink); }
 
 .matchup-vs-chip { display:inline-flex; align-items:center; gap:4px; padding:1px 6px 1px 4px; border-radius:4px; background:rgba(28,28,31,0.55); border:1px solid var(--line); font-size:10px; font-weight:600; color:var(--muted); }
 .matchup-vs-chip small { font-size:9px; color:var(--loss-ink); font-weight:800; }
 .vs-portrait { width:14px !important; height:14px !important; border-radius:50%; }
+.match-title-row { flex-wrap:wrap; row-gap:4px; }
 
 .lane-matchup-card { padding:14px 16px; margin-bottom:14px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
-.lane-matchup-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
-.lane-fighter { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-variant-numeric:tabular-nums; }
-.lane-fighter .champion-portrait { width:34px; height:34px; border-radius:50%; }
+.lane-matchup-head { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; margin-bottom:10px; }
+.lane-fighter { display:flex; align-items:center; gap:8px; min-width:0; font-size:13px; font-variant-numeric:tabular-nums; }
+.lane-fighter.is-opp { justify-content:flex-end; text-align:right; }
+.lane-fighter-text { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.lane-fighter-text strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lane-fighter-text span { font-size:12px; }
+.lane-fighter .champion-portrait { flex:none; width:34px; height:34px; border-radius:50%; }
 .lane-fighter.is-self .champion-portrait { border-color:var(--win); }
 .lane-fighter.is-opp .champion-portrait { border-color:var(--loss); }
 .lane-vs-pill { padding:2px 9px; border-radius:999px; background:var(--surface-input); border:1px solid var(--line-strong); font-size:10.5px; font-weight:800; color:var(--muted); }
@@ -302,6 +307,8 @@ select:not([multiple]):not([size]) {
 .lane-metric-item { padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-variant-numeric:tabular-nums; }
 .lane-metric-top { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11.5px; color:var(--muted); margin-bottom:5px; }
 .lane-metric-top strong { font-size:11.5px; color:var(--ink); }
+.lane-metric-top strong.delta-pos { color:var(--win-ink); }
+.lane-metric-top strong.delta-neg { color:var(--loss-ink); }
 .lane-duel-track { height:6px; border-radius:999px; background:var(--loss); overflow:hidden; }
 .lane-duel-self { display:block; height:100%; background:var(--win); border-radius:999px 0 0 999px; }
 

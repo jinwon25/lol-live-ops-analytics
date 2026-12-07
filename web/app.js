@@ -936,8 +936,9 @@ function renderSessionSearchBar() {
       $('riot-form').elements.count.value = String(entry.count || 10);
       executeRiotLookup({ game_name: entry.gameName, tag_line: entry.tagLine, count: Number(entry.count || 10) });
     });
-    const removeBtn = node('button', '×', 'session-chip-del');
+    const removeBtn = node('button', undefined, 'session-chip-del');
     removeBtn.type = 'button';
+    removeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
     removeBtn.setAttribute('aria-label', `${entry.gameName} #${entry.tagLine} 목록에서 지우기`);
     removeBtn.addEventListener('click', () => {
       const idx = sessionSearches.findIndex(x => x.gameName === entry.gameName && x.tagLine === entry.tagLine);
@@ -1012,7 +1013,7 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
       select.setAttribute('aria-label',label); select.setAttribute('aria-pressed','false');
       const text=node('span',undefined,'match-summary'), meta=node('span',undefined,'match-meta');
       const roleKo = {TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'}[item.role] || item.role;
-      const titleRow = node('span', undefined, 'match-substats');
+      const titleRow = node('span', undefined, 'match-substats match-title-row');
       titleRow.append(node('strong', item.champion_name));
       const roleBadge = node('span', undefined, 'match-role-badge');
       const posIcon = positionIcon(item.role, 'badge-role-icon');
