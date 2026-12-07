@@ -1,21 +1,26 @@
 {
   "schema_version": 2,
   "version": "low-elo-guide-v2",
-  "generated_at": "2026-12-07T06:26:50.644027+00:00",
+  "generated_at": "2026-12-07T06:38:37.878365+00:00",
   "target_audience": "KR 솔로랭크 아이언·브론즈·실버·골드(아브실골)",
   "sources": {
-    "backfill_scope": "KR 시즌 16 22개 패치 (16.1–16.22) · 96,997경기 마트 기반",
+    "backfill_scope": "KR 시즌 16 (16.1–16.22) (22개 패치) · 96,997경기 마트 기반",
     "catalogue_version": "16.23.1",
+    "catalogue_patch": "16.23",
     "live_meta_patch": "16.23",
     "live_meta_games": 107,
+    "live_meta_collected_at": "2026-12-06T20:40:35.328461+00:00",
+    "live_meta_aligned": true,
+    "live_meta_status": "aligned",
     "live_meta_seed": "SILVER II",
     "gold_flow_matches": 61615
   },
   "methodology": {
     "eligibility": {
-      "season": "16 (16.1–16.22)",
+      "backfill_window": "시즌 16 (16.1–16.22)",
       "min_kr_games": 200,
-      "min_patches_observed": 4
+      "min_patches_observed": 4,
+      "min_live_games_for_ban_signal": 30
     },
     "weights": {
       "win_stability_wilson_lb": 0.35,
@@ -37,7 +42,7 @@
         "accessibility_heavy_30",
         "draft_safe_25"
       ],
-      "mean_spearman_rho": 0.96,
+      "mean_spearman_rho": 0.9602,
       "min_spearman_rho": 0.9262,
       "mean_top5_overlap_pct": 85.3,
       "by_role_profile": [
@@ -127,7 +132,7 @@
           "role_ko": "원딜",
           "profile": "win_heavy_50",
           "n_champions": 19,
-          "spearman_rho": 0.9772,
+          "spearman_rho": 0.9789,
           "top5_overlap_count": 4,
           "top5_overlap_pct": 80.0
         },
@@ -145,7 +150,7 @@
           "role_ko": "원딜",
           "profile": "draft_safe_25",
           "n_champions": 19,
-          "spearman_rho": 0.9807,
+          "spearman_rho": 0.9825,
           "top5_overlap_count": 4,
           "top5_overlap_pct": 80.0
         },
@@ -241,7 +246,7 @@
       "C": 30
     },
     "caution_watch_count": 27,
-    "sensitivity_mean_spearman_rho": 0.96
+    "sensitivity_mean_spearman_rho": 0.9602
   },
   "tiers_by_role": {
     "TOP": [
@@ -4057,13 +4062,13 @@
         "live_silver_ban_rate_pct": 16.82,
         "live_silver_win_rate_pct": 51.6,
         "live_silver_signal": "uncertain",
-        "patch_consistency_score": 72.69,
+        "patch_consistency_score": 73.08,
         "accessibility_score": 44.44,
         "draft_availability_score": 62.62,
         "meta_presence_score": 100.0,
         "kr_trap_watch": false,
         "win_stability_score": 82.14,
-        "suitability_score": 71.77,
+        "suitability_score": 71.86,
         "tier": "A",
         "draft_slot_role": "밴 경계 (2순위 병행 권장)",
         "reason": "KR S16 22개 패치 승률 50.5% · 최신 실버 시드 밴률 16.8% 주의",
@@ -4200,13 +4205,13 @@
         "live_silver_ban_rate_pct": 6.54,
         "live_silver_win_rate_pct": 44.1,
         "live_silver_signal": "uncertain",
-        "patch_consistency_score": 67.24,
+        "patch_consistency_score": 64.96,
         "accessibility_score": 44.44,
         "draft_availability_score": 85.47,
         "meta_presence_score": 100.0,
         "kr_trap_watch": true,
         "win_stability_score": 71.14,
-        "suitability_score": 69.69,
+        "suitability_score": 69.19,
         "tier": "B",
         "draft_slot_role": "상황 선택",
         "reason": "KR S16 22개 패치 승률 49.6% · KR 인기 픽(평균 픽률 10.6%, EUN 대비 +4.8%p)이지만 숙련 부담·승률 리스크 주의",
@@ -6698,13 +6703,13 @@
         "live_silver_ban_rate_pct": 6.54,
         "live_silver_win_rate_pct": 44.1,
         "live_silver_signal": "uncertain",
-        "patch_consistency_score": 67.24,
+        "patch_consistency_score": 64.96,
         "accessibility_score": 44.44,
         "draft_availability_score": 85.47,
         "meta_presence_score": 100.0,
         "kr_trap_watch": true,
         "win_stability_score": 71.14,
-        "suitability_score": 69.69,
+        "suitability_score": 69.19,
         "tier": "B",
         "draft_slot_role": "상황 선택",
         "reason": "KR S16 22개 패치 승률 49.6% · KR 인기 픽(평균 픽률 10.6%, EUN 대비 +4.8%p)이지만 숙련 부담·승률 리스크 주의",
@@ -8274,7 +8279,7 @@
           "champion_id": "Caitlyn",
           "champion_ko": "케이틀린",
           "tier": "A",
-          "suitability_score": 71.77,
+          "suitability_score": 71.86,
           "kr_win_rate_pct": 50.45,
           "wilson_lb_pct": 48.96,
           "difficulty": 6.0,

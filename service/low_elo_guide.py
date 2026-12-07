@@ -12,12 +12,44 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GUIDE_PATH = ROOT / 'service' / 'data' / 'low_elo_guide.json'
+DEFAULT_CATALOGUE_PATH = ROOT / 'service' / 'data' / 'catalogue.json'
 
 VALID_ROLES = frozenset({'TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'})
 VALID_STYLES = frozenset({'팀 캐리형', '앞선 교전형', '시야 운영형', '팀 보조형'})
 VALID_TIERS = frozenset({'S', 'A', 'B', 'C'})
 
 _guide_cache: dict[str, Any] = {'path': None, 'mtime_ns': None, 'data': None}
+
+
+def _patch_sync_status(data: dict[str, Any], catalogue_path: Path = DEFAULT_CATALOGUE_PATH) -> dict[str, Any]:
+    """Compare generated guide patch metadata against the live synced catalogue."""
+    sources = data.get('sources', {})
+    guide_cat_version = str(sources.get('catalogue_version', ''))
+    guide_cat_patch = str(sources.get('catalogue_patch') or '.'.join(guide_cat_version.split('.')[:2]))
+    live_meta_patch = str(sources.get('live_meta_patch', ''))
+    live_meta_status = str(sources.get('live_meta_status', 'unknown'))
+
+    static_version = guide_cat_version
+    static_patch = guide_cat_patch
+    if catalogue_path.is_file():
+        try:
+            cat_version = str(json.loads(catalogue_path.read_text(encoding='utf-8')).get('version', ''))
+            if cat_version:
+                static_version = cat_version
+                static_patch = '.'.join(cat_version.split('.')[:2])
+        except (OSError, ValueError):
+            pass
+
+    stale = bool(static_patch and guide_cat_patch and static_patch != guide_cat_patch)
+    return {
+        'static_version': static_version,
+        'static_patch': static_patch,
+        'guide_catalogue_version': guide_cat_version,
+        'guide_catalogue_patch': guide_cat_patch,
+        'live_meta_patch': live_meta_patch,
+        'live_meta_status': live_meta_status,
+        'stale': stale,
+    }
 
 
 def load_low_elo_guide(path: Path = DEFAULT_GUIDE_PATH) -> dict[str, Any] | None:
@@ -94,6 +126,7 @@ def get_tier_list(
         'target_audience': data['target_audience'],
         'filters': {'role': role, 'style': style, 'tier': tier, 'low_ban_only': low_ban_only},
         'sources': data['sources'],
+        'patch_sync': _patch_sync_status(data),
         'methodology': data['methodology'],
         'summary': {
             'matched_champions': sum(len(v) for v in filtered_tiers.values()),
@@ -146,6 +179,7 @@ def get_strategy_playbook(
         'target_audience': data['target_audience'],
         'filters': {'role': role, 'style': style},
         'sources': data['sources'],
+        'patch_sync': _patch_sync_status(data),
         'tempo_and_flow': data['tempo_and_flow'],
         'playbooks': selected_playbooks,
         'caveats': data['caveats'],
@@ -172,6 +206,7 @@ def get_full_guide(
         'target_audience': data['target_audience'],
         'filters': {'role': role, 'style': style},
         'sources': data['sources'],
+        'patch_sync': _patch_sync_status(data),
         'methodology': data['methodology'],
         'summary': data['summary'],
         'tempo_and_flow': data['tempo_and_flow'],

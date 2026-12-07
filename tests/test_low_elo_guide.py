@@ -1,11 +1,13 @@
 import csv
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from service.low_elo_guide import (
+    _patch_sync_status,
     get_full_guide,
     get_strategy_playbook,
     get_tier_list,
@@ -13,6 +15,7 @@ from service.low_elo_guide import (
 )
 from src.build_low_elo_guide import (
     ROLES,
+    _select_backfill_window,
     build_low_elo_guide,
     empirical_bayes_wr,
     infer_compatible_styles,
@@ -100,7 +103,8 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
             self.assertEqual(len(pb['gpi_target_benchmarks']), 4)
             self.assertGreater(pb['style_win_rate_gap_pp'], 0.0)
             self.assertTrue(pb['deliberate_practice_habit'])
-            self.assertTrue(pb['priority_ban_watch'])
+            if payload['sources']['live_meta_status'] == 'aligned':
+                self.assertTrue(pb['priority_ban_watch'])
 
             # Every 3-pool slot must obey low-elo mastery curve guardrail (difficulty <= 6)
             pool_slots = pb['recommended_pool_blueprint']['slots']
@@ -116,6 +120,51 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
         jg_traps = {x['champion_id'] for x in payload['caution_by_role']['JUNGLE']}
         self.assertIn('Ezreal', bot_traps)
         self.assertIn('LeeSin', jg_traps)
+
+    def test_patch_transition_and_dynamic_season_window(self):
+        # 1. Dynamic window stays on rolling 22 patches when a new season has < 6 patches
+        patches_early_s17 = [{'patch': f'16.{i}'} for i in range(1, 23)] + [{'patch': '17.1'}, {'patch': '17.2'}]
+        win_rolling, label_rolling = _select_backfill_window(patches_early_s17)
+        self.assertEqual(len(win_rolling), 22)
+        self.assertEqual(win_rolling[-1], '17.2')
+        self.assertIn('최근 22개 패치', label_rolling)
+
+        # Once a new season reaches >= 6 patches, it automatically advances to that season
+        patches_full_s17 = [{'patch': f'16.{i}'} for i in range(1, 23)] + [{'patch': f'17.{i}'} for i in range(1, 7)]
+        win_s17, label_s17 = _select_backfill_window(patches_full_s17)
+        self.assertEqual(win_s17, [f'17.{i}' for i in range(1, 7)])
+        self.assertIn('시즌 17', label_s17)
+
+        # 2. Patch transition (catalogue bumped to 16.24.1 while live meta is still 16.23)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_data = Path(tmp)
+            for fn in ('catalogue.json', 'current_meta.json', 'public_flow.json'):
+                shutil.copy2(Path('service/data') / fn, tmp_data / fn)
+            cat_file = tmp_data / 'catalogue.json'
+            cat_json = json.loads(cat_file.read_text(encoding='utf-8'))
+            cat_json['version'] = '16.24.1'
+            cat_file.write_text(json.dumps(cat_json, ensure_ascii=False), encoding='utf-8')
+
+            payload, _, _, _ = build_low_elo_guide(service_data_dir=tmp_data)
+            self.assertEqual(payload['sources']['catalogue_patch'], '16.24')
+            self.assertEqual(payload['sources']['live_meta_status'], 'patch_transition')
+            self.assertFalse(payload['sources']['live_meta_aligned'])
+            # Ban availability falls back safely to neutral 90.0 during patch transition
+            for role in ROLES:
+                for item in payload['tiers_by_role'][role]:
+                    self.assertEqual(item['draft_availability_score'], 90.0)
+                    self.assertIsNone(item['live_silver_ban_rate_pct'])
+
+            # 3. Runtime stale check detects mismatch when catalogue moves ahead of generated guide
+            guide_stale_payload = dict(payload)
+            guide_stale_payload['sources'] = {
+                **payload['sources'],
+                'catalogue_patch': '16.23',
+                'catalogue_version': '16.23.1',
+            }
+            sync = _patch_sync_status(guide_stale_payload, catalogue_path=cat_file)
+            self.assertTrue(sync['stale'])
+            self.assertEqual(sync['static_patch'], '16.24')
 
     def test_write_outputs_and_service_loader_hot_reload(self):
         payload, candidates, playbook_rows, sensitivity_rows = build_low_elo_guide()

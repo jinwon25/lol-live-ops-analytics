@@ -90,15 +90,19 @@ flowchart LR
 - **원딜은 성장·생존으로 딜 전환을 끝까지 책임져야 한다**: 팀 골드를 받아 `팀 캐리형`으로 전환한 원딜(`58.0%`)과 초반에 밀려 존재감이 사라진 `팀 보조형`(`46.9%`)의 차이는 `11.1%p`다.
 - **서포터는 딜 1등이 아니라 자원 양보와 선시야가 승률을 만든다**: 서포터가 팀 골드와 딜을 과도하게 차지한 `팀 캐리형`(`40.4%`)은 아군 딜러가 말린 경기를 반영하는 경우가 많고, 자원을 양보하며 팀 시야 `43.0%`를 담당한 `팀 보조형`(`54.0%`)이 가장 안정적이다.
 
-## 5. 백엔드 API 연결과 재현 명령
+## 5. 패치 자동 최신화 · 백엔드 API 연결과 재현 명령
 
-UI 작업 브랜치와 충돌하지 않도록 모든 산출물을 백엔드 모듈과 읽기 전용 API로 분리해 연결했다.
+UI 작업 브랜치와 충돌하지 않도록 모든 산출물을 백엔드 모듈과 읽기 전용 API로 분리해 연결했고, 신규 패치 출시와 6시간 메타 수집 주기에 맞춰 가이드가 자동으로 재생성되도록 워크플로에 통합했다.
+
+- **일일 공식 패치 감지**([.github/workflows/auto-sync-static.yml](../.github/workflows/auto-sync-static.yml), 매일 12:00 KST): `sync_catalogue.py`로 신규 패치를 감지하면 에셋 동기화 직후 `src/build_low_elo_guide.py`와 `tests/test_low_elo_guide.py`를 자동 실행해 커밋한다.
+- **6시간 주기 KR 실버 메타 반영**([.github/workflows/historic-batch.yml](../.github/workflows/historic-batch.yml)): `current_meta.json`이 갱신될 때마다 최신 실버 II 시드 픽·밴률과 30경기 이상 유효 승률 추세를 반영해 `service/data/low_elo_guide.json`과 `outputs/backfill_low_elo_*.csv`를 자동 갱신한다.
+- **패치 전환 직후 안전장치 & 무중단 Hot-Reload**: 새 패치 출시 직후 `current_meta.json`이 이전 패치이거나 30경기 미만이면 밴 내성 점수를 중립(`90.0`)으로 자동 폴백하고 `patch_sync.live_meta_status = "patch_transition"`을 표시한다. 또한 백필 윈도우는 특정 시즌을 하드코딩하지 않고 최신 시즌(6패치 이상) 또는 최근 22개 패치 슬라이딩 윈도우를 자동 선택하며, 서버는 파일 `mtime` 변경 시 재시작 없이 즉시 새 JSON을 읽는다.
 
 | 엔드포인트 | 파라미터 | 반환 내용 |
 | --- | --- | --- |
-| `GET /api/low-elo/tier-list` | `role`, `style`, `tier`, `low_ban_only` (선택) | 포지션별 S/A/B/C 티어, 5축 점수, 드래프트 슬롯 역할, KR 인기 주의 픽, 민감도 검증 결과 |
-| `GET /api/low-elo/strategy` | `role`, `style` (선택) | 포지션별 3챔프 풀 설계도, GPI 4대 목표치, 실버 시드 우선 밴 참고, 10판 습관·시간대별 체크리스트 |
-| `GET /api/low-elo/guide` | `role`, `style` (선택) | 티어리스트 + 전략 카드 + KR 템포·골드 흐름 통합 페이로드 |
+| `GET /api/low-elo/tier-list` | `role`, `style`, `tier`, `low_ban_only` (선택) | 포지션별 S/A/B/C 티어, 5축 점수, 드래프트 슬롯 역할, KR 인기 주의 픽, 민감도 검증, `patch_sync` 상태 |
+| `GET /api/low-elo/strategy` | `role`, `style` (선택) | 포지션별 3챔프 풀 설계도, GPI 4대 목표치, 실버 시드 우선 밴 참고, 10판 습관·시간대별 체크리스트, `patch_sync` 상태 |
+| `GET /api/low-elo/guide` | `role`, `style` (선택) | 티어리스트 + 전략 카드 + KR 템포·골드 흐름 + `patch_sync` 통합 페이로드 |
 
 ```bash
 # 1) 아브실골 특화 티어·전략·민감도 마트(CSV) 및 런타임 JSON 재생성

@@ -47,9 +47,11 @@ ROLE_LABELS: dict[str, str] = {
 }
 
 # Eligibility & scoring constants (5-axis transparent model v2)
-SEASON_PREFIX = '16.'
+MIN_SEASON_PATCHES_FOR_WINDOW = 6
+ROLLING_BACKFILL_WINDOW_PATCHES = 22
 MIN_KR_GAMES_S16 = 200
 MIN_PATCHES_S16 = 4
+MIN_LIVE_GAMES_FOR_BAN_SIGNAL = 30
 EB_PRIOR_GAMES = 200.0
 NEUTRAL_DIFFICULTY = 5.0
 
@@ -518,6 +520,31 @@ def _build_pool_blueprint(role_items: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _parse_patch(patch: str) -> tuple[int, int]:
+    parts = patch.split('.')
+    return (int(parts[0]), int(parts[1])) if len(parts) >= 2 else (0, 0)
+
+
+def _select_backfill_window(gap_rows: list[dict[str, str]]) -> tuple[list[str], str]:
+    """Dynamically choose the latest full-enough season or a rolling 22-patch window.
+
+    Avoids hardcoding a single season (e.g. 16.x) so future season backfills automatically advance.
+    """
+    all_patches = sorted({r['patch'] for r in gap_rows}, key=_parse_patch)
+    if not all_patches:
+        return ([], 'unknown')
+    latest_major = _parse_patch(all_patches[-1])[0]
+    latest_season_patches = [p for p in all_patches if _parse_patch(p)[0] == latest_major]
+    if len(latest_season_patches) >= MIN_SEASON_PATCHES_FOR_WINDOW:
+        return (latest_season_patches, f'시즌 {latest_major} ({latest_season_patches[0]}–{latest_season_patches[-1]})')
+    rolling = all_patches[-ROLLING_BACKFILL_WINDOW_PATCHES:]
+    return (rolling, f'최근 {len(rolling)}개 패치 ({rolling[0]}–{rolling[-1]})')
+
+
+def _major_minor(version: str) -> str:
+    return '.'.join(str(version).split('.')[:2])
+
+
 def build_low_elo_guide(
     *,
     outputs_dir: Path = OUTPUTS_DIR,
@@ -526,18 +553,28 @@ def build_low_elo_guide(
     """Compute the Iron-Gold v2 tier list, weight sensitivity audit, and 5-role strategy cards."""
     cat_raw = json.loads((service_data_dir / 'catalogue.json').read_text(encoding='utf-8'))
     catalogue_by_id = {c['id']: c for c in cat_raw['champions']}
+    catalogue_patch = _major_minor(cat_raw['version'])
 
     meta_raw = json.loads((service_data_dir / 'current_meta.json').read_text(encoding='utf-8'))
+    live_meta_patch = str(meta_raw.get('scope', {}).get('patch', ''))
+    live_meta_games = int(meta_raw.get('games', 0))
+    live_meta_aligned = live_meta_patch == catalogue_patch
+    live_ban_reliable = live_meta_aligned and live_meta_games >= MIN_LIVE_GAMES_FOR_BAN_SIGNAL
+    live_meta_status = (
+        'aligned' if live_ban_reliable else ('patch_transition' if not live_meta_aligned else 'warming_up')
+    )
+
     live_meta_map: dict[tuple[str, str], dict[str, Any]] = {
         (item['role'], item['champion_id']): item for item in meta_raw.get('items', [])
     }
     # Global champion-level live ban rate (bans are game-level, independent of role)
     live_ban_by_champ: dict[str, float] = {}
-    for item in meta_raw.get('items', []):
-        br = item.get('ban_rate')
-        if br is not None:
-            cid = item['champion_id']
-            live_ban_by_champ[cid] = max(live_ban_by_champ.get(cid, 0.0), float(br))
+    if live_ban_reliable:
+        for item in meta_raw.get('items', []):
+            br = item.get('ban_rate')
+            if br is not None:
+                cid = item['champion_id']
+                live_ban_by_champ[cid] = max(live_ban_by_champ.get(cid, 0.0), float(br))
 
     flow_raw = json.loads((service_data_dir / 'public_flow.json').read_text(encoding='utf-8'))
     gap_rows = _load_csv(outputs_dir / 'backfill_champion_region_gap.csv')
@@ -545,9 +582,11 @@ def build_low_elo_guide(
     trigger_rows = _load_csv(outputs_dir / 'backfill_seg_v2_coaching_triggers.csv')
     tempo_rows = _load_csv(outputs_dir / 'backfill_patch_region_tempo.csv')
 
-    # 1. Aggregate Season 16 (22 patches: 16.1-16.22) KR champion performance
-    s16_rows = [r for r in gap_rows if r['patch'].startswith(SEASON_PREFIX)]
-    s16_patches = sorted({r['patch'] for r in s16_rows}, key=lambda s: tuple(int(x) for x in s.split('.')))
+    # 1. Dynamically select the latest eligible season or rolling multi-patch window
+    window_patches, window_label = _select_backfill_window(gap_rows)
+    window_patch_set = set(window_patches)
+    s16_rows = [r for r in gap_rows if r['patch'] in window_patch_set]
+    s16_patches = window_patches
     recent_patches = set(s16_patches[-6:]) if len(s16_patches) >= 6 else set(s16_patches)
 
     grouped: dict[tuple[str, str], dict[str, Any]] = defaultdict(
@@ -629,18 +668,34 @@ def build_low_elo_guide(
             mean_pr = round(statistics.mean(agg['kr_prs']), 2)
             mean_kr_pref = round(statistics.mean(agg['pr_diffs']), 2)
 
-            live_entry = live_meta_map.get((role, champ_id))
+            live_entry = live_meta_map.get((role, champ_id)) if live_meta_aligned else None
             live_games = int(live_entry['games']) if live_entry else 0
             live_pick_rate = float(live_entry['pick_rate']) if live_entry else 0.0
             live_ban_rate = (
-                float(live_entry['ban_rate'])
-                if live_entry and live_entry.get('ban_rate') is not None
-                else live_ban_by_champ.get(champ_id)
+                (
+                    float(live_entry['ban_rate'])
+                    if live_entry and live_entry.get('ban_rate') is not None
+                    else live_ban_by_champ.get(champ_id)
+                )
+                if live_ban_reliable
+                else None
             )
             live_win_rate = live_entry.get('win_rate') if live_entry else None
             live_signal = live_entry.get('signal', 'no_sample') if live_entry else 'no_sample'
 
-            # Draft availability (Lolalytics PBI 100-BanRate & Coach Curtis blind-pick resilience)
+            # When current patch live silver sample reaches >= 30 games (eligible win_rate),
+            # blend its delta into recent momentum so patch buffs/nerfs surface automatically.
+            if live_win_rate is not None:
+                live_delta_pp = round(float(live_win_rate) - kr_wr, 2)
+                blended_delta_pp = round(0.5 * recent_delta_pp + 0.5 * live_delta_pp, 2)
+                momentum_unit = max(0.0, min(1.0, 0.5 + (blended_delta_pp / 10.0)))
+                patch_consistency_score = round(
+                    (0.35 * patch_cov + 0.35 * pos_patch_share + 0.20 * low_vol + 0.10 * momentum_unit) * 100.0,
+                    2,
+                )
+
+            # Draft availability (Lolalytics PBI 100-BanRate & Coach Curtis blind-pick resilience).
+            # Falls back to neutral 90.0 during patch transition before >=30 live games accumulate.
             if live_ban_rate is None:
                 draft_availability_score = 90.0
             else:
@@ -766,8 +821,8 @@ def build_low_elo_guide(
         caution_by_role[role] = caution_items[:5]
         all_candidates.extend(role_items)
 
-    # 2. Compute KR 47-patch & S16 tempo summary
-    s16_tempo = [r for r in tempo_rows if r['patch'].startswith(SEASON_PREFIX)]
+    # 2. Compute KR 47-patch & latest-window tempo summary
+    s16_tempo = [r for r in tempo_rows if r['patch'] in window_patch_set] or tempo_rows
     kr_tempo_summary = {
         'patches_total': len(tempo_rows),
         's16_patches': len(s16_tempo),
@@ -997,18 +1052,23 @@ def build_low_elo_guide(
         'generated_at': datetime.now(UTC).isoformat(),
         'target_audience': 'KR 솔로랭크 아이언·브론즈·실버·골드(아브실골)',
         'sources': {
-            'backfill_scope': f'KR 시즌 16 {len(s16_patches)}개 패치 ({s16_patches[0]}–{s16_patches[-1]}) · 96,997경기 마트 기반',
+            'backfill_scope': f'KR {window_label} ({len(s16_patches)}개 패치) · 96,997경기 마트 기반',
             'catalogue_version': cat_raw['version'],
-            'live_meta_patch': meta_raw['scope']['patch'],
-            'live_meta_games': meta_raw['games'],
+            'catalogue_patch': catalogue_patch,
+            'live_meta_patch': live_meta_patch,
+            'live_meta_games': live_meta_games,
+            'live_meta_collected_at': meta_raw.get('collected_at'),
+            'live_meta_aligned': live_meta_aligned,
+            'live_meta_status': live_meta_status,
             'live_meta_seed': f"{'/'.join(meta_raw['scope']['seed_tiers'])} {meta_raw['scope']['seed_division']}",
             'gold_flow_matches': flow_raw['audit']['included_matches'],
         },
         'methodology': {
             'eligibility': {
-                'season': '16 (16.1–16.22)',
+                'backfill_window': window_label,
                 'min_kr_games': MIN_KR_GAMES_S16,
                 'min_patches_observed': MIN_PATCHES_S16,
+                'min_live_games_for_ban_signal': MIN_LIVE_GAMES_FOR_BAN_SIGNAL,
             },
             'weights': {
                 'win_stability_wilson_lb': WEIGHT_WIN_STABILITY,

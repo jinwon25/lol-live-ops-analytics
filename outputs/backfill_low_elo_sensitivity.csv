@@ -8,9 +8,9 @@ JUNGLE,정글,draft_safe_25,26,0.9597,4,80.0
 MID,미드,win_heavy_50,26,0.9357,3,60.0
 MID,미드,accessibility_heavy_30,26,0.9733,5,100.0
 MID,미드,draft_safe_25,26,0.9262,4,80.0
-BOT,원딜,win_heavy_50,19,0.9772,4,80.0
+BOT,원딜,win_heavy_50,19,0.9789,4,80.0
 BOT,원딜,accessibility_heavy_30,19,0.9877,5,100.0
-BOT,원딜,draft_safe_25,19,0.9807,4,80.0
+BOT,원딜,draft_safe_25,19,0.9825,4,80.0
 SUPPORT,서포터,win_heavy_50,26,0.961,4,80.0
 SUPPORT,서포터,accessibility_heavy_30,26,0.9836,5,100.0
 SUPPORT,서포터,draft_safe_25,26,0.9405,4,80.0
