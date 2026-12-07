@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     RIOT_API_KEY: str = Field(default='')
     ALLOWED_ORIGINS: Annotated[list[str], NoDecode] = Field(default_factory=lambda: list(DEFAULT_ALLOWED_ORIGINS))
     ALLOW_REMOTE_ACCESS: bool = Field(default=False)
+    DEMO_MODE: bool = Field(default=False)
+    PUBLIC_RIOT_REQUESTS_PER_MINUTE: int = Field(default=20, ge=1, le=600)
     REDIS_URL: str | None = Field(default=None)
     LLAMA_SERVER_URL: str = Field(default=DEFAULT_LLAMA_SERVER_URL)
 

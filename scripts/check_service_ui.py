@@ -67,7 +67,24 @@ def main():
         assert readiness['status'] != 'failed', readiness
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
-            context = browser.new_context(viewport={'width': 1440, 'height': 1050})
+            # 실제 CSP를 적용한 채로 세 화면을 열어 위반이 없는지 먼저 확인한다.
+            csp_page = browser.new_page()
+            csp_violations = []
+            csp_page.on(
+                'console',
+                lambda message: (
+                    csp_violations.append(message.text) if 'Content Security Policy' in message.text else None
+                ),
+            )
+            csp_page.goto(base)
+            csp_page.wait_for_load_state('networkidle')
+            for tab in ('#tab-overview', '#tab-champions', '#tab-review'):
+                csp_page.locator(tab).click()
+                csp_page.wait_for_load_state('networkidle')
+            assert not csp_violations, csp_violations
+            csp_page.close()
+            # 이후 검증은 문자열 식(wait_for_function)을 쓰므로 CSP를 우회한 컨텍스트에서 실행한다.
+            context = browser.new_context(viewport={'width': 1440, 'height': 1050}, bypass_csp=True)
             page = context.new_page()
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))

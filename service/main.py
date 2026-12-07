@@ -5,6 +5,7 @@ import json
 import logging
 import time
 import uuid
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from service.champion_details import abilities
 from service.config import get_settings
+from service.demo import DEMO_GAME_NAME, DEMO_TAG_LINE, DemoGateway
 from service.evidence import (
     SCOPE,
     answer,
@@ -35,7 +37,8 @@ from service.local_coach import runtime_status as coach_status
 from service.meta import current_meta
 from service.public_data import public_flow, source_catalogue
 from service.review import FOCUSES, review_summary
-from service.riot import RiotError, gateway, key_configured
+from service.riot import RiotError, key_configured
+from service.riot import gateway as riot_gateway
 from service.riot_transport import (
     configure_json_logger,
     init_request_telemetry,
@@ -44,6 +47,9 @@ from service.riot_transport import (
 
 logger = logging.getLogger(__name__)
 http_logger = configure_json_logger('lol_live_ops.http')
+
+# 공개 데모는 Riot 대신 합성 샘플만 돌려준다. 실제 키·요청 예산을 쓰지 않는다.
+gateway = DemoGateway() if get_settings().DEMO_MODE else riot_gateway
 
 # Warm up in-memory evidence caches on module import so cold requests are sub-millisecond.
 preload_evidence()
@@ -62,6 +68,37 @@ SHARED_HTTP_TIMEOUT_SECONDS = 15.0
 MAX_PREFERENCES_BYTES = 4096
 MAX_TIMELINE_TOKEN_LENGTH = 64
 MINIMUM_DISPLAY_ROWS = 30
+CLIENT_LIMIT_WINDOW_SECONDS = 60
+CLIENT_LIMIT_MAX_TRACKED = 10_000
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; "
+    "img-src 'self' data: https://ddragon.leagueoflegends.com; object-src 'none'; base-uri 'self'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+SECURITY_HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+}
+# shortcut: 워커 프로세스마다 따로 센다(실제 한도 = 값 × 워커 수). 여러 인스턴스로 늘리면 Redis로 옮긴다.
+client_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def client_retry_after(client_id: str, limit: int, now: float) -> int | None:
+    """Sliding-window per-client limit for public Riot routes; returns seconds to wait when exceeded."""
+    if len(client_hits) > CLIENT_LIMIT_MAX_TRACKED:
+        for key in [
+            key for key, hits in client_hits.items() if not hits or now - hits[-1] >= CLIENT_LIMIT_WINDOW_SECONDS
+        ]:
+            del client_hits[key]
+    hits = client_hits[client_id]
+    while hits and now - hits[0] >= CLIENT_LIMIT_WINDOW_SECONDS:
+        hits.popleft()
+    if len(hits) >= limit:
+        return max(1, int(CLIENT_LIMIT_WINDOW_SECONDS - (now - hits[0])) + 1)
+    hits.append(now)
+    return None
 
 
 def is_trusted_network_host(host_value: str | None) -> bool:
@@ -200,6 +237,21 @@ async def guard_personal_api(request: Request, call_next):
                     duration_ms = round((time.perf_counter() - started_at) * 1000, 3)
                     _emit_http_log(request, blocked_response.status_code, duration_ms, telemetry)
                     return blocked_response
+                client_id = request.client.host if request.client else 'unknown'
+                retry_after = client_retry_after(
+                    client_id, current_settings.PUBLIC_RIOT_REQUESTS_PER_MINUTE, time.monotonic()
+                )
+                if retry_after is not None:
+                    limited_response = JSONResponse(
+                        {'detail': f'요청이 많습니다. {retry_after}초 뒤 다시 시도해주세요.'},
+                        status_code=429,
+                        headers={'Retry-After': str(retry_after)},
+                    )
+                    limited_response.headers['X-Trace-Id'] = telemetry['trace_id']
+                    limited_response.headers['Cache-Control'] = 'no-store'
+                    duration_ms = round((time.perf_counter() - started_at) * 1000, 3)
+                    _emit_http_log(request, limited_response.status_code, duration_ms, telemetry)
+                    return limited_response
             else:
                 allowed_origin = not normalized_origin or (
                     urlparse(normalized_origin).scheme in {'http', 'https'} and normalized_origin == base_origin
@@ -254,13 +306,33 @@ async def guard_personal_api(request: Request, call_next):
         reset_request_telemetry(context_token)
 
 
+@app.middleware('http')
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    # FastAPI 문서 화면은 CDN 스크립트를 쓰므로 CSP에서 제외한다.
+    if not request.url.path.startswith(('/docs', '/redoc')):
+        response.headers.setdefault('Content-Security-Policy', CONTENT_SECURITY_POLICY)
+    if request.url.scheme == 'https':
+        response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    return response
+
+
+@app.get('/healthz')
+def healthz():
+    return {'status': 'ok'}
+
+
 @app.get('/api/riot/status')
 def riot_status():
+    demo = isinstance(gateway, DemoGateway)
     return {
-        'configured': key_configured(),
+        'configured': demo or key_configured(),
         'region': 'KR',
         'queue': 'RANKED_SOLO',
-        'stage': 'local_connector',
+        'stage': 'public_demo' if demo else 'local_connector',
+        'demo_account': {'game_name': DEMO_GAME_NAME, 'tag_line': DEMO_TAG_LINE} if demo else None,
     }
 
 

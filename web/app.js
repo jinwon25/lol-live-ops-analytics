@@ -606,7 +606,22 @@ function reusePractice(text) {
   $('practice-note').scrollIntoView({block:'center'}); $('practice-note').focus();
 }
 async function loadRiotStatus() {
-  try { const data = await api('/api/riot/status'); $('riot-status').textContent = data.configured ? 'KR 솔로듀오 전적 연결 · 조회 시 연결 상태를 확인합니다.' : '전적 연결 설정이 필요합니다. 아래 연결 안내를 확인해주세요.'; }
+  try {
+    const data = await api('/api/riot/status');
+    if (data.demo_account) {
+      // 공개 데모: 실제 ID를 넣어도 조회되지 않으므로 샘플 계정을 미리 채우고 바로 체험할 수 있게 한다.
+      const {game_name: demoName, tag_line: demoTag} = data.demo_account;
+      gameNameInput.value = demoName; tagLineInput.value = demoTag;
+      const sourceTag = document.querySelector('#auto-report-card .section-title .tag');
+      if (sourceTag) sourceTag.textContent = '합성 샘플 데이터';
+      const tryDemo = node('button', '샘플 계정으로 체험 →', 'text-button demo-try');
+      tryDemo.type = 'button';
+      tryDemo.addEventListener('click', () => { gameNameInput.value = demoName; tagLineInput.value = demoTag; $('riot-form').requestSubmit(); });
+      $('riot-status').replaceChildren(node('strong', '공개 데모'), ` · 합성 샘플 데이터(${demoName}#${demoTag})로 기능을 보여줍니다. 실제 Riot 전적은 조회하지 않습니다. `, tryDemo);
+      return;
+    }
+    $('riot-status').textContent = data.configured ? 'KR 솔로듀오 전적 연결 · 조회 시 연결 상태를 확인합니다.' : '전적 연결 설정이 필요합니다. 아래 연결 안내를 확인해주세요.';
+  }
   catch(error) { $('riot-status').textContent = error.message; }
 }
 let recentReportItems = [], autoReportSequence=0, localCoachAvailable=false, localCoachDescription='로컬 AI 연결 확인 중…';
@@ -969,6 +984,9 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
       ...(forceRefresh ? { force_refresh: true } : {}),
     };
     const data = await api('/api/riot/recent', requestPayload), box = $('riot-matches');
+    // 데모 응답은 합성 데이터이므로 공식 전적처럼 보이지 않게 출처 태그를 바꾼다.
+    const sourceTag = document.querySelector('#auto-report-card .section-title .tag');
+    if (sourceTag) sourceTag.textContent = data.demo ? '합성 샘플 데이터' : '공식 전적 기반';
     box.replaceChildren();
 
     // Keep up to 5 recent lookups strictly in JS memory (never saved to disk/localStorage).

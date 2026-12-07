@@ -291,8 +291,11 @@ class RiotGateway:
         """Public wrapper delegating to _get."""
         return await self._get(client, host, path, params=params, api_key=api_key)
 
+    def _api_key(self) -> str:
+        return _resolve_api_key()
+
     async def recent(self, game_name: str, tag_line: str, count: int = 5, force_refresh: bool = False):
-        api_key = _resolve_api_key()
+        api_key = self._api_key()
         if not api_key:
             raise RiotError(503, '서버에 RIOT_API_KEY가 설정되지 않았습니다. 서비스 실행 안내를 확인해주세요.')
 
@@ -441,7 +444,7 @@ class RiotGateway:
             return result
 
     async def timeline(self, token: str):
-        api_key = _resolve_api_key()
+        api_key = self._api_key()
         redis_context = await self._redis_get_json(f'riot:timeline:{token}')
         if isinstance(redis_context, list) and len(redis_context) == 4:
             match_id, player_id, opponent_id, team_id = redis_context
