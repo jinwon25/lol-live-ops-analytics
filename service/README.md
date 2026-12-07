@@ -81,8 +81,8 @@ python scripts/check_service_ui.py
 
 | 경로 | 역할 |
 | --- | --- |
-| [API와 접근 제어](main.py) · [Riot 게이트웨이](riot.py) · [요청 예산](riot_transport.py) | 기능별 엔드포인트, 전적 연결, 캐시와 요청 제한 |
-| [리포트](match_report.py) · [플레이 유형](style_profile.py) · [타임라인](timeline.py) · [로컬 AI](local_coach.py) | 종료 수치, 최근 경기 스타일·보완점, 시간대 관측, 선택적 모델 실행 |
+| [API와 접근 제어](main.py) · [Riot 게이트웨이](riot.py) · [요청 예산](riot_transport.py) | 기능별 엔드포인트(`/api/low-elo/*` 포함), 전적 연결, 캐시와 요청 제한 |
+| [리포트](match_report.py) · [플레이 유형](style_profile.py) · [아브실골 티어·전략](low_elo_guide.py) · [타임라인](timeline.py) · [로컬 AI](local_coach.py) | 종료 수치, 최근 경기 스타일·보완점, 아브실골 추천 풀·전략 가이드, 시간대 관측, 선택적 모델 실행 |
 | [경기 화면](../web/match_views.js) · [보관함](../web/reports.js) · [행동 노트](../web/notes.js) | 경기 탐색, 로컬 기록·결과, JSON 백업 |
 | [근거 계층](evidence.py) · [정적·집계 자료](data/) | 저장한 분석과 챔피언 도감 읽기 |
 
