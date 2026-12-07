@@ -17,7 +17,7 @@
 | 주제 | 문서 | 용도 |
 | --- | --- | --- |
 | 패치 분석과 시각화 | [패치 노트 대조](04_patch_notes_match.md) · [대시보드 설계](05_dashboard_plan.md) | 이미 공개된 패치와 관측치를 비교하고 BI용 지표 해석 |
-| 서비스의 출발점 | [복기 서비스 구상](06_companion_plan.md) · [상용 서비스 참고](07_service_benchmark.md) | 개인 복기 흐름과 근거 표시를 설계한 배경 |
+| 서비스의 출발점 | [복기 서비스 구상](06_companion_plan.md) · [상용 서비스 참고](07_service_benchmark.md) · [상용 서비스 재점검](29_benchmark_review_upgrades.md) | 개인 복기 흐름과 근거 표시를 설계한 배경, 경기 상세 비교와 귀환·레벨·제어 와드 보강 |
 | 외부 데이터 | [공개 데이터 연구](11_public_data_research.md) · [별도 API 수집 예제](../api/README.md) | 출처·커버리지·라이선스와 SQLite 적재 예제 |
 | 로컬 AI | [모델 후보와 실측](14_model_selection_audit.md) · [초기 LoRA 실험](13_local_llm_research.md) | 실행 환경, 출력 검증, 모델 실험의 평가 범위 |
 | 저장과 운영 | [기록 보존과 로컬 보호](19_storage_and_local_service_hardening.md) · [AI 준비 상태와 행동 노트](20_runtime_and_notes_followup.md) · [Redis 요청 예산](22_shared_budget_followup.md) | 보관·복구, 로컬 실행과 장애 처리 |
