@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-12-08T13:31:50.305Z",
+        "reason": "Claude 판단(근거): 소스 스캔이 /assets/*.css 링크를 web/assets/로 잘못 해석해 스타일을 못 읽고 모든 제목을 기본 16px로 계산함. 렌더링 URL 스캔(1920·1280·390px)에서는 해당 규칙 0건이고 실제 h1 40px·h2 16~18px·본문 12~16px"
+      }
+    ]
+  }
+}
