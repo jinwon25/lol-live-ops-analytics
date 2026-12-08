@@ -569,3 +569,19 @@ select:not([multiple]):not([size]) {
 
 /* WCAG 2.5.8: 텍스트 버튼도 최소 24px 높이의 누를 영역을 갖는다 */
 .text-button { min-height:24px; }
+
+/* Iron-Gold 3-champion pool card linked to the player's main role and recent picks */
+.low-elo-pool-card { flex-basis:100%; width:100%; padding:12px 16px; border-radius:6px; background:var(--surface-raised); border:1px solid var(--line); }
+.low-elo-pool-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:13px; }
+.low-elo-pool-slots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.low-elo-pool-slot { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); min-width:0; }
+.low-elo-pool-slot .champion-portrait { flex:none; width:36px; height:36px; border-radius:50%; }
+.low-elo-pool-text { display:flex; flex-direction:column; gap:1px; min-width:0; font-size:12px; font-variant-numeric:tabular-nums; }
+.low-elo-pool-text small { font-size:11px; }
+.low-elo-pool-text strong { font-size:13px; color:var(--ink); }
+.low-elo-played { color:var(--positive); font-weight:700; }
+.low-elo-caution { margin:8px 0 0; padding:8px 10px; border-radius:6px; background:var(--loss-bg); border:1px solid var(--loss-border); font-size:12px; color:var(--ink); }
+.low-elo-habit { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; }
+.low-elo-habit p { margin:0 0 4px; }
+.low-elo-caveat { margin:8px 0 0; font-size:11px; }
+@media (max-width: 720px) { .low-elo-pool-slots { grid-template-columns:1fr; } }

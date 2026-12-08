@@ -362,6 +362,75 @@ function renderStyleProfile(profile, items = []) {
   return card;
 }
 
+function renderLowEloPoolCard(profile, items = []) {
+  // 주 포지션: 플레이 유형 분석 결과를 우선 쓰고, 없으면 불러온 경기에서 가장 많은 포지션.
+  const roleCounts = new Map();
+  items.forEach(it => { if (it.role) roleCounts.set(it.role, (roleCounts.get(it.role) || 0) + 1); });
+  const role = profile?.primary_role || [...roleCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!role) return null;
+  const card = node('section', undefined, 'low-elo-pool-card');
+  card.setAttribute('aria-label', '아브실골 3챔프 고정 풀');
+  card.append(node('p', '아브실골 추천 풀을 불러오는 중…', 'muted'));
+  api(`/api/low-elo/strategy?role=${encodeURIComponent(role)}`).then(data => {
+    if (!card.isConnected) return;
+    const pb = data?.available ? data.playbooks?.[role] : null;
+    const slots = pb?.recommended_pool_blueprint?.slots || [];
+    if (!pb || !slots.length) { card.remove(); return; }
+    const played = id => items.filter(it => it.champion_id === id).length;
+    const poolGames = slots.reduce((sum, slot) => sum + played(slot.champion_id), 0);
+    card.replaceChildren();
+    const head = node('div', undefined, 'low-elo-pool-head');
+    head.append(
+      node('strong', `아브실골 3챔프 고정 풀 · ${pb.role_ko}`),
+      node('span', `불러온 ${items.length}경기 중 풀 챔피언 ${poolGames}경기`, 'muted'),
+    );
+    const grid = node('div', undefined, 'low-elo-pool-slots');
+    slots.forEach(slot => {
+      const tile = node('div', undefined, 'low-elo-pool-slot');
+      const text = node('div', undefined, 'low-elo-pool-text');
+      const games = played(slot.champion_id);
+      const ban = Number.isFinite(slot.live_silver_ban_rate_pct) ? ` · 실버 밴 ${slot.live_silver_ban_rate_pct.toFixed(1)}%` : '';
+      text.append(
+        node('small', slot.slot, 'muted'),
+        node('strong', slot.champion_ko),
+        node('span', `KR 승률 ${slot.kr_win_rate_pct.toFixed(1)}% · 난이도 ${slot.difficulty}${ban}`, 'muted'),
+      );
+      if (games) text.append(node('span', `최근 ${games}경기 플레이`, 'low-elo-played'));
+      tile.append(championPortrait(slot.champion_id), text);
+      grid.append(tile);
+    });
+    card.append(head, grid);
+    const cautionPlayed = (pb.caution_champions || [])
+      .map(c => ({...c, games: played(c.champion_id)}))
+      .filter(c => c.games > 0);
+    if (cautionPlayed.length) {
+      const names = cautionPlayed.map(c => `${c.champion_ko} ${c.games}경기(KR 승률 ${c.kr_win_rate_pct.toFixed(1)}%)`).join(', ');
+      card.append(node('p', `최근 고른 KR 인기 주의 픽: ${names}. 픽률은 높지만 KR 다패치 승률이 낮거나 숙련 곡선이 가파른 챔피언입니다. 계속 쓸지는 내 경기 기록으로 판단하세요.`, 'low-elo-caution'));
+    }
+    if (pb.deliberate_practice_habit) {
+      const habit = node('div', undefined, 'low-elo-habit');
+      const status = node('p', '', 'muted');
+      status.setAttribute('role', 'status');
+      const saveBtn = node('button', '이 습관을 행동 노트에 저장', 'text-button');
+      saveBtn.type = 'button';
+      saveBtn.addEventListener('click', () => {
+        try {
+          practiceNotes.save(pb.deliberate_practice_habit.replace(/^10판 고정 습관:\s*/, ''));
+          renderNotes();
+          status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
+          flashSavedButton(saveBtn, '습관을 행동 노트에 저장했습니다.');
+        } catch (error) {
+          status.textContent = error.message || '행동 노트를 저장하지 못했습니다.';
+        }
+      });
+      habit.append(node('p', pb.deliberate_practice_habit), node('p', `리플레이 질문 · ${pb.replay_question}`, 'muted'), saveBtn, status);
+      card.append(habit);
+    }
+    card.append(node('p', '경기 당시 티어가 없는 KR 시즌 16 다패치 표본·Riot 공식 난이도·실버 시드 밴률을 결합한 참고 풀입니다. 동티어 승률 순위가 아닙니다.', 'muted low-elo-caveat'));
+  }).catch(() => card.remove());
+  return card;
+}
+
 function formatRelativeChecked(isoString) {
   if (!isoString) return '방금 확인';
   const diffSec = Math.max(0, Math.round((Date.now() - Date.parse(isoString)) / 1000));
@@ -562,6 +631,8 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   if (styleCard) box.append(styleCard);
   const wlCard = renderWinLossSelfDiff(data.items);
   if (wlCard) box.append(wlCard);
+  const poolCard = renderLowEloPoolCard(data.style_profile, data.items);
+  if (poolCard) box.append(poolCard);
 }
 
 function renderLaneMatchupCard(item) {
