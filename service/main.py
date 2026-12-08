@@ -34,6 +34,7 @@ from service.evidence import (
 )
 from service.local_coach import CoachInput, coach
 from service.local_coach import runtime_status as coach_status
+from service.low_elo_guide import get_full_guide, get_strategy_playbook, get_tier_list
 from service.meta import current_meta
 from service.public_data import public_flow, source_catalogue
 from service.review import FOCUSES, review_summary
@@ -517,6 +518,41 @@ async def meta():
         return current_meta()
     except (OSError, ValueError, KeyError):
         raise HTTPException(503, '현재 메타 집계 파일을 확인해주세요.') from None
+
+
+@app.get('/api/low-elo/tier-list')
+async def low_elo_tier_list(
+    role: Literal['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'] | None = None,
+    style: Literal['팀 캐리형', '앞선 교전형', '시야 운영형', '팀 보조형'] | None = None,
+    tier: Literal['S', 'A', 'B', 'C'] | None = None,
+    low_ban_only: bool = False,
+):
+    try:
+        return get_tier_list(role=role, style=style, tier=tier, low_ban_only=low_ban_only)
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(503, '아브실골 티어 가이드 파일을 확인해주세요.') from None
+
+
+@app.get('/api/low-elo/strategy')
+async def low_elo_strategy(
+    role: Literal['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'] | None = None,
+    style: Literal['팀 캐리형', '앞선 교전형', '시야 운영형', '팀 보조형'] | None = None,
+):
+    try:
+        return get_strategy_playbook(role=role, style=style)
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(503, '아브실골 전략 가이드 파일을 확인해주세요.') from None
+
+
+@app.get('/api/low-elo/guide')
+async def low_elo_guide(
+    role: Literal['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'] | None = None,
+    style: Literal['팀 캐리형', '앞선 교전형', '시야 운영형', '팀 보조형'] | None = None,
+):
+    try:
+        return get_full_guide(role=role, style=style)
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(503, '아브실골 특화 가이드 파일을 확인해주세요.') from None
 
 
 @app.get('/api/public-data')

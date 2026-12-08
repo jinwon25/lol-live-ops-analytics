@@ -1,0 +1,16 @@
+﻿role,role_ko,profile,n_champions,spearman_rho,top5_overlap_count,top5_overlap_pct
+TOP,탑,win_heavy_50,23,0.9555,5,100.0
+TOP,탑,accessibility_heavy_30,23,0.9615,4,80.0
+TOP,탑,draft_safe_25,23,0.9427,5,100.0
+JUNGLE,정글,win_heavy_50,26,0.9453,4,80.0
+JUNGLE,정글,accessibility_heavy_30,26,0.9692,4,80.0
+JUNGLE,정글,draft_safe_25,26,0.9597,4,80.0
+MID,미드,win_heavy_50,26,0.9357,3,60.0
+MID,미드,accessibility_heavy_30,26,0.9733,5,100.0
+MID,미드,draft_safe_25,26,0.9262,4,80.0
+BOT,원딜,win_heavy_50,19,0.9789,4,80.0
+BOT,원딜,accessibility_heavy_30,19,0.9877,5,100.0
+BOT,원딜,draft_safe_25,19,0.9825,4,80.0
+SUPPORT,서포터,win_heavy_50,26,0.961,4,80.0
+SUPPORT,서포터,accessibility_heavy_30,26,0.9836,5,100.0
+SUPPORT,서포터,draft_safe_25,26,0.9405,4,80.0

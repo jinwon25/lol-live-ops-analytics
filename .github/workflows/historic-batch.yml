@@ -96,11 +96,13 @@ jobs:
           if cat_v != man_v:
               subprocess.run(['python', 'scripts/sync_ui_assets.py'], check=True)
           PY
+          "$SERVICE_PYTHON" src/build_low_elo_guide.py
+          "$SERVICE_PYTHON" -m unittest tests.test_low_elo_guide -v
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add service/data/current_meta.json service/data/catalogue.json web/images/
+          git add service/data/current_meta.json service/data/catalogue.json service/data/low_elo_guide.json outputs/backfill_low_elo_tier_candidates.csv outputs/backfill_low_elo_strategy_playbook.csv outputs/backfill_low_elo_sensitivity.csv web/images/
           if ! git diff --cached --quiet; then
-            git commit -m "chore(meta): KR 솔로랭크 메타 통계 자동 최신화 [skip ci]"
+            git commit -m "chore(meta): KR 솔로랭크 메타 통계 및 아브실골 가이드 자동 최신화 [skip ci]"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
