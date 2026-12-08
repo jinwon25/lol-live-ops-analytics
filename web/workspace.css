@@ -585,3 +585,37 @@ select:not([multiple]):not([size]) {
 .low-elo-habit p { margin:0 0 4px; }
 .low-elo-caveat { margin:8px 0 0; font-size:11px; }
 @media (max-width: 720px) { .low-elo-pool-slots { grid-template-columns:1fr; } }
+
+/* 첫 화면(조회 전): 상용 전적 사이트처럼 검색창 하나에 시선이 모이는 중앙 한 열 구성.
+   조회 후(.is-loaded)에는 기존 압축 검색 막대 레이아웃을 그대로 쓴다. */
+#review:not(.is-loaded) .board-heading { flex-direction:column; align-items:center; text-align:center; gap:10px; padding:56px 0 22px; }
+#review:not(.is-loaded) .board-heading h1 { margin:0; font-size:34px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); }
+#review:not(.is-loaded) .board-heading p { max-width:44ch; margin:0 auto; font-size:15px; line-height:1.6; color:var(--muted); }
+#review:not(.is-loaded) .board-heading .text-button { font-size:13px; }
+#review:not(.is-loaded) .riot-card { max-width:880px; margin:0 auto 28px; padding:22px 24px 18px; box-shadow:0 20px 44px -26px rgba(0,0,0,0.75); }
+#review:not(.is-loaded) .riot-card > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+#review:not(.is-loaded) #riot-form { grid-template-columns:minmax(0,1fr) 120px 148px 156px; }
+#review:not(.is-loaded) #riot-form input,
+#review:not(.is-loaded) #riot-form select,
+#review:not(.is-loaded) #riot-form .primary { height:54px; min-height:54px; font-size:16px; }
+#review:not(.is-loaded) #riot-form input { padding-inline:16px; }
+#review:not(.is-loaded) .riot-card #riot-status { font-size:12.5px; }
+#review:not(.is-loaded) .auto-report-card { max-width:880px; width:100%; margin:0 auto; padding:0; background:none; border:0; box-shadow:none; }
+#review:not(.is-loaded) .auto-report-card > .section-title { display:none; }
+#review:not(.is-loaded) .match-workspace { margin-bottom:28px; }
+#review:not(.is-loaded) > article.notebook:not(.riot-card) { max-width:880px; margin-inline:auto; }
+.report-start { padding:0; text-align:left; }
+.report-start > img, .report-start > p { display:none; }
+.report-start h3 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--muted); }
+.report-start-steps { margin-top:0; }
+.report-start-step { padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+@media (max-width: 760px) {
+  #review:not(.is-loaded) .board-heading { padding:28px 0 16px; }
+  #review:not(.is-loaded) .board-heading h1 { font-size:26px; }
+  #review:not(.is-loaded) .board-heading p { font-size:14px; }
+  #review:not(.is-loaded) .riot-card { padding:16px 14px 14px; }
+  #review:not(.is-loaded) #riot-form { grid-template-columns:minmax(0,1fr) 132px; }
+  #review:not(.is-loaded) #riot-form input,
+  #review:not(.is-loaded) #riot-form select,
+  #review:not(.is-loaded) #riot-form .primary { height:50px; min-height:50px; }
+}

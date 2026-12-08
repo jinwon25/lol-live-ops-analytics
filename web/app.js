@@ -123,7 +123,13 @@ function itemStrip(items, compact = false) {
 window.GameIcons = { positionIcon, tierEmblem, avatarWithLevel, loadoutCluster, itemStrip };
 function actionPill(record) {return node('span',actionLabels[record.action_status || 'planned'],'state-pill '+(record.action_status || 'planned'));}
 async function api(path, payload) {
-  const response = await fetch(path, payload ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)} : {});
+  let response;
+  try {
+    response = await fetch(path, payload ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)} : {});
+  } catch {
+    // 브라우저의 'Failed to fetch' 대신 원인과 다음 행동을 알려준다.
+    throw new Error('로컬 서버에 연결하지 못했습니다. 서버가 실행 중인지 확인한 뒤 새로고침해주세요.');
+  }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
     const retry=Number(response.headers.get('Retry-After'));
