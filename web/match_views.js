@@ -625,14 +625,31 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   );
   if (data.exclusion_counts) Object.entries(data.exclusion_counts).forEach(([reason, count]) => disclosure.append(node('p', `${reason} ${count}경기`, 'muted')));
   if (data.checked_at) disclosure.append(node('p', `조회 ${new Date(data.checked_at).toLocaleString('ko-KR')}`, 'muted'));
-  box.append(disclosure);
+  const tools = node('div', undefined, 'account-tools');
+  tools.append(disclosure);
+  box.append(tools);
 
-  const styleCard = renderStyleProfile(data.style_profile, data.items);
-  if (styleCard) box.append(styleCard);
-  const wlCard = renderWinLossSelfDiff(data.items);
-  if (wlCard) box.append(wlCard);
-  const poolCard = renderLowEloPoolCard(data.style_profile, data.items);
-  if (poolCard) box.append(poolCard);
+  // 플레이 유형·승패 비교·추천 풀은 경기 목록·리포트 다음에 읽는 보조 정보라 별도 구역으로 둔다.
+  const insights = $('account-insights');
+  insights.replaceChildren();
+  const cards = [
+    renderStyleProfile(data.style_profile, data.items),
+    renderWinLossSelfDiff(data.items),
+    renderLowEloPoolCard(data.style_profile, data.items),
+  ].filter(Boolean);
+  insights.hidden = !cards.length;
+  if (cards.length) {
+    const head = node('div', undefined, 'section-title');
+    const title = node('h2', '최근 경기 패턴');
+    title.id = 'account-insights-heading';
+    title.tabIndex = -1;
+    head.append(title, node('span', `불러온 ${data.items.length}경기 기준`));
+    insights.append(head, ...cards);
+    const jump = node('button', '최근 경기 패턴 보기 ↓', 'text-button account-insights-jump');
+    jump.type = 'button';
+    jump.addEventListener('click', () => { insights.scrollIntoView({block: 'start'}); title.focus({preventScroll: true}); });
+    tools.prepend(jump);
+  }
 }
 
 function renderLaneMatchupCard(item) {

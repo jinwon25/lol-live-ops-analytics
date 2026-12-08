@@ -583,39 +583,159 @@ select:not([multiple]):not([size]) {
 .low-elo-caution { margin:8px 0 0; padding:8px 10px; border-radius:6px; background:var(--loss-bg); border:1px solid var(--loss-border); font-size:12px; color:var(--ink); }
 .low-elo-habit { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; }
 .low-elo-habit p { margin:0 0 4px; }
-.low-elo-caveat { margin:8px 0 0; font-size:11px; }
+.low-elo-caveat { margin:8px 0 0; font-size:12px; }
 @media (max-width: 720px) { .low-elo-pool-slots { grid-template-columns:1fr; } }
 
-/* 첫 화면(조회 전): 상용 전적 사이트처럼 검색창 하나에 시선이 모이는 중앙 한 열 구성.
-   조회 후(.is-loaded)에는 기존 압축 검색 막대 레이아웃을 그대로 쓴다. */
-#review:not(.is-loaded) .board-heading { flex-direction:column; align-items:center; text-align:center; gap:10px; padding:56px 0 22px; }
-#review:not(.is-loaded) .board-heading h1 { margin:0; font-size:34px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); }
-#review:not(.is-loaded) .board-heading p { max-width:44ch; margin:0 auto; font-size:15px; line-height:1.6; color:var(--muted); }
+/* 첫 화면(조회 전): 왼쪽 가치 제안+검색, 오른쪽 리포트 예시, 아래 복기 3단계·포지션별 추천 풀.
+   내비게이션과 같은 폭을 모두 쓰고, 조회 후(.is-loaded)에는 기존 압축 레이아웃으로 돌아간다. */
+.hero-preview, .starter-pools { display:none; }
+#review:not(.is-loaded) .hero-preview { display:block; }
+#review:not(.is-loaded) .starter-pools:not([hidden]) { display:block; }
+#review:not(.is-loaded) .board-heading { flex-direction:column; align-items:flex-start; gap:12px; padding:44px 0 22px; }
+#review:not(.is-loaded) .board-heading h1 { margin:0; font-size:40px; line-height:1.2; font-weight:800; letter-spacing:-0.035em; color:var(--ink); }
+#review:not(.is-loaded) .board-heading p { max-width:52ch; margin:0; font-size:16px; line-height:1.65; color:var(--muted); text-wrap:pretty; }
 #review:not(.is-loaded) .board-heading .text-button { font-size:13px; }
-#review:not(.is-loaded) .riot-card { max-width:880px; margin:0 auto 28px; padding:22px 24px 18px; box-shadow:0 20px 44px -26px rgba(0,0,0,0.75); }
+#review:not(.is-loaded) .riot-card { margin:0 0 8px; padding:20px 22px 16px; box-shadow:0 20px 44px -26px rgba(0,0,0,0.75); }
 #review:not(.is-loaded) .riot-card > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-#review:not(.is-loaded) #riot-form { grid-template-columns:minmax(0,1fr) 120px 148px 156px; }
+#review:not(.is-loaded) #riot-form { grid-template-columns:minmax(0,1fr) 112px 140px 148px; }
 #review:not(.is-loaded) #riot-form input,
 #review:not(.is-loaded) #riot-form select,
 #review:not(.is-loaded) #riot-form .primary { height:54px; min-height:54px; font-size:16px; }
 #review:not(.is-loaded) #riot-form input { padding-inline:16px; }
 #review:not(.is-loaded) .riot-card #riot-status { font-size:12.5px; }
-#review:not(.is-loaded) .auto-report-card { max-width:880px; width:100%; margin:0 auto; padding:0; background:none; border:0; box-shadow:none; }
+#review:not(.is-loaded) .auto-report-card { padding:0; background:none; border:0; box-shadow:none; }
 #review:not(.is-loaded) .auto-report-card > .section-title { display:none; }
-#review:not(.is-loaded) .match-workspace { margin-bottom:28px; }
-#review:not(.is-loaded) > article.notebook:not(.riot-card) { max-width:880px; margin-inline:auto; }
+#review:not(.is-loaded) .match-workspace { margin:36px 0 0; }
+#review.is-loaded .board-heading { justify-content:flex-end; }
+#review.is-loaded .board-heading h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* 리포트 예시: 실제 리포트 카드의 문법(결과 배지·시각·차이)을 축소해 보여준다 */
+.hero-preview { padding:20px 22px; border-radius:var(--radius-card); background:var(--surface); border:1px solid var(--line); }
+.hero-preview-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:14px; }
+.hero-preview-match { display:flex; align-items:center; gap:12px; padding-bottom:14px; margin-bottom:6px; border-bottom:1px solid var(--line); }
+.hero-preview-match strong { display:block; font-size:15px; color:var(--ink); }
+.hero-preview-match small { font-size:12px; color:var(--muted); }
+.hero-preview-scenes { display:grid; gap:0; margin:0; padding:0; list-style:none; }
+.hero-preview-scenes li { position:relative; display:grid; gap:2px; padding:12px 0 12px 22px; border-bottom:1px solid var(--line); }
+.hero-preview-scenes li:last-child { border-bottom:0; padding-bottom:0; }
+.hero-preview-scenes li::before { content:""; position:absolute; left:2px; top:17px; width:9px; height:9px; border-radius:50%; background:var(--brand); }
+.hero-preview-scenes li.is-loss::before { background:var(--loss); }
+.hero-preview-scenes li.is-warn::before { background:#e2a03f; }
+.hero-preview-scenes span { font-size:12px; font-weight:700; color:var(--muted); }
+.hero-preview-scenes strong { font-size:14px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.hero-preview-scenes li.is-loss strong { color:var(--loss-ink); }
+.hero-preview-scenes small { font-size:12px; color:var(--muted); text-wrap:pretty; }
+
+/* 복기 3단계: 제목 한 줄과 짧은 설명의 가로 띠 */
 .report-start { padding:0; text-align:left; }
 .report-start > img, .report-start > p { display:none; }
-.report-start h3 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--muted); }
-.report-start-steps { margin-top:0; }
-.report-start-step { padding:16px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+.report-start h3 { margin:0 0 12px; font-size:16px; font-weight:800; color:var(--ink); }
+.report-start-steps { margin-top:0; gap:12px; }
+.report-start-step { padding:16px 18px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+.report-start-step p { text-wrap:pretty; }
+
+/* 포지션별 추천 풀: 5개 포지션을 한 줄에, 포지션마다 3챔프 */
+.starter-pools { margin:36px 0 8px; }
+.starter-pools > .section-title { margin-bottom:12px; }
+.starter-pools > .section-title h2 { font-size:16px; font-weight:800; color:var(--ink); }
+.starter-pool-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.starter-pool-card { padding:14px 14px 12px; border-radius:8px; background:var(--surface); border:1px solid var(--line); }
+.starter-pool-role { display:flex; align-items:center; gap:6px; margin:0 0 10px; font-size:14px; font-weight:800; color:var(--ink); }
+.starter-pool-list { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.starter-pool-list li { display:flex; align-items:center; gap:10px; min-width:0; }
+.starter-pool-list .champion-portrait { flex:none; width:34px; height:34px; border-radius:50%; }
+.starter-pool-text { display:flex; flex-direction:column; min-width:0; }
+.starter-pool-text strong { font-size:13px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.starter-pool-text small { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.starter-pool-caveat { margin:10px 0 0; font-size:12px; }
+#review:not(.is-loaded) > article.notebook:not(.riot-card) { margin-top:36px; }
+
+/* 두 열 히어로는 검색 폼이 충분히 넓을 때만(1280px+). 그보다 좁으면 예시를 검색창 아래로 */
+@media (min-width: 1280px) {
+  #review:not(.is-loaded) { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); column-gap:40px; align-items:start; }
+  #review:not(.is-loaded) > * { grid-column:1/-1; }
+  #review:not(.is-loaded) > .board-heading { grid-column:1; grid-row:1; }
+  #review:not(.is-loaded) > .riot-card { grid-column:1; grid-row:2; }
+  #review:not(.is-loaded) > .hero-preview { grid-column:2; grid-row:1 / span 2; align-self:end; margin-bottom:8px; }
+}
+@media (max-width: 1279px) {
+  #review:not(.is-loaded) .hero-preview { margin-top:16px; }
+}
+@media (max-width: 1200px) {
+  .starter-pool-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
 @media (max-width: 760px) {
   #review:not(.is-loaded) .board-heading { padding:28px 0 16px; }
-  #review:not(.is-loaded) .board-heading h1 { font-size:26px; }
-  #review:not(.is-loaded) .board-heading p { font-size:14px; }
+  #review:not(.is-loaded) .board-heading h1 { font-size:27px; }
+  #review:not(.is-loaded) .board-heading p { font-size:14.5px; }
   #review:not(.is-loaded) .riot-card { padding:16px 14px 14px; }
   #review:not(.is-loaded) #riot-form { grid-template-columns:minmax(0,1fr) 132px; }
   #review:not(.is-loaded) #riot-form input,
   #review:not(.is-loaded) #riot-form select,
   #review:not(.is-loaded) #riot-form .primary { height:50px; min-height:50px; }
+  #review:not(.is-loaded) .hero-preview { margin-top:16px; padding:16px; }
+  .starter-pool-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #review:not(.is-loaded) .match-workspace, .starter-pools, #review:not(.is-loaded) > article.notebook:not(.riot-card) { margin-top:28px; }
+}
+
+/* ===== 전적 화면 레이아웃 정리 (OP.GG·LOL.PS 전적 페이지 참고) =====
+   읽는 순서: 계정 머리 → 경기 목록 + 리포트(마스터-디테일) → 최근 경기 패턴 → 연습 행동 */
+.match-workspace .section-title h2 { font-size:16px; font-weight:800; color:var(--ink); }
+
+/* 리포트 머리: 초상화 묶음 | 제목·메타 | 아이템 | 결과. 모바일은 아이템을 둘째 줄로 */
+#auto-report .auto-match-heading { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; column-gap:18px; row-gap:12px; }
+#auto-report .auto-match-title p { margin:3px 0 4px; line-height:1.5; }
+
+/* 경기 카드: 맞라이너는 결과·날짜 열 아래 작은 초상화로 두어 제목 줄을 한 줄로 유지 */
+/* 가로 스크롤 목록에서 가장 긴 카드 높이에 맞춰 늘어난 칸을 버튼이 채우도록 */
+.match-import { display:flex; flex-direction:column; }
+.match-import > .match-select { flex:1 1 auto; }
+.match-vs-mini { display:inline-flex; align-items:center; gap:4px; margin-top:6px; color:var(--muted); }
+.match-vs-mini small { font-size:11px; font-weight:800; }
+.match-vs-mini .vs-portrait { width:20px !important; height:20px !important; border-radius:50%; }
+
+/* 최근 경기 패턴: 바깥 카드 없이 독립 카드들을 같은 간격으로 쌓는다(카드 중첩 제거) */
+.account-insights { display:grid; gap:14px; margin:28px 0 16px; }
+.account-insights > .section-title { margin:0 0 -2px; }
+.account-insights > .section-title h2 { font-size:18px; font-weight:800; color:var(--ink); }
+.account-insights > .section-title h2:focus { outline:none; }
+.account-tools { display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto; align-self:start; }
+.account-tools .account-source { margin-left:0; }
+.account-tools:has(.account-source[open]) { flex-basis:100%; align-items:stretch; }
+.account-insights-jump { font-size:12px; padding:0; }
+
+/* 데스크톱: 경기 목록을 화면에 고정하고 내부 스크롤 → 긴 목록 옆의 빈 공간 제거, 리포트 읽으며 다른 경기 선택 */
+@media (min-width: 1001px) {
+  #review.is-loaded .match-list-panel { position:sticky; top:16px; display:flex; flex-direction:column; max-height:calc(100vh - 32px); }
+  /* 카드의 overflow:hidden 때문에 행이 줄어들지 않도록 내용 높이로 고정 */
+  #review.is-loaded #riot-matches { grid-auto-rows:max-content; align-content:start; flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:6px; margin-right:-6px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
+}
+
+/* 태블릿: 챔피언 풀은 자기 줄을 통째로 써서 칩이 세로로 쌓이지 않게 */
+/* 넓은 화면: 머리 열 간격을 줄여 챔피언 4개가 한 줄에 들어가게 */
+@media (min-width: 1201px) {
+  .account-summary { column-gap:18px; }
+  .account-identity, .account-rank, .account-summary .recent-summary { padding-right:18px; }
+  .account-champions { gap:6px; }
+  .account-summary .pool-champion { gap:6px; padding:4px 8px 4px 4px; }
+  .account-summary .pool-champion .champion-portrait { width:28px; height:28px; }
+}
+@media (max-width: 1200px) {
+  .account-pool { flex:1 1 100%; }
+}
+
+@media (max-width: 760px) {
+  #auto-report .auto-match-heading { grid-template-columns:auto minmax(0,1fr) auto; column-gap:12px; }
+  #auto-report .auto-match-heading > .item-strip { grid-column:1/-1; grid-row:2; }
+  #auto-report .auto-match-heading h3 { font-size:18px; }
+  /* 모바일 계정 머리: 정체성 한 줄, 랭크·최근 승률은 나란히, 챔피언 칩은 가로 스크롤 */
+  .account-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px; }
+  .account-summary > * { grid-column:1/-1; }
+  .account-summary > .account-rank,
+  .account-summary > .recent-summary { grid-column:auto; padding-bottom:0; border-bottom:0; align-items:center; }
+  .account-summary .tier-emblem { width:48px; height:48px; }
+  .account-summary .account-champions { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin; }
+  .account-summary .pool-champion { flex:0 0 auto; }
+  .account-insights { margin-top:20px; }
+  .account-tools { flex-direction:row; justify-content:space-between; align-items:center; margin-left:0; }
 }

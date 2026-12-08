@@ -108,7 +108,7 @@
     </details>
   </section>
   <section id="review" role="tabpanel" aria-labelledby="tab-review">
-    <div class="heading board-heading"><div><h1>내 전적·리포트</h1><p>아이언부터 골드까지, 내 경기에서 복기할 장면과 다음 경기에서 연습할 행동을 찾아보세요.</p></div><button class="text-button" data-open="overview">보관한 리포트 보기 →</button></div>
+    <div class="heading board-heading"><div><h1>내 경기에서 다시 볼 장면을 찾아보세요</h1><p>아이언부터 골드까지, 최근 솔로랭크의 첫 데스·골드 전환점·귀환 타이밍을 정리하고 다음 판에 연습할 행동 하나를 고릅니다.</p></div><button class="text-button" data-open="overview">보관한 리포트 보기 →</button></div>
     <article class="card notebook riot-card">
       <h2>전적 불러오기</h2><p id="riot-status" class="muted">연결 설정 확인 중</p>
       <form id="riot-form" class="form-grid">
@@ -120,10 +120,25 @@
       <details class="connection-help"><summary>전적 연결·개인정보 안내</summary><p class="muted">입력한 ID는 조회를 위해 로컬 서버와 Riot에만 전달됩니다. ID·원본 전적은 디스크에 저장하지 않습니다. 키는 서버 환경 변수로 설정합니다.</p><a href="https://github.com/jinwon25/lol-live-ops-analytics/blob/main/service/README.md" target="_blank" rel="noopener noreferrer">연결 설정·실행 안내 ↗</a></details>
       <p id="riot-error" role="alert" class="error-text"></p>
     </article>
+    <aside class="hero-preview" aria-label="경기 리포트 예시">
+      <div class="hero-preview-head"><strong>리포트 예시</strong><span class="tag">샘플 경기</span></div>
+      <div class="hero-preview-match"><span class="outcome loss">패배</span><div><strong>원딜 · 25분</strong><small>같은 포지션 상대와 비교한 실제 프레임 기준</small></div></div>
+      <ol class="hero-preview-scenes">
+        <li class="is-loss"><span>핵심 전환 장면</span><strong>15:00 → 16:00 · 골드 격차 −863G</strong><small>이 구간 내 데스 1회 · 리플레이에서 먼저 열어볼 1분</small></li>
+        <li class="is-warn"><span>귀환과 골드 사용</span><strong>16:00–19:00 · 1,500G 이상 보유</strong><small>귀환하지 못한 이유(웨이브·교전·오브젝트) 확인</small></li>
+        <li class="is-brand"><span>다음 판 행동</span><strong>견제하기 전 막타부터 보기</strong><small>행동 노트에 저장하고 다음 경기 뒤 실행 여부 기록</small></li>
+      </ol>
+    </aside>
     <section id="account-summary" class="account-summary" hidden aria-label="조회한 계정 요약"></section>
     <div class="match-workspace"><article class="card match-list-panel"><div class="section-title"><h2>최근 경기</h2><span>솔로듀오</span></div><label class="search-label match-role-control">포지션<select id="recent-role"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></label><div id="riot-matches" aria-live="polite"><p class="muted">Riot ID를 조회하면 경기 목록이 표시됩니다.</p></div><p class="mobile-match-hint muted">경기 목록을 좌우로 넘겨 선택하세요.</p></article>
     <article class="card auto-report-card" id="auto-report-card"><div class="section-title"><div><h2>경기 분석 리포트</h2></div><span class="tag">공식 전적 기반</span></div><div id="auto-report" aria-live="polite"><div class="report-start"><img src="/assets/images/icons/target.svg" alt="" width="28" height="28"><h3>경기를 불러오면 리포트가 열립니다</h3><p>Riot ID를 조회하면 최신 경기의 복기 리포트가 바로 열립니다. AI 점수나 남과의 비교 대신 내 경기에서 다시 볼 장면과 다음 판 행동 하나에 집중합니다.</p><div class="report-start-steps"><div class="report-start-step"><span>STEP 1 · 장면 찾기</span><strong>첫 데스·골드 전환점 확인</strong><p>15분 전 첫 데스 직전 와드 유무, 최대 골드 하락 구간, 오브젝트 1분 전 시야 준비를 시각과 함께 정리합니다.</p></div><div class="report-start-step"><span>STEP 2 · 내 유형 알기</span><strong>최근 5~10경기 플레이 유형</strong><p>팀 내 비중 5축으로 나의 평소 유형(캐리·앞선·시야·보조)과 포지션별 보완 포인트를 한눈에 확인합니다.</p></div><div class="report-start-step"><span>STEP 3 · 습관 만들기</span><strong>다음 판 행동 1개 기록·추적</strong><p>이번 경기에서 고른 행동 하나를 브라우저 노트에 저장하고, 다음 경기 뒤 시도 여부와 실행률을 추적합니다.</p></div></div></div></div></article>
     </div>
+    <section id="starter-pools" class="starter-pools" aria-labelledby="starter-pools-heading" hidden>
+      <div class="section-title"><h2 id="starter-pools-heading">포지션별 아브실골 3챔프 풀</h2><span>밴 걱정이 적고 숙련 곡선이 완만한 고정 풀</span></div>
+      <div id="starter-pool-grid" class="starter-pool-grid"></div>
+      <p class="muted starter-pool-caveat">경기 당시 티어가 없는 KR 시즌 16 다패치 표본·Riot 공식 난이도·실버 시드 밴률을 결합한 참고 풀입니다. 동티어 승률 순위가 아닙니다.</p>
+    </section>
+    <section id="account-insights" class="account-insights" hidden aria-labelledby="account-insights-heading"></section>
     <article class="card notebook">
       <div class="section-title"><h2 id="practice-log-heading" tabindex="-1">연습 행동과 결과</h2><span id="note-count">0 / 10개</span></div>
       <p id="practice-summary" class="practice-progress muted" aria-live="polite" hidden></p>
