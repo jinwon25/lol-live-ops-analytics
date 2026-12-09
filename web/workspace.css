@@ -1253,3 +1253,56 @@ select:not([multiple]):not([size]) {
   .skill-meta-row { margin-left:0; }
   .skill-row p { padding-left:0; }
 }
+
+/* ===== 통합 로컬 LLM 아브실골 AI 코치 (3줄 브리핑 · 등반 처방전 · DB Q&A) ===== */
+.ai-mode-badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:4px; background:var(--surface-raised); border:1px solid var(--line); color:var(--muted); font-size:12px; font-weight:500; white-space:nowrap; }
+.ai-mode-badge.is-llm { background:var(--brand-tint); border-color:var(--brand-border); color:var(--brand-ink); font-weight:600; }
+
+.ai-brief-band { padding:4px 0 20px; margin-bottom:18px; border-bottom:1px solid var(--line); display:grid; gap:12px; }
+.ai-loading-line { margin:0; font-size:13px; }
+.ai-brief-head { display:flex; align-items:center; justify-content:space-between; gap:8px 14px; flex-wrap:wrap; }
+.ai-brief-title { display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ai-brief-title h3 { margin:0; font-size:16px; font-weight:600; color:var(--ink); }
+.ai-brief-headline { margin:0; font-size:15px; font-weight:600; color:var(--ink); line-height:1.55; }
+.ai-brief-list { margin:0; padding-left:18px; display:grid; gap:8px; font-size:13.5px; line-height:1.65; color:var(--secondary); }
+.ai-brief-action { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--line); }
+.ai-brief-action p { margin:0; font-size:13.5px; color:var(--ink); line-height:1.55; flex:1 1 260px; }
+.ai-brief-action p strong { color:var(--gold-ink); font-weight:600; }
+.ai-brief-action .secondary-btn { min-height:36px; padding:0 14px; font-size:12.5px; }
+
+.ai-fact-chips { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.ai-fact-chip { display:inline-flex; align-items:center; padding:3px 8px; border-radius:4px; background:var(--surface-input); border:1px solid var(--line); font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+.ai-climb-card { flex-basis:100%; width:100%; padding:22px 26px; border-radius:var(--radius-card); background:var(--surface); border:1px solid var(--line); display:grid; gap:16px; }
+.ai-climb-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.ai-climb-col { display:grid; gap:5px; align-content:start; }
+.ai-climb-col small { font-size:12px; font-weight:600; color:var(--gold-ink); }
+.ai-climb-col p { margin:0; font-size:13.5px; line-height:1.6; color:var(--ink); }
+
+.ai-coach-qa { margin-top:20px; display:grid; gap:14px; }
+.ai-qa-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.ai-qa-head h2 { margin:0 0 4px; font-size:17px; font-weight:600; color:var(--ink); }
+.ai-qa-head p { margin:0; font-size:13px; }
+.ai-qa-status-wrap { display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ai-qa-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.ai-qa-chip { min-height:34px; padding:6px 12px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); color:var(--secondary); font-size:12.5px; cursor:pointer; }
+.ai-qa-chip:hover { border-color:var(--brand-border); color:var(--ink); background:var(--surface-hover); }
+.ai-qa-chip.is-match { border-color:var(--gold-border); color:var(--gold-ink); }
+.ai-qa-form { display:flex; gap:10px; align-items:stretch; }
+.ai-qa-form input { flex:1 1 auto; min-height:42px; height:42px; font-size:13.5px; }
+.ai-qa-form button { flex-shrink:0; min-height:42px; padding:0 18px; }
+.ai-qa-answer { padding:16px 0 0; border-top:1px solid var(--line); display:grid; gap:10px; }
+.ai-qa-answer-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.ai-qa-answer-head strong { font-size:14.5px; color:var(--ink); }
+.ai-qa-answer > p { margin:0; font-size:13.5px; line-height:1.65; color:var(--secondary); }
+.ai-qa-setup { padding-top:4px; }
+.ai-qa-setup summary { font-size:12.5px; color:var(--muted); cursor:pointer; }
+.ai-qa-setup p { margin:8px 0; font-size:12.5px; }
+.ai-qa-setup code { display:inline-block; padding:6px 10px; border-radius:6px; background:var(--surface-input); border:1px solid var(--line); font-size:12.5px; color:var(--ink); }
+
+@media (max-width: 760px) {
+  .ai-climb-card { padding:18px 16px; }
+  .ai-climb-summary { grid-template-columns:1fr; gap:14px; }
+  .ai-qa-form { flex-direction:column; }
+  .ai-qa-form button { width:100%; }
+}

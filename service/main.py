@@ -19,9 +19,18 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
+from service.ai_coach import (
+    AskCoachInput,
+    ClimbPlanInput,
+    MatchBriefInput,
+    answer_coach_question,
+    generate_climb_plan,
+    generate_match_brief,
+)
 from service.champion_details import abilities
 from service.config import get_settings
 from service.demo import DEMO_GAME_NAME, DEMO_TAG_LINE, DemoGateway
+from service.llm_client import llm_client
 from service.evidence import (
     SCOPE,
     answer,
@@ -160,12 +169,14 @@ async def lifespan(application: FastAPI):
         application.state.redis_client = redis_client
         gateway.set_client(shared_http_client)
         coach.set_client(shared_http_client)
+        llm_client.set_client(shared_http_client)
         try:
             yield
         finally:
             gateway.set_client(None)
             gateway.set_redis(None)
             coach.set_client(None)
+            llm_client.set_client(None)
             if redis_client is not None:
                 try:
                     await redis_client.aclose()
@@ -217,7 +228,8 @@ async def guard_personal_api(request: Request, call_next):
     started_at = time.perf_counter()
     try:
         is_review_sync = request.url.path.startswith('/api/reviews/sync')
-        if request.url.path.startswith('/api/riot/') or is_review_sync:
+        is_ai_route = request.url.path.startswith('/api/ai/')
+        if request.url.path.startswith('/api/riot/') or is_review_sync or is_ai_route:
             current_settings = get_settings()
             origin = request.headers.get('origin')
             normalized_origin = origin.rstrip('/') if origin else None
@@ -353,6 +365,31 @@ async def local_coach(request: CoachInput):
             503,
             '로컬 모델 실행 환경을 확인해주세요. 기본 리포트는 계속 사용할 수 있습니다.',
         ) from None
+
+
+@app.get('/api/ai/status')
+async def ai_coach_status():
+    return JSONResponse(await llm_client.status(), headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/api/ai/match-brief')
+async def ai_match_brief(request: MatchBriefInput):
+    result = await generate_match_brief(request, llm_client)
+    return JSONResponse(result, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/api/ai/climb-plan')
+async def ai_climb_plan(request: ClimbPlanInput):
+    result = await generate_climb_plan(request, llm_client)
+    return JSONResponse(result, headers={'Cache-Control': 'no-store'})
+
+
+@app.post('/api/ai/ask')
+async def ai_ask_coach(request: AskCoachInput):
+    if request.champion_id and request.champion_id not in catalogue_by_id():
+        raise HTTPException(404, '공식 목록에 없는 챔피언입니다.')
+    result = await answer_coach_question(request, llm_client)
+    return JSONResponse(result, headers={'Cache-Control': 'no-store'})
 
 
 class RiotLookup(BaseModel):

@@ -662,6 +662,7 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   const insights = $('account-insights');
   insights.replaceChildren();
   const cards = [
+    window.AICoach?.mountClimbPlan?.(data),
     renderStyleProfile(data.style_profile, data.items),
     renderWinLossSelfDiff(data.items),
     renderLowEloPoolCard(data.style_profile, data.items),

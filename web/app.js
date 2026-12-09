@@ -1126,6 +1126,7 @@ function renderAutoReport(item, peers = []) {
 
   const matchupCard = typeof renderLaneMatchupCard === 'function' ? renderLaneMatchupCard(item) : null;
   if (matchupCard) overviewPane.append(matchupCard);
+  window.AICoach?.mountMatchBrief?.(overviewPane, item, sequence);
   const bento = node('div', undefined, teamShares ? 'overview-bento-grid report-insights' : 'overview-bento-single report-insights');
   if (teamShares) {
     const rightStack = node('div', undefined, 'overview-action-stack');

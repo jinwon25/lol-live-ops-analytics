@@ -19,6 +19,7 @@
   <script defer src="/assets/app.js"></script>
   <script defer src="/assets/match_views.js"></script>
   <script defer src="/assets/insights.js"></script>
+  <script defer src="/assets/ai_coach.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 이동</a>
@@ -107,6 +108,7 @@
     <p id="champion-hint" class="muted">챔피언을 선택하면 공식 정보와 과거 집계를 볼 수 있습니다.</p>
     <div class="explorer-layout"><div id="champion-list" class="champion-list" aria-label="챔피언 목록"></div><article id="champion-detail" class="card detail" aria-live="polite" hidden></article></div>
     </div>
+    <section id="ai-coach-qa" class="card ai-coach-qa" aria-labelledby="ai-coach-heading"></section>
     <details class="reference-drawer"><summary>공개 데이터와 과거 분석 <span>공개 경기 흐름 · 자료 출처</span></summary>
     <article class="card public-flow-card"><div class="section-title"><div><h2>공개 경기 흐름</h2><p class="muted">2023년 팀 단위 표본 · 현재 개인 평가와 별개의 참고 자료</p></div><span class="tag">공개 표본</span></div><p id="public-data-status" class="muted" role="status">공개 자료 확인 중</p><div id="public-flow-content" hidden><label class="search-label" for="public-phase">종료 경기 길이에 따른 시점</label><select id="public-phase"><option value="20">경기 길이의 20%</option><option value="40">경기 길이의 40%</option><option value="60">경기 길이의 60%</option><option value="80">경기 길이의 80%</option></select><div id="public-flow-metrics" class="metrics"></div><p class="muted">당시 블루팀 골드 우위에 따른 최종 승률 · 실제 관측이며 실시간 예측값이 아닙니다.</p><div id="public-flow-table" class="table-scroll" aria-live="polite"></div><p class="muted">종료 길이를 기준으로 시점을 나누므로 고정 10분·15분 통계와 다릅니다. 지역·패치·개별 티어·챔피언 정보가 없어 현재 KR 개인 백분위에 사용하지 않습니다.</p><button class="text-button" data-open="review">내 경기 복기 열기 ↗</button><details class="public-provenance"><summary>출처·집계 기준·이용 조건</summary><div id="public-flow-source"></div></details></div><details class="public-source-drawer"><summary>조사한 데이터 출처와 적용 범위</summary><div id="public-data-sources"></div></details></article>
     <div class="section-title"><h2>참고 분석 · 2025년 EUN 표본</h2><span>내 전적과 별개의 분석 자료</span></div>
