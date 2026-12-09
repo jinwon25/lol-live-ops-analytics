@@ -823,7 +823,7 @@ select:not([multiple]):not([size]) {
 .habit-quick-toggle { display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:4px 10px; border-radius:6px; border:1px solid var(--line-strong); background:var(--surface-input); color:var(--secondary); font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; }
 .habit-quick-toggle:hover { border-color:rgba(76,195,138,0.45); color:var(--ink); }
 .habit-quick-toggle.is-tried { background:rgba(76,195,138,0.12); border-color:rgba(76,195,138,0.36); color:var(--positive); }
-.practice-status-select { min-height:32px !important; padding:4px 8px; border-radius:6px; font-size:12px; }
+.practice-status-select { min-height:32px !important; padding:4px 40px 4px 8px; border-radius:6px; font-size:12px; }
 .practice-status-select.is-tried { border-color:rgba(76,195,138,0.36); color:var(--positive); }
 .practice-status-select.is-missed { border-color:var(--loss-border); color:var(--loss-ink); }
 

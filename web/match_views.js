@@ -1321,6 +1321,7 @@ async function renderMatchFlow(box, item, sequence) {
       box.append(node('p', '표시할 타임라인 프레임이 없습니다.', 'empty-state'));
       return;
     }
+    window.AICoach?.updateMatchBriefTimeline?.(item, data, sequence);
     const practice = renderEvidencePractice(item.role, data);
     const turning = renderTurningPoints(data);
     if (practice && turning) {

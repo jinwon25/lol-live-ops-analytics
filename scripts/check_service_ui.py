@@ -195,7 +195,7 @@ def main():
             page.locator('#tab-overview').click()
             page.wait_for_function("document.querySelectorAll('#session-list li').length === 8")
             assert page.locator('.analysis-layout').evaluate(
-                '(report)=>report.nextElementSibling.classList.contains("board-layout")'
+                '(report)=>report.previousElementSibling.classList.contains("board-layout")'
             ), '분석의 시각·DOM 순서 일치'
             page.locator('#comparison-group').select_option('KR|RANKED_SOLO|16.19|GOLD|Ezreal|BOT')
             assert page.locator('#self-comparison table').count() == 1
@@ -618,7 +618,7 @@ def main():
             page.wait_for_function(
                 "(()=>{const i=document.querySelector('#champion-list img');return i.src.startsWith('https://ddragon.leagueoflegends.com/') && i.complete && i.naturalWidth>0 && !i.hidden})()"
             )
-            assert page.locator('#champion-list button').inner_text() == '이즈리얼'
+            assert page.locator('#champion-list button .champion-grid-name').inner_text() == '이즈리얼'
             # 양쪽 경로 모두 실패해도 이름과 선택은 보존하고 재시도를 반복하지 않는다.
             page.unroute(official_portrait)
             page.route(official_portrait, lambda route: route.abort())
@@ -661,13 +661,13 @@ def main():
             assert marksman.get_attribute('aria-pressed') == 'true'
             assert marksman.evaluate('(el)=>el===document.activeElement'), '필터 선택 후 키보드 초점을 보존'
             assert page.locator('#champion-class').input_value() == 'Marksman'
-            assert page.locator('#champion-list button').inner_text() == '이즈리얼'
+            assert page.locator('#champion-list button .champion-grid-name').inner_text() == '이즈리얼'
             page.locator('.champion-filter[data-category=Fighter]').click()
             assert '검색 결과가 없습니다.' in page.locator('#champion-list').inner_text()
             page.set_viewport_size({'width': 390, 'height': 844})
             page.locator('#champion-class').select_option('Marksman')
             assert marksman.get_attribute('aria-pressed') == 'true'
-            assert page.locator('#champion-list button').inner_text() == '이즈리얼'
+            assert page.locator('#champion-list button .champion-grid-name').inner_text() == '이즈리얼'
             page.locator('#champion-search').fill('')
             page.locator('#champion-class').select_option('')
             page.locator('#tab-review').click()

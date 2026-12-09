@@ -175,7 +175,9 @@ class LocalLLMClientAndAICoachTests(unittest.IsolatedAsyncioTestCase):
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(offline)) as http_client:
             offline_client = LocalLLMClient(http_client=http_client)
-            plan = await generate_climb_plan(ClimbPlanInput.model_validate(sample_climb_payload()), client=offline_client)
+            plan = await generate_climb_plan(
+                ClimbPlanInput.model_validate(sample_climb_payload()), client=offline_client
+            )
             self.assertEqual(plan['mode'], 'grounded_summary')
             self.assertIn('이즈리얼', plan['pool_plan'])
             self.assertEqual(len(plan['focus_points']), 3)
@@ -228,3 +230,154 @@ class LocalLLMClientAndAICoachTests(unittest.IsolatedAsyncioTestCase):
                     headers={'Origin': 'https://evil.example.com'},
                 )
                 self.assertEqual(bad_origin.status_code, 403)
+
+    async def test_llama_server_custom_url_and_error_guards(self):
+        captured: list[dict] = []
+
+        def mock_llama(request: httpx.Request) -> httpx.Response:
+            if request.url.path == '/api/tags':
+                raise httpx.ConnectError('ollama offline')
+            if request.url.path == '/health':
+                return httpx.Response(200, json={'status': 'ok'})
+            if request.url.path == '/v1/chat/completions':
+                captured.append(json.loads(request.content.decode('utf-8')))
+                return httpx.Response(
+                    200,
+                    json={
+                        'choices': [
+                            {
+                                'message': {
+                                    'content': json.dumps(
+                                        {
+                                            'diagnosis': '최근 연패 구간에서 초반 데스를 줄이는 게 핵심입니다.',
+                                            'pool_plan': '징크스와 미스 포츈 2챔프로 고정해 보세요.',
+                                            'focus_points': ['15분 전 귀환 타이밍 고정', '오브젝트 1분 전 시야 확보'],
+                                            'habit': '1,500G 모이면 웨이브 밀고 바로 귀환하기',
+                                        },
+                                        ensure_ascii=False,
+                                    )
+                                }
+                            }
+                        ]
+                    },
+                )
+            return httpx.Response(404)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(mock_llama)) as http_client:
+            client = LocalLLMClient(http_client=http_client)
+            st = await client.status()
+            self.assertTrue(st['available'])
+            self.assertEqual(st['provider'], 'llama_server')
+
+            plan = await generate_climb_plan(ClimbPlanInput.model_validate(sample_climb_payload()), client=client)
+            self.assertEqual(plan['mode'], 'local_llm')
+            self.assertEqual(plan['provider'], 'llama_server')
+            self.assertEqual(captured[-1]['chat_template_kwargs'], {'enable_thinking': False})
+            client.clear_cache()
+
+        # Non-loopback LOCAL_LLM_URL override must be rejected for privacy safety
+        with patch.dict('os.environ', {'LOCAL_LLM_URL': 'https://api.example.com'}, clear=False):
+            client = LocalLLMClient()
+            self.assertIsNone(await client.discover_backend())
+
+        # Custom loopback OpenAI-compatible /v1/models discovery
+        def mock_openai(request: httpx.Request) -> httpx.Response:
+            if request.url.path == '/v1/models':
+                return httpx.Response(200, json={'data': [{'id': 'qwen2.5:7b-instruct'}]})
+            if request.url.path == '/v1/chat/completions':
+                return httpx.Response(
+                    200,
+                    json={
+                        'choices': [
+                            {
+                                'message': {
+                                    'content': json.dumps(
+                                        {
+                                            'answer': '브라이어는 실버 정글에서 높은 승률과 안정적인 교전력을 보여줍니다.',
+                                            'action_tip': '첫 6레벨 전 무리한 카정을 피하고 풀캠프 후 바위게를 챙겨 보세요.',
+                                        },
+                                        ensure_ascii=False,
+                                    )
+                                }
+                            }
+                        ]
+                    },
+                )
+            return httpx.Response(404)
+
+        with patch.dict('os.environ', {'LOCAL_LLM_URL': 'http://127.0.0.1:9000'}, clear=False):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(mock_openai)) as http_client:
+                client = LocalLLMClient(http_client=http_client)
+                qa = await answer_coach_question(AskCoachInput(question='브라이어 정글 운영 어때?'), client=client)
+                self.assertEqual(qa['mode'], 'local_llm')
+                self.assertEqual(qa['provider'], 'custom_local')
+                self.assertEqual(qa['model'], 'qwen2.5:7b-instruct')
+
+    async def test_grounded_fallback_variants_for_brief_climb_and_rag(self):
+        def offline(_request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError('offline')
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(offline)) as http_client:
+            client = LocalLLMClient(http_client=http_client)
+
+            # Win match without timeline falls back cleanly to opponent/control ward/CS bullets
+            win_brief = await generate_match_brief(
+                MatchBriefInput.model_validate(
+                    {
+                        'champion_id': 'MissFortune',
+                        'champion_name': '미스 포츈',
+                        'role': 'BOT',
+                        'win': True,
+                        'duration_minutes': 28.0,
+                        'kills': 9,
+                        'deaths': 2,
+                        'assists': 11,
+                        'control_wards_bought': 0,
+                        'cs_per_minute': 6.4,
+                        'damage_share': 0.29,
+                        'lane_opponent': {'champion_name': '징크스', 'gold_diff': 1800, 'cs_diff': 25},
+                    }
+                ),
+                client=client,
+            )
+            self.assertEqual(win_brief['mode'], 'grounded_summary')
+            self.assertEqual(len(win_brief['bullets']), 3)
+            self.assertIn('제어 와드', ' '.join(win_brief['bullets']))
+
+            # Wide champion pool + death gap branch
+            wide_plan = await generate_climb_plan(
+                ClimbPlanInput.model_validate(
+                    {
+                        'primary_role': 'TOP',
+                        'games': 10,
+                        'wins': 6,
+                        'losses': 4,
+                        'loss_streak': 0,
+                        'unique_champions': 8,
+                        'win_avg_deaths': 3.0,
+                        'loss_avg_deaths': 6.5,
+                    }
+                ),
+                client=client,
+            )
+            self.assertIn('분산', wide_plan['pool_plan'])
+            self.assertIn('데스', wide_plan['diagnosis'])
+
+            # Match-specific Q&A, caution Q&A, and general fallback Q&A
+            match_qa = await answer_coach_question(
+                AskCoachInput(
+                    question='방금 판 왜 졌는지 복기해줘',
+                    match_context=MatchBriefInput.model_validate(sample_brief_payload()),
+                ),
+                client=client,
+            )
+            self.assertIn('6:30', match_qa['answer'])
+
+            caution_qa = await answer_coach_question(
+                AskCoachInput(question='원딜에서 피할 주의 픽과 운영 팁 알려줘'), client=client
+            )
+            self.assertIn('주의 픽', caution_qa['answer'])
+
+            general_qa = await answer_coach_question(AskCoachInput(question='아브실골 추천 픽 요약해줘'), client=client)
+            self.assertIn('탑', general_qa['answer'])
+            self.assertTrue(general_qa['sources'])

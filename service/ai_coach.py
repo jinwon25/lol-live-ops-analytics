@@ -165,7 +165,7 @@ def _lookup_champ_in_guide(champion_id: str | None, preferred_role: str | None =
     if not guide:
         return None
     matches: list[dict[str, Any]] = []
-    for role_code, rows in guide.get('tiers_by_role', {}).items():
+    for rows in guide.get('tiers_by_role', {}).values():
         for row in rows:
             if row.get('champion_id') == champion_id:
                 matches.append(row)
@@ -359,9 +359,18 @@ def _deterministic_climb_plan(req: ClimbPlanInput, guide_role: dict[str, Any]) -
     # Diagnosis
     if req.loss_streak >= 3:
         diagnosis = f'최근 {req.loss_streak}연패 구간입니다. 연패 직후 무리한 교전을 멈추고 {role_ko} 기본 템포부터 되찾는 게 우선입니다.'
-    elif req.style_headline and pb.get('best_style') and pb.get('worst_style') and pb['worst_style'] in req.style_headline:
+    elif (
+        req.style_headline
+        and pb.get('best_style')
+        and pb.get('worst_style')
+        and pb['worst_style'] in req.style_headline
+    ):
         diagnosis = f'최근 {req.games}경기에서 {role_ko} 승률이 가장 낮은 {pb["worst_style"]}({pb.get("worst_style_win_rate_pct", 0):.1f}%) 성향이 강하게 나타납니다.'
-    elif req.win_avg_deaths is not None and req.loss_avg_deaths is not None and (req.loss_avg_deaths - req.win_avg_deaths) >= 1.5:
+    elif (
+        req.win_avg_deaths is not None
+        and req.loss_avg_deaths is not None
+        and (req.loss_avg_deaths - req.win_avg_deaths) >= 1.5
+    ):
         diagnosis = f'이긴 판 평균 데스({req.win_avg_deaths:.1f}회)와 진 판 평균 데스({req.loss_avg_deaths:.1f}회) 격차가 커서 초반 생존 관리가 승패를 가르고 있습니다.'
     else:
         win_pct = round((req.wins / max(1, req.wins + req.losses)) * 100)
@@ -585,12 +594,22 @@ def _build_rag_context(req: AskCoachInput) -> tuple[dict[str, Any], list[str]]:
                         for t in tiers[:5]
                     ],
                     'easy_picks': [
-                        {'name': t['champion_ko'], 'tier': t['tier'], 'wr': t['kr_win_rate_pct'], 'diff': t['difficulty']}
+                        {
+                            'name': t['champion_ko'],
+                            'tier': t['tier'],
+                            'wr': t['kr_win_rate_pct'],
+                            'diff': t['difficulty'],
+                        }
                         for t in tiers
                         if t['tier'] in ('S', 'A') and (t.get('difficulty') or 10) <= 3
                     ][:3],
                     'caution_picks': [
-                        {'name': c['champion_ko'], 'wr': c['kr_win_rate_pct'], 'pick': c['kr_pick_rate_pct'], 'diff': c['difficulty']}
+                        {
+                            'name': c['champion_ko'],
+                            'wr': c['kr_win_rate_pct'],
+                            'pick': c['kr_pick_rate_pct'],
+                            'diff': c['difficulty'],
+                        }
                         for c in caution[:3]
                     ],
                     'winning_rule': (pb or {}).get('winning_rule'),
@@ -613,7 +632,9 @@ def _build_rag_context(req: AskCoachInput) -> tuple[dict[str, Any], list[str]]:
         for r in ('TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT'):
             tiers = (guide.get('tiers_by_role') or {}).get(r) or []
             if tiers:
-                summary_by_role[ROLE_KO[r]] = [f'{t["champion_ko"]}({t["tier"]} · {t["kr_win_rate_pct"]:.1f}%)' for t in tiers[:3]]
+                summary_by_role[ROLE_KO[r]] = [
+                    f'{t["champion_ko"]}({t["tier"]} · {t["kr_win_rate_pct"]:.1f}%)' for t in tiers[:3]
+                ]
         rag['all_role_top3'] = summary_by_role
         sources.append('KR 시즌 16 97,000경기 전 포지션 추천 DB')
 
@@ -641,7 +662,11 @@ def _deterministic_coach_answer(req: AskCoachInput, rag: dict[str, Any], sources
     # Champion-specific facts
     for ch in rag.get('champions', []):
         if ch.get('tier'):
-            ban_txt = f', 실버 밴률 {ch["live_silver_ban_rate_pct"]:.1f}%' if ch.get('live_silver_ban_rate_pct') is not None else ''
+            ban_txt = (
+                f', 실버 밴률 {ch["live_silver_ban_rate_pct"]:.1f}%'
+                if ch.get('live_silver_ban_rate_pct') is not None
+                else ''
+            )
             lines.append(
                 f'{ch["name"]}({ch["role"]})은 아브실골 {ch["tier"]}티어(#{ch["rank_in_role"]} · 추천 {ch["suitability_score"]:.1f}점)이며 '
                 f'KR 시즌 16 승률 {ch["kr_win_rate_pct"]:.1f}%{ban_txt}, 조작 난이도 {ch["difficulty"]}/10입니다.'
@@ -666,7 +691,8 @@ def _deterministic_coach_answer(req: AskCoachInput, rag: dict[str, Any], sources
         if rf.get('winning_rule') and not lines:
             lines.append(rf['winning_rule'])
         elif rf.get('failure_trap') and any(k in q for k in ('운영', '어떻게', '팁', '라인전', '버텨', '이기는')):
-            lines.append(rf['winning_rule'])
+            if rf.get('winning_rule'):
+                lines.append(rf['winning_rule'])
             lines.append(f'자주 나오는 실수: {rf["failure_trap"]}')
         if rf.get('habit'):
             action_tip = re.sub(r'^10판\s*(?:고정\s*)?습관:\s*', '', rf['habit']).strip()

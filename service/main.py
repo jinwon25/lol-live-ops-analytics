@@ -30,7 +30,6 @@ from service.ai_coach import (
 from service.champion_details import abilities
 from service.config import get_settings
 from service.demo import DEMO_GAME_NAME, DEMO_TAG_LINE, DemoGateway
-from service.llm_client import llm_client
 from service.evidence import (
     SCOPE,
     answer,
@@ -41,6 +40,7 @@ from service.evidence import (
     review_store,
     rows,
 )
+from service.llm_client import llm_client
 from service.local_coach import CoachInput, coach
 from service.local_coach import runtime_status as coach_status
 from service.low_elo_guide import get_full_guide, get_strategy_playbook, get_tier_list

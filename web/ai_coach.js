@@ -2,6 +2,7 @@
 (() => {
   let aiStatus = { available: false, mode: 'grounded_fallback', model: null, provider: null, description: '' };
   let activeMatchPayload = null;
+  let activeBriefState = null;
   const timelineCache = new Map();
 
   function modeBadge(res) {
@@ -9,14 +10,6 @@
       return node('span', `로컬 AI · ${res.model}`, 'ai-mode-badge is-llm');
     }
     return node('span', '자체 DB 근거 요약', 'ai-mode-badge');
-  }
-
-  async function fetchTimelineCached(ref) {
-    if (!ref) return null;
-    if (timelineCache.has(ref)) return timelineCache.get(ref);
-    const promise = api(`/api/riot/timeline/${encodeURIComponent(ref)}`).catch(() => null);
-    timelineCache.set(ref, promise);
-    return promise;
   }
 
   function buildMatchBriefPayload(item, tl) {
@@ -100,51 +93,65 @@
     }
   }
 
+  async function renderBrief(band, item, tl, sequence) {
+    const payload = buildMatchBriefPayload(item, tl);
+    activeMatchPayload = payload;
+    refreshActiveMatchChip();
+    try {
+      const res = await api('/api/ai/match-brief', payload);
+      if (sequence !== autoReportSequence || !band.isConnected) return;
+      band.replaceChildren();
+      const head = node('div', undefined, 'ai-brief-head');
+      const headLeft = node('div', undefined, 'ai-brief-title');
+      headLeft.append(node('h3', '이번 판 3줄 브리핑'), modeBadge(res));
+      head.append(headLeft);
+      if (Array.isArray(res.grounded_facts) && res.grounded_facts.length) {
+        const facts = node('div', undefined, 'ai-fact-chips');
+        res.grounded_facts.forEach(f => facts.append(node('span', f, 'ai-fact-chip')));
+        head.append(facts);
+      }
+      band.append(head, node('p', res.headline, 'ai-brief-headline'));
+      const list = node('ul', undefined, 'ai-brief-list');
+      (res.bullets || []).forEach(b => list.append(node('li', b)));
+      band.append(list);
+
+      if (res.next_action) {
+        const bar = node('div', undefined, 'ai-brief-action');
+        const txt = node('p');
+        txt.append(node('strong', '다음 판 행동 '), document.createTextNode(res.next_action));
+        const btn = node('button', '+ 습관 담기', 'secondary-btn');
+        btn.type = 'button';
+        btn.addEventListener('click', () => saveHabitWithToast(res.next_action));
+        bar.append(txt, btn);
+        band.append(bar);
+      }
+    } catch {
+      if (band.isConnected && !band.querySelector('.ai-brief-head')) band.remove();
+    }
+  }
+
   function mountMatchBrief(overviewPane, item, sequence) {
     if (!overviewPane || !item?.champion_name || !item?.role) return;
     const band = node('section', undefined, 'ai-brief-band');
     band.setAttribute('aria-label', '이번 판 3줄 브리핑');
     band.append(node('p', '이번 판 핵심 장면을 정리하고 있습니다…', 'muted ai-loading-line'));
     overviewPane.prepend(band);
+    activeBriefState = { band, item, sequence };
+    const cachedTl = item.timeline_ref ? timelineCache.get(item.timeline_ref) || null : null;
+    renderBrief(band, item, cachedTl, sequence);
+  }
 
-    (async () => {
-      const tl = item.timeline_ref ? await fetchTimelineCached(item.timeline_ref) : null;
-      if (sequence !== autoReportSequence || !band.isConnected) return;
-      const payload = buildMatchBriefPayload(item, tl);
-      activeMatchPayload = payload;
-      refreshActiveMatchChip();
-      try {
-        const res = await api('/api/ai/match-brief', payload);
-        if (sequence !== autoReportSequence || !band.isConnected) return;
-        band.replaceChildren();
-        const head = node('div', undefined, 'ai-brief-head');
-        const headLeft = node('div', undefined, 'ai-brief-title');
-        headLeft.append(node('h3', '이번 판 3줄 브리핑'), modeBadge(res));
-        head.append(headLeft);
-        if (Array.isArray(res.grounded_facts) && res.grounded_facts.length) {
-          const facts = node('div', undefined, 'ai-fact-chips');
-          res.grounded_facts.forEach(f => facts.append(node('span', f, 'ai-fact-chip')));
-          head.append(facts);
-        }
-        band.append(head, node('p', res.headline, 'ai-brief-headline'));
-        const list = node('ul', undefined, 'ai-brief-list');
-        (res.bullets || []).forEach(b => list.append(node('li', b)));
-        band.append(list);
-
-        if (res.next_action) {
-          const bar = node('div', undefined, 'ai-brief-action');
-          const txt = node('p');
-          txt.append(node('strong', '다음 판 행동 '), document.createTextNode(res.next_action));
-          const btn = node('button', '+ 습관 담기', 'secondary-btn');
-          btn.type = 'button';
-          btn.addEventListener('click', () => saveHabitWithToast(res.next_action));
-          bar.append(txt, btn);
-          band.append(bar);
-        }
-      } catch {
-        if (band.isConnected) band.remove();
-      }
-    })();
+  function updateMatchBriefTimeline(item, tl, sequence) {
+    if (!item?.timeline_ref || !tl?.available) return;
+    timelineCache.set(item.timeline_ref, tl);
+    if (
+      activeBriefState
+      && activeBriefState.band.isConnected
+      && activeBriefState.sequence === sequence
+      && activeBriefState.item === item
+    ) {
+      renderBrief(activeBriefState.band, item, tl, sequence);
+    }
   }
 
   function mountClimbPlan(data) {
@@ -412,6 +419,6 @@
     checkStatus();
   }
 
-  window.AICoach = { checkStatus, mountMatchBrief, mountClimbPlan, initCoachQA };
+  window.AICoach = { checkStatus, mountMatchBrief, updateMatchBriefTimeline, mountClimbPlan, initCoachQA };
   initCoachQA();
 })();
