@@ -195,7 +195,7 @@ def main():
             page.locator('#tab-overview').click()
             page.wait_for_function("document.querySelectorAll('#session-list li').length === 8")
             assert page.locator('.analysis-layout').evaluate(
-                '(report)=>report.previousElementSibling.classList.contains("board-layout")'
+                '(report)=>report.nextElementSibling.classList.contains("board-layout")'
             ), '분석의 시각·DOM 순서 일치'
             page.locator('#comparison-group').select_option('KR|RANKED_SOLO|16.19|GOLD|Ezreal|BOT')
             assert page.locator('#self-comparison table').count() == 1
@@ -886,7 +886,7 @@ def main():
             )
             timeline_deaths[:] = [18]
             page.locator('#recent-role').select_option('TOP')
-            assert '해당 포지션 경기가 없습니다' in page.locator('#auto-report').inner_text()
+            assert '선택한 필터 조건에 맞는 경기가 없습니다' in page.locator('#auto-report').inner_text()
             page.locator('#recent-role').select_option('')
             assert page.locator('.match-select[aria-pressed=true]').count() == 1
             page.get_by_role('button', name='첫 15분 복기 장면 보기', exact=True).click()

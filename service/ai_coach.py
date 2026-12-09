@@ -674,7 +674,9 @@ def _deterministic_coach_answer(req: AskCoachInput, rag: dict[str, Any], sources
             if ch.get('kr_trap_watch'):
                 lines.append(f'{ch["name"]}은 인기가 높지만 손이 많이 가고 평균 승률이 낮은 주의 픽입니다.')
         else:
-            lines.append(f'{ch["name"]}은 현재 KR 97,000경기 주력 티어 집계 표본이 적어 도감 기본 능력치와 스킬 구성을 함께 참고하세요.')
+            lines.append(
+                f'{ch["name"]}은 현재 KR 97,000경기 주력 티어 집계 표본이 적어 도감 기본 능력치와 스킬 구성을 함께 참고하세요.'
+            )
 
     # Role-specific facts
     for rf in rag.get('roles', []):
@@ -682,7 +684,9 @@ def _deterministic_coach_answer(req: AskCoachInput, rag: dict[str, Any], sources
         wants_caution = any(k in q for k in ('주의', '피할', '함정', '저승률', '대신'))
         picks = rf['easy_picks'] if (wants_easy and rf.get('easy_picks')) else rf['top_picks'][:3]
         if picks:
-            pick_str = ', '.join(f'{p["name"]}({p["tier"]}티어 · 승률 {p["wr"]:.1f}% · 난이도 {p["diff"]})' for p in picks)
+            pick_str = ', '.join(
+                f'{p["name"]}({p["tier"]}티어 · 승률 {p["wr"]:.1f}% · 난이도 {p["diff"]})' for p in picks
+            )
             label = '익히기 쉬운 추천 픽' if wants_easy else '아브실골 상위 추천 픽'
             lines.append(f'{rf["role_ko"]} {label}은 {pick_str}입니다.')
         if wants_caution and rf.get('caution_picks'):

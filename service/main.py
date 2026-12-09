@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -307,6 +307,7 @@ async def guard_personal_api(request: Request, call_next):
             '/assets/workspace.css',
             '/assets/insights.js',
             '/assets/match_views.js',
+            '/assets/ai_coach.js',
         }:
             # Ensure active browser tabs re-validate static UI assets on reload.
             response.headers['Cache-Control'] = 'no-cache'
@@ -530,9 +531,14 @@ def _cached_overview() -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
+def _cached_overview_bytes() -> bytes:
+    return json.dumps(_cached_overview(), ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+
+
 @app.get('/api/overview')
 async def overview():
-    return _cached_overview()
+    return Response(content=_cached_overview_bytes(), media_type='application/json')
 
 
 @app.get('/api/champions')

@@ -1165,7 +1165,6 @@ select:not([multiple]):not([size]) {
 .champ-skills-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
 .champ-skills-head h3 { margin:0; font-size:15px; font-weight:600; color:var(--ink); }
 .champ-skills-head a { font-size:12.5px; }
-.champion-quick-filters { display:none !important; }
 .champ-score-details { padding-top:2px; }
 .champ-score-details > summary { font-size:12.5px; font-weight:500; color:var(--muted); cursor:pointer; padding:4px 0; }
 .champ-score-details[open] > summary { color:var(--ink); margin-bottom:12px; }
