@@ -40,11 +40,17 @@ async def abilities(champion_id):
                 filename = spell.get('image', {}).get('full', '')
                 valid = bool(re.fullmatch(r'[A-Za-z0-9_.-]+\.png', filename))
                 folder = 'passive' if hotkey == 'P' else 'spell'
+                cooldown = str(spell.get('cooldownBurn') or '').strip()
+                cost = str(spell.get('costBurn') or '').strip()
+                spell_range = str(spell.get('rangeBurn') or '').strip()
                 skills.append(
                     {
                         'key': hotkey,
                         'name': plain(spell['name']),
                         'description': plain(spell['description']),
+                        'cooldown': cooldown if cooldown and cooldown != '0' else None,
+                        'cost': cost if cost and cost != '0' else None,
+                        'range': spell_range if spell_range and spell_range not in ('0', 'self') else None,
                         'image_url': f'https://ddragon.leagueoflegends.com/cdn/{version}/img/{folder}/{filename}'
                         if valid
                         else None,

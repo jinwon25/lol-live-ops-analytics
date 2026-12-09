@@ -23,7 +23,7 @@
 <body>
 <a class="skip-link" href="#main">본문으로 이동</a>
 <header class="sidebar">
-  <a class="brand" href="/" aria-label="LoL 인사이트 노트 홈"><span class="brand-icon"><img src="/assets/images/icons/notebook.svg" alt="" width="24" height="24"></span><span>인사이트 노트<small>LEAGUE OF LEGENDS</small></span></a>
+  <a class="brand" href="/" aria-label="LoL 인사이트 노트 홈"><span class="brand-icon"><img src="/assets/images/icons/notebook.svg" alt="" width="24" height="24"></span><span>인사이트 노트<small>아브실골 솔로랭크</small></span></a>
   <nav role="tablist" aria-label="서비스 메뉴">
     <button role="tab" id="tab-review" aria-controls="review" aria-selected="true" data-page="review"><img src="/assets/images/icons/swords.svg" alt="" class="nav-icon"><span>전적 검색</span></button>
     <button role="tab" id="tab-overview" aria-controls="overview" aria-selected="false" data-page="overview"><img src="/assets/images/icons/notebook.svg" alt="" class="nav-icon"><span>보관함</span></button>
@@ -34,22 +34,24 @@
 <main id="main" tabindex="-1">
   <div id="error-banner" class="error-banner" role="alert" hidden><span id="error-text"></span><button id="retry">다시 불러오기</button></div>
   <section id="overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
-    <div class="heading board-heading"><div><h1>보관함</h1><p>경기 변화를 확인하고, 다음 행동 하나를 남기세요.</p></div><button class="primary with-icon" data-open="review"><img src="/assets/images/icons/swords.svg" alt="" class="button-icon">전적 불러와 분석하기</button></div>
+    <div class="heading board-heading"><div><h1>보관함</h1><p>저장해 둔 경기 리포트와 다음 판 체크리스트를 모아 봅니다.</p></div><button class="primary with-icon" data-open="review"><img src="/assets/images/icons/swords.svg" alt="" class="button-icon">전적 검색</button></div>
     <div class="metrics" id="overview-metrics"></div>
-    <p id="personal-context" class="muted">이 브라우저에 보관한 리포트와 기존 복기 기록을 확인하세요.</p>
-    <article class="card saved-reports-card">
+    <p id="personal-context" class="muted visually-hidden">이 브라우저에 보관한 리포트와 기존 복기 기록</p>
+    <article class="card saved-reports-card" id="saved-reports-card">
       <div class="section-title"><h2>보관한 경기 리포트</h2><span id="saved-report-count" role="status">0 / 50경기</span></div>
-      <div class="report-library-toolbar">
-        <div><label class="search-label" for="report-search">보관한 리포트 검색</label><input id="report-search" class="search" type="search" aria-keyshortcuts="Control+K Meta+K" maxlength="100" placeholder="챔피언, 포지션, 패치 검색" aria-controls="saved-reports"></div>
-        <button id="export-reports" class="primary with-icon"><img src="/assets/images/icons/download.svg" alt="" class="button-icon">리포트 백업</button>
-      </div>
-      <div class="report-library-filters">
-        <div><label class="search-label" for="report-role">포지션</label><select id="report-role" aria-controls="saved-reports"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></div>
-        <div><label class="search-label" for="report-outcome">경기 결과</label><select id="report-outcome" aria-controls="saved-reports"><option value="">전체 결과</option><option value="win">승리</option><option value="loss">패배</option><option value="unknown">결과 미확인</option></select></div>
-        <button id="reset-report-filters" class="text-button">검색·필터 초기화</button>
+      <div class="report-library-bar">
+        <div class="report-library-toolbar">
+          <div><label class="search-label" for="report-search">보관한 리포트 검색</label><input id="report-search" class="search" type="search" aria-keyshortcuts="Control+K Meta+K" maxlength="100" placeholder="챔피언, 포지션, 패치 검색" aria-controls="saved-reports"></div>
+        </div>
+        <div class="report-library-filters">
+          <div><label class="search-label" for="report-role">포지션</label><select id="report-role" aria-controls="saved-reports"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></div>
+          <div><label class="search-label" for="report-outcome">경기 결과</label><select id="report-outcome" aria-controls="saved-reports"><option value="">전체 결과</option><option value="win">승리</option><option value="loss">패배</option><option value="unknown">결과 미확인</option></select></div>
+          <button id="reset-report-filters" class="text-button">초기화</button>
+          <button id="export-reports" class="secondary-btn with-icon"><img src="/assets/images/icons/download.svg" alt="" class="button-icon">백업</button>
+        </div>
       </div>
       <p class="muted library-storage-note">이 브라우저에만 보관됩니다. 브라우저 데이터를 지우거나 다른 기기로 옮기기 전에 백업하세요.</p>
-      <section class="saved-report-comparison" aria-labelledby="saved-comparison-heading">
+      <section class="saved-report-comparison" id="saved-report-comparison" aria-labelledby="saved-comparison-heading">
         <div class="section-title"><h3 id="saved-comparison-heading">두 경기 비교</h3><button id="clear-report-comparison" class="text-button" disabled>비교 선택 초기화</button></div>
         <p id="report-comparison-status" class="muted" role="status">아래 목록에서 같은 챔피언·포지션·패치의 경기 두 개를 선택하세요.</p>
         <div id="report-comparison"></div>
@@ -63,6 +65,10 @@
         <div class="report-restore-actions"><button id="restore-reports" class="primary" disabled>미리보기 확인 · 리포트 합치기</button><button id="cancel-report-import" class="text-button" hidden>취소</button></div>
         <p id="report-backup-status" class="muted" role="status"></p>
       </details>
+    </article>
+    <article class="card overview-practice-card" id="overview-practice-card" aria-labelledby="overview-practice-heading">
+      <div class="section-title"><h2 id="overview-practice-heading">다음 판 연습 행동</h2><span id="overview-practice-rate" class="tag">원클릭 체크</span></div>
+      <div id="overview-practice-body"></div>
     </article>
     <div class="board-layout">
       <article class="card journal-card"><div class="section-title"><h2>최근 복기 기록</h2><span>최신 경기부터</span></div>
@@ -81,12 +87,23 @@
 
   </section>
   <section id="champions" role="tabpanel" aria-labelledby="tab-champions" hidden>
-    <div class="heading"><h1>챔피언 &amp; 메타</h1><p>현재 패치의 관측 통계와 챔피언 기술 정보를 한곳에서 확인하세요.</p></div>
-    <div class="insight-tabs" role="group" aria-label="챔피언 정보 보기"><button id="show-meta-data" aria-pressed="true">현재 패치 통계</button><button id="show-champion-guide" aria-pressed="false">챔피언 도감</button></div>
-    <section id="meta-panel" class="card meta-panel" aria-labelledby="meta-heading"><div class="section-title"><div><h2 id="meta-heading">현재 패치 · 챔피언 통계</h2><p id="meta-scope" class="muted">공식 경기 표본 확인 중</p></div><span id="meta-freshness" class="tag">표본 기반</span></div><div class="meta-controls"><div class="position-filters" id="meta-roles" role="group" aria-label="포지션 통계"><button data-role="TOP" aria-pressed="false"><img src="/assets/images/positions/TOP.png" alt="" width="16" height="16" class="pos-btn-icon"><span>탑</span></button><button data-role="JUNGLE" aria-pressed="false"><img src="/assets/images/positions/JUNGLE.png" alt="" width="16" height="16" class="pos-btn-icon"><span>정글</span></button><button data-role="MID" aria-pressed="false"><img src="/assets/images/positions/MID.png" alt="" width="16" height="16" class="pos-btn-icon"><span>미드</span></button><button data-role="BOT" aria-pressed="true"><img src="/assets/images/positions/BOT.png" alt="" width="16" height="16" class="pos-btn-icon"><span>원딜</span></button><button data-role="SUPPORT" aria-pressed="false"><img src="/assets/images/positions/SUPPORT.png" alt="" width="16" height="16" class="pos-btn-icon"><span>서포터</span></button></div><label>챔피언 검색<input id="meta-search" type="search" placeholder="챔피언 이름" maxlength="80" aria-keyshortcuts="Control+K Meta+K"></label><label>정렬<select id="meta-sort"><option value="games">많이 선택한 순</option><option value="lower">승률 구간 하한 순</option><option value="win_rate">관측 승률 순</option></select></label><label class="sample-toggle"><input id="meta-minimum" type="checkbox" checked>30회 이상만</label></div><p id="meta-status" class="muted" role="status"></p><div id="meta-highlights" class="meta-highlights"></div><div id="meta-table" class="table-scroll"></div><details class="meta-method"><summary>표본 범위·갱신·통계 읽는 법</summary><div id="meta-method-content"></div></details></section>
+    <div class="heading board-heading">
+      <div><h1>챔피언·메타</h1><p>KR 시즌 16 97,000경기 아브실골 티어표 · 포지션 승리 공식 · 실시간 표본</p></div>
+      <div class="tier-climb-strip is-compact" aria-label="아이언부터 골드 대상">
+        <span class="tier-crest-item"><img src="/assets/images/tiers/IRON.png" alt="" width="22" height="22">아이언</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item"><img src="/assets/images/tiers/BRONZE.png" alt="" width="22" height="22">브론즈</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item"><img src="/assets/images/tiers/SILVER.png" alt="" width="22" height="22">실버</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item is-goal"><img src="/assets/images/tiers/GOLD.png" alt="" width="22" height="22">골드</span>
+      </div>
+    </div>
+    <div class="insight-tabs" role="group" aria-label="챔피언 정보 보기"><button id="show-meta-data" aria-pressed="true">아브실골 추천 · 현재 패치</button><button id="show-champion-guide" aria-pressed="false">챔피언 도감</button></div>
+    <section id="meta-panel" class="card meta-panel" aria-labelledby="meta-heading"><div class="section-title"><div><h2 id="meta-heading">포지션별 티어 · 메타 통계</h2><p id="meta-scope" class="muted">공식 경기 표본 확인 중</p></div><span id="meta-freshness" class="tag">표본 기반</span></div><div class="meta-controls meta-controls-top"><div class="position-filters" id="meta-roles" role="group" aria-label="포지션 통계"><button data-role="TOP" aria-pressed="false"><img src="/assets/images/positions/TOP.png" alt="" width="16" height="16" class="pos-btn-icon"><span>탑</span></button><button data-role="JUNGLE" aria-pressed="false"><img src="/assets/images/positions/JUNGLE.png" alt="" width="16" height="16" class="pos-btn-icon"><span>정글</span></button><button data-role="MID" aria-pressed="false"><img src="/assets/images/positions/MID.png" alt="" width="16" height="16" class="pos-btn-icon"><span>미드</span></button><button data-role="BOT" aria-pressed="true"><img src="/assets/images/positions/BOT.png" alt="" width="16" height="16" class="pos-btn-icon"><span>원딜</span></button><button data-role="SUPPORT" aria-pressed="false"><img src="/assets/images/positions/SUPPORT.png" alt="" width="16" height="16" class="pos-btn-icon"><span>서포터</span></button></div><label class="meta-search-label">챔피언 검색<input id="meta-search" type="search" placeholder="챔피언 이름" maxlength="80" aria-keyshortcuts="Control+K Meta+K"></label></div><section id="low-elo-role-guide" class="low-elo-role-guide" aria-label="아브실골 추천 풀과 포지션 전략" hidden></section><div class="meta-live-head"><div><h3>현재 패치 실시간 표본</h3><p id="meta-status" class="muted" role="status"></p></div><div class="meta-live-controls"><label>정렬<select id="meta-sort"><option value="games">많이 선택한 순</option><option value="lower">승률 구간 하한 순</option><option value="win_rate">관측 승률 순</option></select></label><label class="sample-toggle"><input id="meta-minimum" type="checkbox" checked>30회 이상만</label></div></div><div id="meta-highlights" class="meta-highlights"></div><div id="meta-table" class="table-scroll"></div><details class="meta-method"><summary>표본 범위·갱신·통계 읽는 법</summary><div id="meta-method-content"></div></details></section>
     <div id="champion-guide-panel" hidden>
     <div class="section-title champion-section-heading"><h2>챔피언 도감</h2><span>공식 정적 자료 · 기술 · 관측 통계</span></div>
-    <div class="champion-toolbar"><div><label class="search-label" for="champion-search">챔피언 검색 <kbd class="search-shortcut" aria-hidden="true">Ctrl K</kbd></label><input id="champion-search" class="search" type="search" placeholder="이즈리얼, Ezreal…" maxlength="80" autocomplete="off" aria-keyshortcuts="Control+K Meta+K"></div><div class="champion-category-select"><label class="search-label" for="champion-class">공식 분류</label><select id="champion-class"><option value="">전체 분류</option><option value="Fighter">전사</option><option value="Assassin">암살자</option><option value="Mage">마법사</option><option value="Marksman">원거리</option><option value="Tank">탱커</option><option value="Support">서포터</option></select></div><span id="champion-count" class="muted" role="status"></span><div id="champion-quick-filters" class="champion-quick-filters" role="group" aria-label="공식 분류 빠른 필터"></div></div>
+    <div class="champion-toolbar"><div><label class="search-label" for="champion-search">챔피언 검색 <kbd class="search-shortcut" aria-hidden="true">Ctrl K</kbd></label><input id="champion-search" class="search" type="search" placeholder="이즈리얼, Ezreal…" maxlength="80" autocomplete="off" aria-keyshortcuts="Control+K Meta+K"></div><div class="champion-category-select"><label class="search-label" for="champion-class">공식 분류</label><select id="champion-class"><option value="">전체 분류</option><option value="Fighter">전사</option><option value="Assassin">암살자</option><option value="Mage">마법사</option><option value="Marksman">원거리</option><option value="Tank">탱커</option><option value="Support">서포터</option></select></div><span id="champion-count" class="muted" role="status"></span><div id="champion-role-filters" class="champion-role-filters" role="group" aria-label="포지션 빠른 필터"></div><div id="champion-quick-filters" class="champion-quick-filters" role="group" aria-label="공식 분류 빠른 필터"></div></div>
     <p id="champion-hint" class="muted">챔피언을 선택하면 공식 정보와 과거 집계를 볼 수 있습니다.</p>
     <div class="explorer-layout"><div id="champion-list" class="champion-list" aria-label="챔피언 목록"></div><article id="champion-detail" class="card detail" aria-live="polite" hidden></article></div>
     </div>
@@ -108,53 +125,69 @@
     </details>
   </section>
   <section id="review" role="tabpanel" aria-labelledby="tab-review">
-    <div class="heading board-heading"><div><h1>내 경기에서 다시 볼 장면을 찾아보세요</h1><p>아이언부터 골드까지, 최근 솔로랭크의 첫 데스·골드 전환점·귀환 타이밍을 정리하고 다음 판에 연습할 행동 하나를 고릅니다.</p></div><button class="text-button" data-open="overview">보관한 리포트 보기 →</button></div>
+    <div class="heading board-heading hero-heading-row">
+      <div><h1>아브실골 솔로랭크 전적·복기</h1><p>아이언부터 골드까지 최근 솔로랭크의 라인전 격차, 첫 데스, 귀환 타이밍을 한 번에 확인합니다.</p></div>
+      <div class="tier-climb-strip" aria-label="아이언·브론즈·실버·골드 등반 대상">
+        <span class="tier-crest-item"><img src="/assets/images/tiers/IRON.png" alt="" width="28" height="28">아이언</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item"><img src="/assets/images/tiers/BRONZE.png" alt="" width="28" height="28">브론즈</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item"><img src="/assets/images/tiers/SILVER.png" alt="" width="28" height="28">실버</span>
+        <span class="tier-crest-sep" aria-hidden="true">›</span>
+        <span class="tier-crest-item is-goal"><img src="/assets/images/tiers/GOLD.png" alt="" width="28" height="28">골드</span>
+      </div>
+      <button class="text-button" data-open="overview">보관함 →</button>
+    </div>
     <article class="card notebook riot-card">
       <h2>전적 불러오기</h2><p id="riot-status" class="muted">연결 설정 확인 중</p>
       <form id="riot-form" class="form-grid">
-        <label>Riot ID 게임 이름 <kbd class="search-shortcut" aria-hidden="true">Ctrl K</kbd><input name="game_name" maxlength="70" required autocomplete="off" placeholder="게임 이름 또는 닉네임#KR1" aria-keyshortcuts="Control+K Meta+K"></label>
+        <label>Riot ID <kbd class="search-shortcut" aria-hidden="true">Ctrl K</kbd><input name="game_name" maxlength="70" required autocomplete="off" placeholder="소환사명 또는 닉네임#KR1" aria-keyshortcuts="Control+K Meta+K"></label>
         <label>태그<input name="tag_line" maxlength="16" required autocomplete="off" placeholder="KR1"></label>
-        <label class="match-count-label">조회 범위<select name="count"><option value="5">최근 5경기</option><option value="10" selected>최근 10경기</option></select></label><button type="submit" class="primary wide">전적 분석</button>
+        <label class="match-count-label">범위<select name="count"><option value="5">최근 5경기</option><option value="10" selected>최근 10경기</option></select></label><button type="submit" class="primary wide">전적 검색</button>
       </form>
-      <p class="riot-input-tip muted">팁: <code>닉네임#KR1</code> 형식으로 한 번에 붙여넣어도 태그가 자동 분리됩니다.</p>
-      <details class="connection-help"><summary>전적 연결·개인정보 안내</summary><p class="muted">입력한 ID는 조회를 위해 로컬 서버와 Riot에만 전달됩니다. ID·원본 전적은 디스크에 저장하지 않습니다. 키는 서버 환경 변수로 설정합니다.</p><a href="https://github.com/jinwon25/lol-live-ops-analytics/blob/main/service/README.md" target="_blank" rel="noopener noreferrer">연결 설정·실행 안내 ↗</a></details>
+      <details class="connection-help"><summary>전적 연결·개인정보</summary><p class="muted">입력한 ID는 조회를 위해 로컬 서버와 Riot에만 전달됩니다. ID·원본 전적은 디스크에 저장하지 않습니다. 키는 서버 환경 변수로 설정합니다.</p><a href="https://github.com/jinwon25/lol-live-ops-analytics/blob/main/service/README.md" target="_blank" rel="noopener noreferrer">연결 설정 안내 ↗</a></details>
       <p id="riot-error" role="alert" class="error-text"></p>
     </article>
-    <aside class="hero-preview" aria-label="경기 리포트 예시">
-      <div class="hero-preview-head"><strong>리포트 예시</strong><span class="tag">샘플 경기</span></div>
-      <div class="hero-preview-match"><span class="outcome loss">패배</span><div><strong>원딜 · 25분</strong><small>같은 포지션 상대와 비교한 실제 프레임 기준</small></div></div>
+    <aside class="hero-preview" aria-label="샘플 경기 리포트 미리보기">
+      <div class="hero-preview-bar">
+        <div class="hero-preview-match"><img src="/assets/images/champions/Jinx.png" alt="" width="34" height="34" class="hero-preview-portrait"><span class="outcome loss">패배</span><strong>징크스 · 원딜 · 25분</strong><small>동포지션 상대 프레임 기준</small></div>
+        <div class="hero-preview-head"><span>분석 리포트 예시</span><button id="hero-preview-open" class="text-button" type="button">샘플 바로 열기 →</button></div>
+      </div>
       <ol class="hero-preview-scenes">
-        <li class="is-loss"><span>핵심 전환 장면</span><strong>15:00 → 16:00 · 골드 격차 −863G</strong><small>이 구간 내 데스 1회 · 리플레이에서 먼저 열어볼 1분</small></li>
-        <li class="is-warn"><span>귀환과 골드 사용</span><strong>16:00–19:00 · 1,500G 이상 보유</strong><small>귀환하지 못한 이유(웨이브·교전·오브젝트) 확인</small></li>
-        <li class="is-brand"><span>다음 판 행동</span><strong>견제하기 전 막타부터 보기</strong><small>행동 노트에 저장하고 다음 경기 뒤 실행 여부 기록</small></li>
+        <li class="is-loss"><span>최대 골드 하락</span><strong>15:00 → 16:00 · −863G</strong><small>구간 내 데스 1회 · 먼저 열어볼 1분</small></li>
+        <li class="is-warn"><span>미사용 골드</span><strong>16:00–19:00 · 1,500G+ 보유</strong><small>귀환 지연 구간 자동 표시</small></li>
+        <li class="is-brand"><span>다음 판 체크</span><strong>견제 전 막타 우선</strong><small>원클릭 저장 · 실행률 추적</small></li>
       </ol>
     </aside>
     <section id="account-summary" class="account-summary" hidden aria-label="조회한 계정 요약"></section>
-    <div class="match-workspace"><article class="card match-list-panel"><div class="section-title"><h2>최근 경기</h2><span>솔로듀오</span></div><label class="search-label match-role-control">포지션<select id="recent-role"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></label><div id="riot-matches" aria-live="polite"><p class="muted">Riot ID를 조회하면 경기 목록이 표시됩니다.</p></div><p class="mobile-match-hint muted">경기 목록을 좌우로 넘겨 선택하세요.</p></article>
-    <article class="card auto-report-card" id="auto-report-card"><div class="section-title"><div><h2>경기 분석 리포트</h2></div><span class="tag">공식 전적 기반</span></div><div id="auto-report" aria-live="polite"><div class="report-start"><img src="/assets/images/icons/target.svg" alt="" width="28" height="28"><h3>경기를 불러오면 리포트가 열립니다</h3><p>Riot ID를 조회하면 최신 경기의 복기 리포트가 바로 열립니다. AI 점수나 남과의 비교 대신 내 경기에서 다시 볼 장면과 다음 판 행동 하나에 집중합니다.</p><div class="report-start-steps"><div class="report-start-step"><span>STEP 1 · 장면 찾기</span><strong>첫 데스·골드 전환점 확인</strong><p>15분 전 첫 데스 직전 와드 유무, 최대 골드 하락 구간, 오브젝트 1분 전 시야 준비를 시각과 함께 정리합니다.</p></div><div class="report-start-step"><span>STEP 2 · 내 유형 알기</span><strong>최근 5~10경기 플레이 유형</strong><p>팀 내 비중 5축으로 나의 평소 유형(캐리·앞선·시야·보조)과 포지션별 보완 포인트를 한눈에 확인합니다.</p></div><div class="report-start-step"><span>STEP 3 · 습관 만들기</span><strong>다음 판 행동 1개 기록·추적</strong><p>이번 경기에서 고른 행동 하나를 브라우저 노트에 저장하고, 다음 경기 뒤 시도 여부와 실행률을 추적합니다.</p></div></div></div></div></article>
+    <div class="match-workspace"><article class="card match-list-panel"><div class="section-title"><h2>최근 경기</h2><span>솔로듀오</span></div><label class="search-label match-role-control">포지션<select id="recent-role"><option value="">전체 포지션</option><option value="TOP">탑</option><option value="JUNGLE">정글</option><option value="MID">미드</option><option value="BOT">원딜</option><option value="SUPPORT">서포터</option></select></label><div id="recent-outcome-filters" class="match-outcome-filters" role="group" aria-label="승패 필터"><button type="button" data-outcome="" aria-pressed="true">전체</button><button type="button" data-outcome="win" aria-pressed="false">승리</button><button type="button" data-outcome="loss" aria-pressed="false">패배</button></div><div id="riot-matches" aria-live="polite"><p class="muted">Riot ID를 조회하면 경기 목록이 표시됩니다.</p></div><p class="mobile-match-hint muted">경기 목록을 좌우로 넘겨 선택하세요.</p></article>
+    <article class="card auto-report-card" id="auto-report-card"><div class="section-title"><div><h2>경기 분석 리포트</h2></div><span class="tag">공식 전적</span></div><div id="auto-report" aria-live="polite"><div class="report-start"><p class="muted">Riot ID를 조회하면 최신 경기의 복기 리포트가 열립니다.</p></div></div></article>
     </div>
     <section id="starter-pools" class="starter-pools" aria-labelledby="starter-pools-heading" hidden>
-      <div class="section-title"><h2 id="starter-pools-heading">포지션별 아브실골 3챔프 풀</h2><span>밴 걱정이 적고 숙련 곡선이 완만한 고정 풀</span></div>
+      <div class="section-title"><h2 id="starter-pools-heading">포지션별 추천 3챔프</h2><span>아브실골 기준 · 클릭 시 도감 이동</span></div>
       <div id="starter-pool-grid" class="starter-pool-grid"></div>
-      <p class="muted starter-pool-caveat">경기 당시 티어가 없는 KR 시즌 16 다패치 표본·Riot 공식 난이도·실버 시드 밴률을 결합한 참고 풀입니다. 동티어 승률 순위가 아닙니다.</p>
+      <p class="muted starter-pool-caveat">KR 시즌 16 97,000경기 승률 · 조작 난이도 · 실버 구간 밴률 기준 추천 풀</p>
     </section>
     <section id="account-insights" class="account-insights" hidden aria-labelledby="account-insights-heading"></section>
-    <article class="card notebook">
+    <article class="card notebook practice-board-card">
       <div class="section-title"><h2 id="practice-log-heading" tabindex="-1">연습 행동과 결과</h2><span id="note-count">0 / 10개</span></div>
       <p id="practice-summary" class="practice-progress muted" aria-live="polite" hidden></p>
-      <p class="muted">다음 경기에서 해볼 행동을 하나 기록하세요. 경기 후에는 시도 여부를 직접 남길 수 있습니다. 이 브라우저에 최대 10개를 보관합니다.</p>
-      <form id="note-form"><label class="search-label" for="practice-note">복기 질문 또는 행동 한 가지</label><div class="note-input"><input id="practice-note" name="practice_note" maxlength="200" required autocomplete="off" placeholder="예: 첫 드래곤 전 시야를 확보한 시점과 경로를 되짚기…"><button class="primary" type="submit">기록</button></div></form>
+      <p class="muted practice-lead">자주 놓치는 습관을 눌러 담아 두고 다음 판이 끝난 뒤 체크해 보세요.</p>
+      <div id="quick-habit-chips" class="quick-habit-chips" role="group" aria-label="추천 습관 빠른 추가"></div>
       <ul id="practice-list"></ul><p id="note-status" role="status" class="muted"></p>
       <button id="undo-note-delete" class="text-button" hidden>방금 삭제한 행동 노트 되돌리기</button>
-      <details class="report-backup note-backup"><summary>행동 노트 백업·복원</summary>
-        <p class="muted">행동 노트만 JSON으로 보관합니다. 경기 리포트·기존 복기·초안과는 별도입니다. 파일은 서버에 전송하지 않습니다.</p>
-        <button id="export-notes" class="text-button">행동 노트 JSON 내보내기</button>
-        <label class="search-label" for="import-notes">복원할 행동 노트 백업 (최대 16KB)</label><input id="import-notes" name="notes_backup" type="file" accept=".json,application/json">
-        <p id="note-import-preview" class="muted" role="status"></p>
-        <div class="report-restore-actions"><button id="restore-notes" class="primary" disabled>미리보기 확인 · 노트 합치기</button><button id="cancel-note-import" class="text-button" hidden>취소</button></div>
-        <p id="note-backup-status" class="muted" role="status"></p>
-      </details>
-      <button id="clear-notes" class="text-button">행동 노트 전체 지우기</button>
+      <form id="note-form" class="note-custom-form"><label class="visually-hidden" for="practice-note">복기 질문 또는 행동 한 가지</label><div class="note-input"><input id="practice-note" name="practice_note" maxlength="200" required autocomplete="off" placeholder="직접 추가 (선택)"><button class="secondary-btn" type="submit">추가</button></div></form>
+      <div class="note-card-footer">
+        <details class="report-backup note-backup"><summary>행동 노트 백업·복원</summary>
+          <p class="muted">행동 노트만 JSON으로 보관합니다. 경기 리포트·기존 복기·초안과는 별도입니다. 파일은 서버에 전송하지 않습니다.</p>
+          <button id="export-notes" class="text-button">행동 노트 JSON 내보내기</button>
+          <label class="search-label" for="import-notes">복원할 행동 노트 백업 (최대 16KB)</label><input id="import-notes" name="notes_backup" type="file" accept=".json,application/json">
+          <p id="note-import-preview" class="muted" role="status"></p>
+          <div class="report-restore-actions"><button id="restore-notes" class="primary" disabled>미리보기 확인 · 노트 합치기</button><button id="cancel-note-import" class="text-button" hidden>취소</button></div>
+          <p id="note-backup-status" class="muted" role="status"></p>
+        </details>
+        <button id="clear-notes" class="text-button">행동 노트 전체 지우기</button>
+      </div>
     </article>
   </section>
 

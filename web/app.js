@@ -229,22 +229,62 @@ async function load() {
   } catch(error) { $('error-banner').hidden = false; $('error-text').textContent = error.message; $('data-status').textContent = '자료 연결 확인이 필요합니다.'; }
 }
 $('retry').addEventListener('click', load);
+let selectedChampionRole = '';
 function renderChampions() {
   const query = $('champion-search').value.trim().toLowerCase();
   const category = $('champion-class').value;
+  const metaMap = window.ChampionInsights?.championMetaMap?.() || new Map();
   $('champion-quick-filters').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.category === category)));
-  const items = championItems.filter(item => (!category || item.tags.includes(category)) && (item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query)));
+  $('champion-role-filters')?.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed',String((button.dataset.role || '') === selectedChampionRole)));
+  const items = championItems.filter(item => {
+    if (category && !item.tags.includes(category)) return false;
+    if (selectedChampionRole) {
+      const info = metaMap.get(item.id);
+      if (!info || !info.roles.has(selectedChampionRole)) return false;
+    }
+    return item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
+  });
   $('champion-count').textContent = `${items.length} / ${championItems.length} 챔피언`;
   $('champion-list').replaceChildren();
   items.forEach(item => {
     const button = node('button', undefined, 'champion-button' + (selectedChampion === item.id ? ' active' : ''));
-    button.append(championPortrait(item.id),node('span',item.name));
-    button.setAttribute('aria-pressed', String(selectedChampion === item.id)); button.addEventListener('click', () => selectChampion(item.id)); $('champion-list').append(button);
+    button.dataset.championId = item.id;
+    const thumb = node('span', undefined, 'champion-thumb-wrap');
+    thumb.append(championPortrait(item.id));
+    const meta = metaMap.get(item.id);
+    if (meta?.tier) {
+      const badge = node('span', meta.tier, `champ-grid-tier is-${String(meta.tier).toLowerCase()}`);
+      badge.setAttribute('aria-hidden', 'true');
+      thumb.append(badge);
+    }
+    button.append(thumb, node('span', item.name, 'champion-grid-name'));
+    button.setAttribute('aria-pressed', String(selectedChampion === item.id));
+    button.addEventListener('click', () => selectChampion(item.id));
+    $('champion-list').append(button);
   });
   if (!items.length) $('champion-list').append(node('p', '검색 결과가 없습니다.', 'muted'));
 }
 $('champion-search').addEventListener('input', renderChampions);
 $('champion-class').addEventListener('change', renderChampions);
+const champRoleBox = $('champion-role-filters');
+if (champRoleBox) {
+  [['', '전체 포지션'], ['TOP', '탑'], ['JUNGLE', '정글'], ['MID', '미드'], ['BOT', '원딜'], ['SUPPORT', '서포터']].forEach(([code, label]) => {
+    const btn = node('button', undefined, 'champion-role-chip');
+    btn.type = 'button';
+    btn.dataset.role = code;
+    btn.setAttribute('aria-pressed', String(!code));
+    if (code) {
+      const ic = positionIcon(code, 'pos-btn-icon');
+      if (ic) btn.append(ic);
+    }
+    btn.append(node('span', label));
+    btn.addEventListener('click', () => {
+      selectedChampionRole = code;
+      renderChampions();
+    });
+    champRoleBox.append(btn);
+  });
+}
 for (const option of $('champion-class').options) {
   const button=node('button',option.value ? option.textContent : '전체','champion-filter');
   button.type='button'; button.dataset.category=option.value; button.setAttribute('aria-pressed',String(!option.value));
@@ -253,42 +293,297 @@ for (const option of $('champion-class').options) {
 }
 async function selectChampion(id) {
   const sequence = ++championRequest;
+  const roleKoMap = { TOP: '탑', JUNGLE: '정글', MID: '미드', BOT: '원딜', SUPPORT: '서포터' };
   try {
     const data = await api(`/api/champions/${encodeURIComponent(id)}`);
     if (sequence !== championRequest) return;
     selectedChampion = id; renderChampions(); const detail = $('champion-detail'); detail.replaceChildren(); detail.hidden=false; $('champion-hint').hidden=true;
-    const title = node('div',undefined,'champion-detail-heading'), text = node('div');
-    text.append(node('p', `공식 정적 자료 ${data.static_version}`, 'eyebrow'), node('h2', data.champion.name));
+
+    // 1. 헤더: 초상화 + 이름 + 칭호 + 태그 + 내부 티어표 이동 + 닫기
+    const title = node('div',undefined,'champion-detail-heading'), text = node('div', undefined, 'champion-detail-title');
+    const subLabel = data.abilities?.title ? `${data.abilities.title} · 패치 ${data.static_version}` : `공식 정적 자료 ${data.static_version}`;
+    const nameLine = node('div', undefined, 'champion-name-line');
+    nameLine.append(node('h2', data.champion.name));
+    data.champion.tags.forEach(tag => nameLine.append(node('span', [...$('champion-class').options].find(o=>o.value===tag)?.textContent || tag, 'tag')));
+    text.append(node('p', subLabel, 'eyebrow'), nameLine);
+
+    const lowElo = window.ChampionInsights?.lowEloChampion?.(id) || null;
+    const headerActions = node('div', undefined, 'champion-detail-actions');
+    const tierBtn = node('button', lowElo?.primary ? `${lowElo.primary.role_ko} 티어표 보기` : '아브실골 티어표 보기', 'champ-nav-btn');
+    tierBtn.type = 'button';
+    tierBtn.addEventListener('click', () => window.ChampionInsights?.openRoleTierList?.(lowElo?.primary?.role));
     const close=node('button','닫기','text-button'); close.setAttribute('aria-label','챔피언 상세 닫기');
-    close.addEventListener('click',()=> {championRequest++; selectedChampion=null; detail.hidden=true; $('champion-hint').hidden=false; $('selected-context').textContent='선택한 챔피언 없음'; renderChampions(); [...$('champion-list').querySelectorAll('button')].find(button=>button.textContent===data.champion.name)?.focus();});
-    title.append(championPortrait(id),text,close); detail.append(title);
-    const tags = node('div'); data.champion.tags.forEach(tag => tags.append(node('span', [...$('champion-class').options].find(o=>o.value===tag)?.textContent || tag, 'tag'))); detail.append(tags, node('p', '공식 분류 태그입니다. 역할·추천 순위와는 별개입니다.', 'muted'));
-    const stats = data.champion.stats; detail.append(node('p', `기본 체력 ${stats.hp} · 기본 공격력 ${stats.attackdamage} · 이동 속도 ${stats.movespeed}`, 'muted'));
-    const metaRows=window.ChampionInsights?.rows(id) || [];
-    const current=node('section',undefined,'champion-current'); current.append(node('h3','현재 패치에서의 관측'));
-    if (metaRows.length) metaRows.forEach(r=>current.append(node('p',`${r.role} · ${r.games}회 · ${r.win_rate===null?'승률 표시 보류 (30회 미만)':`승률 ${r.win_rate}% · 참고 구간 ${r.interval.join('–')}%`} · 역할 내 픽 ${r.pick_rate}%`,'muted')));
-    else current.append(node('p','수집 표본에서 관측하지 못했습니다. 강함이나 약함을 뜻하지 않습니다.','muted'));
-    if (window.ChampionInsights?.stale()) current.append(node('p','갱신이 필요한 자료입니다. 현재 추천으로 사용하지 마세요.','muted'));
-    const skills=node('section',undefined,'champion-skills');skills.append(node('h3',data.abilities?.title ? `기술 · ${data.abilities.title}` : '공식 기술 정보'));
-    if (data.abilities?.available) {
-      data.abilities.skills.forEach(skill=>{const row=node('details',undefined,'skill-row'),summary=node('summary'),text=node('span');
-        text.append(node('b',skill.key),node('strong',skill.name));
-        if (skill.image_url) {const img=node('img');img.src=skill.image_url;img.alt='';img.width=32;img.height=32;img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.hidden=true);summary.append(img);}
-        summary.append(text);row.append(summary,node('p',skill.description));skills.append(row);
+    close.addEventListener('click',()=> {championRequest++; selectedChampion=null; detail.hidden=true; $('champion-hint').hidden=false; $('selected-context').textContent='선택한 챔피언 없음'; renderChampions(); [...$('champion-list').querySelectorAll('button')].find(button=>button.dataset.championId===id)?.focus();});
+    headerActions.append(tierBtn, close);
+    title.append(championPortrait(id), text, headerActions);
+    detail.append(title);
+
+    // 2. 아브실골 티어·메타 평가 요약 (4 KPI + 접히는 점수 근거)
+    let lowEloPlaybookSec = null;
+    if (lowElo?.primary) {
+      const p = lowElo.primary;
+      const guideSec = node('section', undefined, 'champ-low-elo-section');
+      const gHead = node('div', undefined, 'champ-section-head');
+      const gLeft = node('div', undefined, 'champ-tier-headline');
+      gLeft.append(
+        node('span', `${p.tier}티어`, `tier-badge is-${String(p.tier).toLowerCase()}`),
+        node('h3', `아브실골 ${p.role_ko} 평가 · #${p.rank_in_role}`),
+      );
+      if (p.kr_trap_watch) gLeft.append(node('span', '인기 대비 저승률', 'champ-meta-tag is-trap'));
+      gHead.append(gLeft, node('span', 'KR 시즌 16 · 97,000경기', 'tag'));
+      guideSec.append(gHead);
+
+      if (p.reason) guideSec.append(node('p', p.reason, 'champ-eval-reason'));
+
+      const kpiStrip = node('div', undefined, 'champ-kpi-strip');
+      const delta = Number(p.recent6_delta_pp);
+      const deltaText = Number.isFinite(delta) ? `최근 6패치 ${delta >= 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)}%p` : '최근 추세 참고';
+      [
+        { label: '추천 점수', val: `${Number(p.suitability_score).toFixed(1)}점`, sub: p.draft_slot_role || '추천 기준', accent: p.tier === 'S' ? 'is-gold' : '' },
+        { label: 'KR 시즌 16 승률', val: `${Number(p.kr_win_rate_pct).toFixed(1)}%`, sub: deltaText, accent: Number(p.kr_win_rate_pct) >= 51 ? 'is-win' : Number(p.kr_win_rate_pct) < 49 ? 'is-loss' : '' },
+        { label: '포지션 픽률', val: `${Number(p.kr_pick_rate_pct).toFixed(1)}%`, sub: `${Number(p.kr_games || 0).toLocaleString()}경기 집계`, accent: '' },
+        { label: '실버 구간 밴률', val: p.live_silver_ban_rate_pct != null ? `${Number(p.live_silver_ban_rate_pct).toFixed(1)}%` : '—', sub: `조작 난이도 ${p.difficulty}/10`, accent: p.live_silver_ban_rate_pct >= 15 ? 'is-loss' : '' },
+      ].forEach(k => {
+        const cell = node('div', undefined, 'champ-kpi-cell');
+        cell.append(node('small', k.label), node('strong', k.val, k.accent || undefined), node('span', k.sub, 'muted'));
+        kpiStrip.append(cell);
       });
-      if (data.abilities.ally_tips?.length) {const tips=node('details');tips.append(node('summary','플레이 팁'));data.abilities.ally_tips.forEach(t=>tips.append(node('p',t,'muted')));skills.append(tips);}
-      skills.append(externalLink('공식 기술 설명 원본',data.abilities.source_url));
-    } else skills.append(node('p','공식 기술 설명을 불러오지 못했습니다. 잠시 뒤 챔피언을 다시 선택해주세요.','muted'));
-    const championBody=node('div',undefined,'champion-data-body');championBody.append(current,skills);detail.append(championBody);
+      guideSec.append(kpiStrip);
+
+      const metaSubParts = [];
+      if (p.compatible_styles?.length) metaSubParts.push(`어울리는 유형: ${p.compatible_styles.join(' · ')} (${p.damage_profile || '공격 유형'})`);
+      if (lowElo.roles.length > 1) metaSubParts.push(`보조 포지션: ${lowElo.roles.slice(1).map(r => `${r.role_ko} ${r.tier}티어 ${Number(r.kr_win_rate_pct).toFixed(1)}%`).join(' · ')}`);
+      if (metaSubParts.length) guideSec.append(node('p', metaSubParts.join('  |  '), 'muted champ-alt-roles'));
+
+      // 추천 점수 세부 항목은 접어두고 필요할 때만 펼쳐 볼 수 있게 정리
+      const scoreAxes = [
+        {
+          label: '승률 안정감',
+          score: p.win_stability_score,
+          detail: Number.isFinite(p.wilson_lb_pct) && Number.isFinite(p.wilson_ub_pct) ? `예상 승률 ${Number(p.wilson_lb_pct).toFixed(1)}–${Number(p.wilson_ub_pct).toFixed(1)}%` : '',
+        },
+        {
+          label: '패치 꾸준함',
+          score: p.patch_consistency_score,
+          detail: p.patches_observed ? `${p.patches_observed}개 패치 중 ${Math.round(p.positive_patch_share_pct || 0)}%가 승률 50%+` : '',
+        },
+        {
+          label: '익히기 쉬움',
+          score: p.accessibility_score,
+          detail: `조작 난이도 ${p.difficulty}/10`,
+        },
+        {
+          label: '밴 부담 적음',
+          score: p.draft_availability_score,
+          detail: p.live_silver_ban_rate_pct != null ? `실버 밴률 ${Number(p.live_silver_ban_rate_pct).toFixed(1)}%` : '밴 부담 낮음',
+        },
+      ].filter(a => Number.isFinite(Number(a.score)));
+      if (scoreAxes.length) {
+        const bdDetails = node('details', undefined, 'champ-score-details');
+        bdDetails.append(node('summary', '추천 점수 계산 근거 보기'));
+        const bdGrid = node('div', undefined, 'champ-score-breakdown');
+        scoreAxes.forEach(ax => {
+          const scoreVal = Math.round(Number(ax.score));
+          const item = node('div', undefined, 'champ-score-item');
+          const head = node('div', undefined, 'champ-score-top');
+          head.append(node('span', ax.label), node('strong', `${scoreVal}점`));
+          const track = node('div', undefined, 'champ-info-track');
+          const fill = node('span', undefined, `champ-info-fill${scoreVal >= 80 ? ' is-gold' : scoreVal < 50 ? ' is-hard' : ''}`);
+          fill.style.width = `${Math.max(8, Math.min(100, scoreVal))}%`;
+          track.append(fill);
+          item.append(head, track);
+          if (ax.detail) item.append(node('small', ax.detail, 'muted'));
+          bdGrid.append(item);
+        });
+        bdDetails.append(bdGrid);
+        guideSec.append(bdDetails);
+      }
+      detail.append(guideSec);
+
+      // 시간대별 운영·습관·대안 픽은 스킬 바로 아래에 배치할 별도 섹션으로 구성
+      lowEloPlaybookSec = node('section', undefined, 'champ-playbook-section');
+      if (p.playbook?.phases?.length) {
+        lowEloPlaybookSec.append(node('h3', `${p.role_ko} 시간대별 운영`));
+        const phaseWrap = node('div', undefined, 'champ-phase-strip');
+        p.playbook.phases.forEach(ph => {
+          const col = node('div', undefined, 'champ-phase-col');
+          const body = node('div', undefined, 'champ-phase-body');
+          body.append(node('strong', ph.goal), node('p', ph.check, 'muted'));
+          col.append(node('span', ph.phase, 'low-elo-phase-label'), body);
+          phaseWrap.append(col);
+        });
+        lowEloPlaybookSec.append(phaseWrap);
+      }
+
+      if (p.playbook?.deliberate_practice_habit) {
+        const hBar = node('div', undefined, 'low-elo-habit-bar');
+        hBar.append(node('p', p.playbook.deliberate_practice_habit));
+        const addBtn = node('button', '+ 다음 판 습관 담기', 'secondary-btn');
+        addBtn.type = 'button';
+        addBtn.addEventListener('click', () => {
+          try {
+            practiceNotes.save(p.playbook.deliberate_practice_habit.replace(/^10판 (?:고정 )?습관:\s*/, ''));
+            renderNotes();
+            window.showToast?.(`${p.role_ko} 10판 습관을 체크리스트에 담았습니다.`);
+          } catch (err) {
+            window.showToast?.(err.message || '습관을 담지 못했습니다.');
+          }
+        });
+        hBar.append(addBtn);
+        lowEloPlaybookSec.append(hBar);
+      }
+
+      if (lowElo.peers?.length || lowElo.banWatch?.length) {
+        const cmpGrid = node('div', undefined, 'champ-compare-grid');
+        if (lowElo.peers?.length) {
+          const peerCol = node('div', undefined, 'champ-compare-col');
+          peerCol.append(node('h4', `같은 ${p.role_ko} 상위 대안 픽`));
+          const list = node('div', undefined, 'champ-peer-list');
+          lowElo.peers.forEach(peer => {
+            const btn = node('button', undefined, 'champ-peer-btn');
+            btn.type = 'button';
+            btn.append(championPortrait(peer.champion_id));
+            const infoBox = node('span', undefined, 'champ-peer-text');
+            infoBox.append(
+              node('strong', `${peer.champion_ko} · ${peer.tier}티어`),
+              node('small', `추천 ${Number(peer.suitability_score).toFixed(1)}점 · 승률 ${Number(peer.kr_win_rate_pct).toFixed(1)}%`, 'muted'),
+            );
+            btn.append(infoBox);
+            btn.addEventListener('click', () => selectChampion(peer.champion_id));
+            list.append(btn);
+          });
+          peerCol.append(list);
+          cmpGrid.append(peerCol);
+        }
+        if (lowElo.banWatch?.length) {
+          const banCol = node('div', undefined, 'champ-compare-col');
+          banCol.append(node('h4', `${p.role_ko} 구간 주요 밴 경계`));
+          const list = node('div', undefined, 'champ-peer-list');
+          lowElo.banWatch.forEach(bw => {
+            const btn = node('button', undefined, 'champ-peer-btn is-warn');
+            btn.type = 'button';
+            btn.append(championPortrait(bw.champion_id));
+            const infoBox = node('span', undefined, 'champ-peer-text');
+            infoBox.append(
+              node('strong', bw.champion_ko),
+              node('small', `실버 밴 ${Number(bw.live_silver_ban_rate_pct).toFixed(1)}% · KR 승률 ${Number(bw.kr_win_rate_pct).toFixed(1)}%`, 'muted'),
+            );
+            btn.append(infoBox);
+            btn.addEventListener('click', () => selectChampion(bw.champion_id));
+            list.append(btn);
+          });
+          banCol.append(list);
+          cmpGrid.append(banCol);
+        }
+        lowEloPlaybookSec.append(cmpGrid);
+      }
+    }
+
+    // 3. 스킬 구성 (P/Q/W/E/R) + 기본 능력치 (유저가 가장 먼저 확인하는 영역을 상단 배치)
+    const skills=node('section',undefined,'champion-skills');
+    const skillsHead = node('div', undefined, 'champ-skills-head');
+    skillsHead.append(node('h3', '스킬 구성 (P · Q · W · E · R)'));
+    if (data.abilities?.available && data.abilities?.source_url) {
+      skillsHead.append(externalLink('Riot 공식 기술 원문', data.abilities.source_url));
+    }
+    skills.append(skillsHead);
+    let tipsSection = null;
+    if (data.abilities?.available) {
+      data.abilities.skills.forEach((skill, idx)=>{
+        const row=node('details',undefined,'skill-row'), summary=node('summary'), skText=node('span');
+        if (idx === 0) row.open = true;
+        skText.append(node('b',skill.key),node('strong',skill.name));
+        if (skill.image_url) {const img=node('img');img.src=skill.image_url;img.alt='';img.width=32;img.height=32;img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.hidden=true);summary.append(img);}
+        summary.append(skText);
+        const skillMeta = [];
+        if (skill.cooldown) skillMeta.push(`재사용 ${skill.cooldown}초`);
+        if (skill.cost) skillMeta.push(`소모 ${skill.cost}`);
+        if (skill.range) skillMeta.push(`사거리 ${skill.range}`);
+        row.append(summary);
+        if (skillMeta.length) {
+          const metaLine = node('div', undefined, 'skill-meta-row');
+          skillMeta.forEach(txt => metaLine.append(node('span', txt, 'skill-meta-chip')));
+          row.append(metaLine);
+        }
+        row.append(node('p',skill.description));
+        skills.append(row);
+      });
+      const allyItems = [...(data.abilities.ally_tips || [])];
+      const enemyItems = [...(data.abilities.enemy_tips || [])];
+      if (!allyItems.length && lowElo?.primary?.playbook?.winning_rule) allyItems.push(lowElo.primary.playbook.winning_rule);
+      if (!allyItems.length && lowElo?.primary?.playbook?.core_identity) allyItems.push(lowElo.primary.playbook.core_identity);
+      if (!enemyItems.length && lowElo?.primary?.playbook?.failure_trap) enemyItems.push(lowElo.primary.playbook.failure_trap);
+      if (!enemyItems.length && lowElo?.primary?.playbook?.replay_question) enemyItems.push(lowElo.primary.playbook.replay_question);
+      if (allyItems.length || enemyItems.length) {
+        tipsSection = node('section', undefined, 'champ-tips-section');
+        const tipsWrap = node('div', undefined, 'champ-tips-grid');
+        if (allyItems.length) {
+          const ally = node('div', undefined, 'champ-tip-col');
+          ally.append(node('h4', data.abilities.ally_tips?.length ? '플레이할 때 팁' : `${lowElo.primary.role_ko} 운영 핵심`));
+          const ul = node('ul');
+          allyItems.forEach(t => ul.append(node('li', t)));
+          ally.append(ul);
+          tipsWrap.append(ally);
+        }
+        if (enemyItems.length) {
+          const enemy = node('div', undefined, 'champ-tip-col is-enemy');
+          enemy.append(node('h4', data.abilities.enemy_tips?.length ? '상대할 때 팁' : '주의할 패배 실수'));
+          const ul = node('ul');
+          enemyItems.forEach(t => ul.append(node('li', t)));
+          enemy.append(ul);
+          tipsWrap.append(enemy);
+        }
+        tipsSection.append(tipsWrap);
+      }
+    } else skills.append(node('p','공식 정적 기술 설명을 불러오지 못했습니다. 잠시 뒤 챔피언을 다시 선택하거나 아래 자체 능력치·평가 데이터를 참고하세요.','muted'));
+    detail.append(skills);
+
+    // 기본 능력치 (Lv.1 → Lv.18) 1줄 6열
+    const stats = data.champion.stats || {};
+    const statSec = node('section', undefined, 'champ-profile-section');
+    statSec.append(node('h3', '기본 능력치 (Lv.1 → Lv.18)'));
+    const statList = node('div', undefined, 'champ-stat-grid');
+    const lv18 = (base, per) => Number.isFinite(base) && Number.isFinite(per) ? Math.round(base + per * 17) : null;
+    const rangeVal = Number(stats.attackrange) || 0;
+    [
+      ['체력', `${stats.hp}`, stats.hpperlevel ? `Lv.18 ${lv18(stats.hp, stats.hpperlevel).toLocaleString()}` : ''],
+      ['공격력', `${stats.attackdamage}`, stats.attackdamageperlevel ? `Lv.18 ${lv18(stats.attackdamage, stats.attackdamageperlevel)}` : '고정'],
+      ['방어력', `${stats.armor}`, stats.armorperlevel ? `Lv.18 ${lv18(stats.armor, stats.armorperlevel)}` : ''],
+      ['마법 저항', `${stats.spellblock}`, stats.spellblockperlevel ? `Lv.18 ${lv18(stats.spellblock, stats.spellblockperlevel)}` : ''],
+      ['공격 속도', `${stats.attackspeed}`, stats.attackspeedperlevel ? `+${stats.attackspeedperlevel}%/Lv` : ''],
+      ['사거리 · 이속', `${rangeVal} · ${stats.movespeed}`, rangeVal <= 225 ? '근거리' : '원거리'],
+    ].forEach(([lbl, val, sub]) => {
+      const box = node('div', undefined, 'champ-stat-item');
+      box.append(node('small', lbl), node('strong', val), node('span', sub, 'muted'));
+      statList.append(box);
+    });
+    statSec.append(statList);
+    detail.append(statSec);
+
+    // 4. 시간대별 운영 · 실전 팁 · 대안 픽 · 현재 패치 실시간 관측
+    if (lowEloPlaybookSec) detail.append(lowEloPlaybookSec);
+    if (tipsSection) detail.append(tipsSection);
+
+    const metaRows=window.ChampionInsights?.rows(id) || [];
+    const current=node('section',undefined,'champion-current');
+    current.append(node('h3','현재 패치 실시간 관측'));
+    const currentList = node('div', undefined, 'champion-current-list');
+    if (metaRows.length) metaRows.forEach(r=>currentList.append(node('span',`${roleKoMap[r.role] || r.role} · ${r.games}회 · ${r.win_rate===null?'승률 보류 (30회 미만)':`승률 ${r.win_rate}% (${r.interval.join('–')}%)`} · 포지션 픽률 ${r.pick_rate}%`,'champion-current-pill')));
+    else currentList.append(node('p','현재 실시간 수집 표본(119경기)에서는 아직 관측되지 않았습니다. 위 KR 시즌 16 97,000경기 평가를 참고하세요.','muted'));
+    current.append(currentList);
+    if (window.ChampionInsights?.stale()) current.append(node('p','갱신이 필요한 자료입니다. 현재 추천으로 사용하지 마세요.','muted'));
+    detail.append(current);
+
+    // 5. 과거 관측 · 2025 EUN (테스트 호환 유지)
     const visible = data.history.filter(item => Number(item.pick_count) >= data.minimum_display_rows);
     if (visible.length) {
       const wrap = node('div', undefined, 'table-scroll'), table = node('table'), head = node('thead'), header = node('tr');
       table.append(node('caption', '과거 코호트 관측 · 15.1 / 15.3'));
-      ['패치','역할','참여 행','관측 승률','Wilson 하한'].forEach(text => header.append(node('th', text))); head.append(header); table.append(head); const body = node('tbody');
-      visible.forEach(item => {const row = node('tr'); [item.patch,item.role,Number(item.pick_count).toLocaleString(),`${item.win_rate_pct}%`,`${item.wilson_low_pct}%`].forEach(value => row.append(node('td', value))); body.append(row);});
+      ['패치','역할','참여 행','관측 승률','Wilson 하한'].forEach(t => header.append(node('th', t))); head.append(header); table.append(head); const body = node('tbody');
+      visible.forEach(item => {const row = node('tr'); [item.patch,roleKoMap[item.role] || item.role,Number(item.pick_count).toLocaleString(),`${item.win_rate_pct}%`,`${item.wilson_low_pct}%`].forEach(value => row.append(node('td', value))); body.append(row);});
       table.append(body); wrap.append(table); detail.append(wrap);
       const historical=node('details',undefined,'champion-history');historical.append(node('summary','과거 관측 · 2025 EUN'),wrap,node('p', '과거 EUN·PLATINUM/EMERALD/DIAMOND 표본입니다. Wilson 하한은 강함의 확정값이나 예측 점수가 아닙니다. 30행 미만 집계는 승률 설명을 보류합니다.', 'muted'));detail.append(historical);
-    } else detail.append(node('p', '표시할 과거 표본이 충분하지 않습니다.', 'muted'));
+    } else detail.append(node('p', '2025 EUN 과거 표본에서는 30행 이상 관측되지 않았습니다.', 'muted'));
     const ask = node('button', '이 챔피언의 과거 집계를 도우미에게 묻기', 'text-button'); ask.addEventListener('click', () => {page('assistant'); $('assistant-question').value = '선택한 챔피언의 패치 변화와 승률은?';}); detail.append(ask);
     $('selected-context').textContent = `선택한 챔피언: ${data.champion.name} · 과거 집계만 질문 가능`;
   } catch(error) { if (sequence === championRequest) { $('champion-detail').hidden=false; $('champion-detail').replaceChildren(node('p', error.message, 'error-text')); } }
@@ -322,14 +617,146 @@ function updatePracticeSummary(items) {
   summary.textContent = `연습 현황: 시도했어요 ${tried} · 이번엔 못 했어요 ${missed} · 미기록 ${pending}${rateText}`;
   summary.hidden = false;
 }
+const QUICK_HABIT_PRESETS = [
+  { tag: '초반', text: '15분 전 첫 데스 직전 와드 확인' },
+  { tag: '귀환', text: '1,500G 모이면 웨이브 밀고 귀환' },
+  { tag: '오브젝트', text: '첫 드래곤 1분 전 강가 시야 확보' },
+  { tag: '라인전', text: '견제 전 막타 미니언 먼저 챙기기' },
+  { tag: '한타', text: '한타 전 위협 상대 위치 먼저 확인' },
+];
+function renderQuickHabitChips(items) {
+  const box = $('quick-habit-chips');
+  if (!box) return;
+  box.replaceChildren();
+  const savedSet = new Set(items.map(item => item.text));
+  QUICK_HABIT_PRESETS.forEach(preset => {
+    const added = savedSet.has(preset.text);
+    const btn = node('button', undefined, `quick-habit-chip${added ? ' is-added' : ''}`);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(added));
+    btn.append(
+      node('span', added ? '✓' : '+', 'quick-habit-plus'),
+      node('small', preset.tag, 'quick-habit-tag'),
+      node('span', preset.text),
+    );
+    btn.addEventListener('click', () => {
+      if (added) {
+        $('note-status').textContent = '이미 체크리스트에 담긴 습관입니다.';
+        return;
+      }
+      try {
+        practiceNotes.save(preset.text);
+        $('note-status').textContent = '체크리스트에 바로 담았습니다.';
+        renderNotes();
+        window.showToast?.('다음 판 습관으로 담았습니다.');
+      } catch (error) {
+        $('note-status').textContent = error.message || '행동 노트를 저장하지 못했습니다.';
+      }
+    });
+    box.append(btn);
+  });
+}
+function renderOverviewPractice(items) {
+  const body = $('overview-practice-body'), rateBadge = $('overview-practice-rate');
+  if (!body) return;
+  body.replaceChildren();
+  const tried = items.filter(item => item.result === 'tried').length;
+  const missed = items.filter(item => item.result === 'missed').length;
+  const reviewed = tried + missed;
+  if (rateBadge) {
+    rateBadge.textContent = !items.length ? '미등록' : reviewed ? `실행률 ${Math.round((tried / reviewed) * 100)}%` : `${items.length}개 진행 중`;
+  }
+  if (!items.length) {
+    const empty = node('div', undefined, 'overview-practice-empty');
+    empty.append(node('p', '경기 리포트나 추천 습관에서 한 번 눌러 담아두면, 여기서 바로 시도 여부를 체크할 수 있습니다.', 'muted'));
+    const chips = node('div', undefined, 'quick-habit-chips');
+    QUICK_HABIT_PRESETS.slice(0, 3).forEach(preset => {
+      const btn = node('button', undefined, 'quick-habit-chip');
+      btn.type = 'button';
+      btn.append(node('span', '+', 'quick-habit-plus'), node('small', preset.tag, 'quick-habit-tag'), node('span', preset.text));
+      btn.addEventListener('click', () => {
+        try {
+          practiceNotes.save(preset.text);
+          renderNotes();
+          window.showToast?.('다음 판 습관으로 담았습니다.');
+        } catch (error) {
+          window.showToast?.(error.message || '저장하지 못했습니다.');
+        }
+      });
+      chips.append(btn);
+    });
+    empty.append(chips);
+    body.append(empty);
+    return;
+  }
+  const list = node('ul', undefined, 'overview-practice-list');
+  items.slice(0, 5).forEach(item => {
+    const li = node('li', undefined, `overview-practice-item${item.result ? ` is-${item.result}` : ''}`);
+    const toggle = node('button', item.result === 'tried' ? '✓ 시도함' : '시도 체크', `habit-quick-toggle${item.result === 'tried' ? ' is-tried' : ''}`);
+    toggle.type = 'button';
+    toggle.setAttribute('aria-pressed', String(item.result === 'tried'));
+    toggle.addEventListener('click', () => {
+      const next = item.result === 'tried' ? '' : 'tried';
+      try {
+        practiceNotes.setResult(item, next);
+        renderNotes();
+        window.showToast?.(next === 'tried' ? '시도 완료로 표시했습니다.' : '체크를 해제했습니다.');
+      } catch {}
+    });
+    li.append(node('span', item.text), toggle);
+    list.append(li);
+  });
+  body.append(list);
+}
+function updateOverviewMetrics() {
+  const box = $('overview-metrics');
+  if (!box) return;
+  let reportCount = 0;
+  try { reportCount = window.MatchReports.read().length; } catch {}
+  let notes = [];
+  try { notes = practiceNotes.read(); } catch {}
+  const tried = notes.filter(item => item.result === 'tried').length;
+  const reviewed = tried + notes.filter(item => item.result === 'missed').length;
+  const noteSub = !notes.length
+    ? '원클릭으로 바로 담아 체크'
+    : reviewed
+      ? `시도함 ${tried}개 · 실행률 ${Math.round((tried / reviewed) * 100)}%`
+      : `시도 여부 대기 ${notes.length}개`;
+  let records = [];
+  try { records = journal.read(); } catch {}
+  const groups = new Set(records.map(record => journal.group(record.context)));
+  box.replaceChildren(
+    metric('보관한 경기 리포트', `${reportCount}경기`, `최대 50경기 · 같은 조건 두 경기 비교`),
+    metric('다음 판 연습 행동', `${notes.length}개`, noteSub),
+    metric('기존 수동 복기', `${records.length}경기`, groups.size ? `${groups.size}개 조건 · 6경기부터 추이` : '이전 백업 파일 호환 영역'),
+  );
+}
 function renderNotes() {
   $('practice-list').replaceChildren();
   try {
     const items = practiceNotes.read(); $('note-count').textContent = `${items.length} / 10개`; updatePracticeSummary(items);
-    if (!items.length) {$('practice-list').append(node('li','다음 경기에서 확인할 행동을 하나 남겨보세요.','muted')); return;}
+    renderQuickHabitChips(items); renderOverviewPractice(items); updateOverviewMetrics();
+    const board = $('practice-list').closest('.practice-board-card');
+    if (board) board.classList.toggle('has-notes', items.length > 0);
+    if ($('clear-notes')) $('clear-notes').hidden = !items.length;
+    if (!items.length) {$('practice-list').append(node('li','위 추천 습관을 한 번 눌러 담거나 경기 리포트에서 바로 저장해 보세요.','muted practice-empty-row')); return;}
     items.forEach(item => {
-      const row = node('li'), remove = node('button','삭제','text-button');
-      const result = node('select');
+      const row = node('li', undefined, item.result ? `is-${item.result}` : undefined), remove = node('button','삭제','text-button');
+      const quickBtn = node('button', item.result === 'tried' ? '✓ 시도함' : '시도 체크', `habit-quick-toggle${item.result === 'tried' ? ' is-tried' : ''}`);
+      quickBtn.type = 'button';
+      quickBtn.setAttribute('aria-pressed', String(item.result === 'tried'));
+      quickBtn.addEventListener('click', () => {
+        const next = item.result === 'tried' ? '' : 'tried';
+        try {
+          practiceNotes.setResult(item, next);
+          item.result = next;
+          renderNotes();
+          $('note-status').textContent = next ? '연습 결과를 기록했습니다.' : '연습 결과를 지웠습니다.';
+        } catch (error) {
+          $('note-status').textContent = error.message || '연습 결과를 저장하지 못했습니다.';
+        }
+      });
+      const result = node('select', undefined, `practice-status-select${item.result ? ` is-${item.result}` : ''}`);
       result.setAttribute('aria-label', `연습 결과: ${item.text}`);
       for (const [value, label] of [['', '아직 기록 없음'], ['tried', '시도했어요'], ['missed', '이번엔 못 했어요']]) {
         const option = node('option', label);
@@ -340,7 +767,14 @@ function renderNotes() {
       result.addEventListener('change', () => {
         try {
           practiceNotes.setResult(item, result.value);
-          item.result = result.value; updatePracticeSummary(practiceNotes.read());
+          item.result = result.value;
+          result.className = `practice-status-select${item.result ? ` is-${item.result}` : ''}`;
+          row.className = item.result ? `is-${item.result}` : '';
+          quickBtn.textContent = item.result === 'tried' ? '✓ 시도함' : '시도 체크';
+          quickBtn.className = `habit-quick-toggle${item.result === 'tried' ? ' is-tried' : ''}`;
+          quickBtn.setAttribute('aria-pressed', String(item.result === 'tried'));
+          const latest = practiceNotes.read();
+          updatePracticeSummary(latest); renderOverviewPractice(latest); updateOverviewMetrics();
           $('note-status').textContent = result.value ? '연습 결과를 기록했습니다.' : '연습 결과를 지웠습니다.';
         } catch (error) {
           result.value = item.result;
@@ -353,7 +787,7 @@ function renderNotes() {
         catch(error) {$('note-status').textContent = error.message || '행동 노트를 삭제하지 못했습니다.';}
       });
       const controls = node('div', undefined, 'practice-result-controls');
-      controls.append(result, remove);
+      controls.append(quickBtn, result, remove);
       row.append(node('span',`${item.date} · ${item.text}`), controls);
       $('practice-list').append(row);
     });
@@ -447,7 +881,7 @@ function renderJournal() {
   if (!groups.size) { const empty = node('option', '비교할 기존 복기 기록이 없습니다.'); empty.value = ''; picker.append(empty); }
   [...groups.entries()].forEach(([key,context]) => {const option = node('option', conditionLabel(context)); option.value = key; picker.append(option);});
   if (groups.has(selected)) picker.value = selected;
-  $('overview-metrics').replaceChildren(metric('기존 복기 경기', `${records.length}경기`, `전적 리포트와 별도 · 최대 ${journal.MAX_RECORDS}개`), metric('복기 행동 기록', `${records.filter(item => item.action.trim()).length}개`, `시도함·돌아봄 ${records.filter(item => ['tried','reviewed'].includes(item.action_status)).length}개 · 본인 체크`), metric('같은 조건 비교', `${groups.size}개 조건`, '6경기부터 최근 3 / 직전 3 표시'));
+  updateOverviewMetrics();
   renderComparison(); renderSessions(records);
 }
 function renderSessions(records) {
@@ -638,7 +1072,7 @@ async function loadCoachStatus() {
   } catch {localCoachAvailable=false; localCoachDescription='AI 연결 상태를 확인하지 못했습니다. 기본 리포트는 이용 가능합니다.';}
   document.querySelectorAll('[data-local-coach]').forEach(button=>{button.hidden=!localCoachAvailable;});
   document.querySelectorAll('[data-coach-state]').forEach(element=>{element.textContent=localCoachDescription;});
-  document.querySelectorAll('.local-coach-drawer').forEach(drawer=>{drawer.open=localCoachAvailable;});
+  document.querySelectorAll('.local-coach-drawer').forEach(drawer=>{drawer.hidden=!localCoachAvailable; drawer.open=localCoachAvailable;});
 }
 function reportOutcome(item) {return item.win === true ? '승리' : item.win === false ? '패배' : '결과 미확인';}
 function renderAutoReport(item, peers = []) {
@@ -737,7 +1171,7 @@ function renderAutoReport(item, peers = []) {
   const coachState=node('p',localCoachDescription,'muted'), refreshCoach=node('button','AI 연결 다시 확인','text-button');
   coachState.dataset.coachState='true'; coachState.setAttribute('role','status');
   refreshCoach.addEventListener('click',async()=>{refreshCoach.disabled=true; try {await loadCoachStatus();} finally {refreshCoach.disabled=false;}});
-  const aiDrawer=node('details',undefined,'local-coach-drawer'); aiDrawer.open=localCoachAvailable; aiDrawer.append(node('summary','선택 기능 · 내 컴퓨터 로컬 AI 연결'));
+  const aiDrawer=node('details',undefined,'local-coach-drawer'); aiDrawer.hidden=!localCoachAvailable; aiDrawer.open=localCoachAvailable; aiDrawer.append(node('summary','선택 기능 · 내 컴퓨터 로컬 AI 연결'));
   ai.append(coachState,aiButton,refreshCoach,aiResult); aiDrawer.append(ai); overviewPane.append(aiDrawer);
   const tools=node('div',undefined,'auto-report-tools'), keep=node('button','이 리포트 보관','primary'), status=node('p','별도 입력 없이 보관할 수 있습니다. 이 브라우저에 최대 50경기 보관하며, Riot ID·PUUID는 저장하지 않습니다.','muted'); status.setAttribute('role','status');
   keep.addEventListener('click',()=> {try {window.MatchReports.save(item); status.textContent='경기 리포트를 보관했습니다. 보관함에서 다시 열 수 있습니다.'; renderSavedReports(); keep.classList.add('is-saved'); clearTimeout(keep._savedTimer); keep._savedTimer=setTimeout(()=>keep.classList.remove('is-saved'),1400); window.showToast?.('경기 리포트를 보관함에 저장했습니다.');} catch(error) {status.textContent=error.message || '브라우저 저장 공간을 확인해주세요.';}});
@@ -839,17 +1273,51 @@ $('undo-report-delete').addEventListener('click', () => {
   } catch(error) {$('report-library-status').textContent = error.message || '삭제한 리포트를 복원하지 못했습니다.';}
 });
 function renderSavedReports() {
-  const box=$('saved-reports'); box.replaceChildren();
+  const box=$('saved-reports'), card=$('saved-reports-card'), compSection=$('saved-report-comparison'); box.replaceChildren();
   try {
     const items=window.MatchReports.read(), filters={query:$('report-search').value,role:$('report-role').value,outcome:$('report-outcome').value};
     const visible=window.MatchReports.filter(items,filters), identities=new Set(items.map(window.MatchReports.identity));
     for (const key of comparedReports) if (!identities.has(key)) comparedReports.delete(key);
+    if (card) {
+      card.classList.toggle('has-saved-reports', items.length > 0);
+      card.classList.toggle('has-multiple-reports', items.length >= 2 || comparedReports.size > 0);
+    }
+    if (compSection) compSection.hidden = items.length < 2 && comparedReports.size === 0;
     renderReportComparison(items,visible);
+    updateOverviewMetrics();
     $('saved-report-count').textContent=Object.values(filters).some(value=>value.trim()) ? `검색 ${visible.length}개 · 전체 ${items.length} / 50경기` : `${items.length} / 50경기`;
-    if (!items.length) {box.append(node('p','전적을 불러오고 리포트를 보관하면, 다음 방문에도 여기에서 다시 볼 수 있습니다.','muted')); return;}
+    if (!items.length) {
+      const empty = node('div', undefined, 'saved-reports-empty');
+      empty.append(
+        node('strong', '아직 보관한 경기 리포트가 없습니다'),
+        node('p', '전적 검색에서 마음에 드는 경기 리포트의 [이 리포트 보관]을 누르면 여기서 한눈에 모아보고 두 경기를 비교할 수 있습니다.', 'muted'),
+      );
+      const goBtn = node('button', '전적 검색하러 가기 →', 'secondary-btn');
+      goBtn.type = 'button';
+      goBtn.addEventListener('click', () => page('review'));
+      empty.append(goBtn);
+      box.append(empty);
+      return;
+    }
     if (!visible.length) {box.append(node('p','검색한 리포트가 없습니다. 검색·필터 초기화로 전체 경기를 다시 볼 수 있습니다.','muted')); return;}
+    const roleKoMap = {TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'};
     visible.forEach(item=>{
-      const row=node('div',undefined,'saved-report-row'), text=node('div'); text.append(node('strong',`${item.champion_name} · ${item.role}`),node('small',`${new Date(item.played_at).toLocaleString('ko-KR')} · ${reportOutcome(item)} · ${item.duration_minutes}분 · 패치 ${item.patch}`));
+      const outcomeMod = item.win === true ? ' is-win' : item.win === false ? ' is-loss' : '';
+      const row=node('div',undefined,`saved-report-row${outcomeMod}`), text=node('div', undefined, 'saved-report-main');
+      const titleLine = node('div', undefined, 'saved-report-title');
+      titleLine.append(
+        node('strong', `${item.champion_name} · ${roleKoMap[item.role] || item.role}`),
+        node('span', reportOutcome(item), `saved-outcome-pill${outcomeMod}`),
+      );
+      const subLine = node('small', `${new Date(item.played_at).toLocaleString('ko-KR', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${Math.round(item.duration_minutes)}분 · 패치 ${item.patch}`, 'muted');
+      const metrics = item.report?.metrics || {};
+      const statStrip = node('div', undefined, 'saved-report-stats');
+      if (Number.isFinite(metrics.gpm)) statStrip.append(node('span', `GPM ${Math.round(metrics.gpm)}`));
+      if (Number.isFinite(metrics.dpm)) statStrip.append(node('span', `DPM ${Math.round(metrics.dpm)}`));
+      if (Number.isFinite(metrics.cs_per_minute)) statStrip.append(node('span', `CS ${metrics.cs_per_minute.toFixed(1)}/분`));
+      if (Number.isFinite(metrics.kill_participation)) statStrip.append(node('span', `관여 ${Math.round(metrics.kill_participation * 100)}%`));
+      text.append(titleLine, subLine);
+      if (statStrip.children.length) text.append(statStrip);
       const key=window.MatchReports.identity(item), compare=node('button',comparedReports.has(key)?'비교 선택됨':'비교 선택','text-button');
       compare.dataset.compareReport=key; compare.setAttribute('aria-pressed',String(comparedReports.has(key)));
       compare.setAttribute('aria-label',`${item.champion_name} ${new Date(item.played_at).toLocaleString('ko-KR')} 비교 선택`);
@@ -860,7 +1328,9 @@ function renderSavedReports() {
       });
       const open=node('button','리포트 보기','text-button'); open.setAttribute('aria-label',`${item.champion_name} ${new Date(item.played_at).toLocaleString('ko-KR')} 리포트 보기`); open.addEventListener('click',()=>{page('review'); $('riot-matches').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed','false')); renderAutoReport(item); $('auto-report-card').scrollIntoView({block:'start'});});
       const remove=node('button','삭제','text-button'); remove.setAttribute('aria-label',`${item.champion_name} ${new Date(item.played_at).toLocaleString('ko-KR')} 리포트 삭제`); remove.addEventListener('click',()=>{try {window.MatchReports.remove(item); deletedReport=item; renderSavedReports(); $('report-library-status').textContent='선택한 리포트를 삭제했습니다. 새로고침 전까지 되돌릴 수 있습니다.'; $('undo-report-delete').hidden=false; $('undo-report-delete').focus();} catch(error) {$('report-library-status').textContent=error.message;}});
-      row.append(championPortrait(item.champion_id),text,compare,open,remove); box.append(row);
+      const actions = node('div', undefined, 'saved-report-actions');
+      actions.append(compare, open, remove);
+      row.append(championPortrait(item.champion_id), text, actions); box.append(row);
     });
   } catch(error) {comparedReports.clear(); renderReportComparison([],[]); $('report-library-status').textContent=error.message || '보관한 리포트를 읽지 못했습니다.';}
 }
@@ -985,6 +1455,10 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
   $('account-insights').hidden = true;
   $('account-insights').replaceChildren();
   $('recent-role').value = '';
+  if ($('recent-outcome-filters')) {
+    $('recent-outcome-filters').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!b.dataset.outcome)));
+  }
+  if (typeof recentOutcomeFilter !== 'undefined') recentOutcomeFilter = '';
   $('riot-matches').append(buildMatchesSkeleton());
   $('auto-report').replaceChildren(buildReportSkeleton());
   try {
@@ -1165,9 +1639,17 @@ async function loadStarterPools() {
       const list = node('ol', undefined, 'starter-pool-list');
       slots.forEach(slot => {
         const item = node('li');
+        const btn = node('button', undefined, 'starter-pool-btn');
+        btn.type = 'button';
+        btn.title = `${slot.champion_ko} 도감·통계 바로 보기`;
         const text = node('span', undefined, 'starter-pool-text');
         text.append(node('strong', slot.champion_ko), node('small', `KR ${slot.kr_win_rate_pct.toFixed(1)}% · 난이도 ${slot.difficulty}`));
-        item.append(championPortrait(slot.champion_id), text);
+        btn.append(championPortrait(slot.champion_id), text);
+        btn.addEventListener('click', () => {
+          page('champions');
+          window.ChampionInsights?.champion(slot.champion_id);
+        });
+        item.append(btn);
         list.append(item);
       });
       card.append(head, list);
@@ -1176,4 +1658,8 @@ async function loadStarterPools() {
     $('starter-pools').hidden = !grid.children.length;
   } catch { /* 가이드가 없으면 구역을 숨긴 채 둔다 */ }
 }
+$('hero-preview-open')?.addEventListener('click', () => {
+  if (gameNameInput.value.trim() && tagLineInput.value.trim()) $('riot-form').requestSubmit();
+  else gameNameInput.focus();
+});
 page('review'); renderNotes(); renderJournal(); load(); loadRiotStatus(); loadPublicData(); loadStarterPools();

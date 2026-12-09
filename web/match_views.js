@@ -119,13 +119,13 @@ function renderEvidencePractice(role, data) {
     .reduce((best, point) => !best || Math.abs(point.minute - 10) < Math.abs(best.minute - 10) ? point : best, null);
   if (deaths.length) {
     const ctx = data.early_death_context;
-    let deathDetail = '공식 타임라인의 본인 첫 데스입니다. 리플레이에서 이 시각 직전의 내 위치와 가까운 아군 위치를 확인하세요.';
+    let deathDetail = '이 경기에서 처음 데스한 시점입니다. 리플레이에서 죽기 직전의 내 위치와 가까운 아군 위치를 확인해 보세요.';
     if (ctx && Number.isFinite(ctx.attackers)) {
       const wardText = ctx.ward_placed_before_90s > 0
-        ? `직전 90초 내 와드 ${ctx.ward_placed_before_90s}개 설치`
-        : '직전 90초 내 본인 와드 설치 없음';
+        ? `직전 90초 동안 와드 ${ctx.ward_placed_before_90s}개 설치`
+        : '직전 90초 동안 설치한 와드 없음';
       const foeText = ctx.attackers >= 2 ? `상대 ${ctx.attackers}명 합류` : '상대 단독 교전';
-      deathDetail = `공식 타임라인의 본인 첫 데스입니다(${foeText} · ${wardText}). 리플레이에서 이 시각 직전의 시야와 가까운 아군 위치를 확인하세요.`;
+      deathDetail = `이 경기에서 처음 데스한 시점입니다(${foeText} · ${wardText}). 리플레이에서 죽기 직전의 시야와 가까운 아군 위치를 확인해 보세요.`;
     }
     section.append(
       node('h3', `첫 데스 · ${matchClock(Math.min(...deaths))}`),
@@ -405,7 +405,7 @@ function renderLowEloPoolCard(profile, items = []) {
       .filter(c => c.games > 0);
     if (cautionPlayed.length) {
       const names = cautionPlayed.map(c => `${c.champion_ko} ${c.games}경기(KR 승률 ${c.kr_win_rate_pct.toFixed(1)}%)`).join(', ');
-      card.append(node('p', `최근 고른 KR 인기 주의 픽: ${names}. 픽률은 높지만 KR 다패치 승률이 낮거나 숙련 곡선이 가파른 챔피언입니다. 계속 쓸지는 내 경기 기록으로 판단하세요.`, 'low-elo-caution'));
+      card.append(node('p', `최근 자주 고른 주의 챔피언: ${names}. 많이 뽑히지만 평균 승률이 낮거나 손이 많이 가는 편입니다. 계속 쓸지는 내 실제 전적을 보고 결정하세요.`, 'low-elo-caution'));
     }
     if (pb.deliberate_practice_habit) {
       const habit = node('div', undefined, 'low-elo-habit');
@@ -415,7 +415,7 @@ function renderLowEloPoolCard(profile, items = []) {
       saveBtn.type = 'button';
       saveBtn.addEventListener('click', () => {
         try {
-          practiceNotes.save(pb.deliberate_practice_habit.replace(/^10판 고정 습관:\s*/, ''));
+          practiceNotes.save(pb.deliberate_practice_habit.replace(/^10판 (?:고정 )?습관:\s*/, ''));
           renderNotes();
           status.textContent = '이 브라우저의 행동 노트에 저장했습니다.';
           flashSavedButton(saveBtn, '습관을 행동 노트에 저장했습니다.');
@@ -426,7 +426,7 @@ function renderLowEloPoolCard(profile, items = []) {
       habit.append(node('p', pb.deliberate_practice_habit), node('p', `리플레이 질문 · ${pb.replay_question}`, 'muted'), saveBtn, status);
       card.append(habit);
     }
-    card.append(node('p', '경기 당시 티어가 없는 KR 시즌 16 다패치 표본·Riot 공식 난이도·실버 시드 밴률을 결합한 참고 풀입니다. 동티어 승률 순위가 아닙니다.', 'muted low-elo-caveat'));
+    card.append(node('p', 'KR 시즌 16 97,000경기 승률, 조작 난이도, 실버 구간 밴률을 합산한 추천 풀입니다.', 'muted low-elo-caveat'));
   }).catch(() => card.remove());
   return card;
 }
@@ -450,7 +450,7 @@ function renderTiltGuard(items) {
   banner.setAttribute('role', 'status');
   banner.append(
     node('strong', `멘탈 가드 · 최근 ${lossStreak}연패 구간`),
-    node('span', '연패 직후에는 교전 판단이 급해지기 쉽습니다. 바로 큐를 돌리기 전 5분만 쉬거나, 방금 판 첫 데스 장면 하나만 가볍게 확인해 보세요.'),
+    node('span', '연패 직후에는 교전 판단이 급해지기 쉽습니다. 바로 큐를 돌리기 전에 5분만 쉬거나 방금 판 첫 데스 장면 하나만 가볍게 확인해 보세요.'),
   );
   return banner;
 }
@@ -460,10 +460,10 @@ function renderPoolFocusChip(items) {
   if (total < 3) return null;
   const uniqueCount = new Set(items.map(it => it.champion_id)).size;
   if (uniqueCount <= Math.max(2, Math.ceil(total * 0.4))) {
-    return node('span', `챔프폭 집중 우수 (${total}판 ${uniqueCount}챔프)`, 'pool-focus-chip is-focused');
+    return node('span', `챔프폭 안정적 (${total}판 ${uniqueCount}챔프)`, 'pool-focus-chip is-focused');
   }
   if (uniqueCount >= Math.ceil(total * 0.7)) {
-    return node('span', `챔프폭 넓음 (${total}판 ${uniqueCount}챔프 · 주력 2~3개 압축 권장)`, 'pool-focus-chip is-wide');
+    return node('span', `챔프폭 넓음 (${total}판 ${uniqueCount}챔프 · 주력 2~3개로 좁혀 보세요)`, 'pool-focus-chip is-wide');
   }
   return node('span', `${total}판 ${uniqueCount}챔프 플레이`, 'pool-focus-chip');
 }
@@ -519,13 +519,23 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   const tiltBanner = renderTiltGuard(data.items);
   if (tiltBanner) box.append(tiltBanner);
 
-  // Count champion pool upfront so we can feature the top champion portrait as the summoner crest.
+  // Count champion pool + aggregate KDA/CS/KP stats upfront for OP.GG/YOUR.GG-grade summoner header.
   const counts = new Map();
+  let kSum = 0, dSum = 0, aSum = 0, kdaCount = 0;
+  let csSum = 0, csCount = 0, kpSum = 0, kpCount = 0;
   data.items.forEach(item => {
-    const row = counts.get(item.champion_id) || { id: item.champion_id, name: item.champion_name, count: 0, wins: 0, known: 0 };
+    const row = counts.get(item.champion_id) || { id: item.champion_id, name: item.champion_name, count: 0, wins: 0, known: 0, k: 0, d: 0, a: 0, kdaN: 0 };
     row.count++;
     row.wins += Number(item.win === true);
     row.known += Number(typeof item.win === 'boolean');
+    if (Number.isFinite(item.kills) && Number.isFinite(item.deaths) && Number.isFinite(item.assists)) {
+      row.k += item.kills; row.d += item.deaths; row.a += item.assists; row.kdaN++;
+      kSum += item.kills; dSum += item.deaths; aSum += item.assists; kdaCount++;
+    }
+    const cspm = item.report?.metrics?.cs_per_minute;
+    if (Number.isFinite(cspm)) { csSum += cspm; csCount++; }
+    const kp = item.report?.metrics?.kill_participation;
+    if (Number.isFinite(kp)) { kpSum += kp; kpCount++; }
     counts.set(row.id, row);
   });
   const topChamps = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 4);
@@ -592,8 +602,26 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   rank.append(rankText);
   box.append(rank);
 
-  // Col 3: Recent Win-Rate Donut Ring.
-  if (summaryNode) box.append(summaryNode);
+  // Col 3: Recent Win-Rate Donut Ring + Average KDA / CS / KP.
+  if (summaryNode) {
+    if (kdaCount > 0 || csCount > 0 || kpCount > 0) {
+      const formStats = node('div', undefined, 'recent-form-stats');
+      if (kdaCount > 0) {
+        const avgK = (kSum / kdaCount).toFixed(1), avgD = (dSum / kdaCount).toFixed(1), avgA = (aSum / kdaCount).toFixed(1);
+        const avgRatio = dSum === 0 ? '완벽' : `${((kSum + aSum) / dSum).toFixed(2)}:1`;
+        const kdaCell = node('div', undefined, 'recent-form-cell');
+        kdaCell.append(node('small', '평균 KDA'), node('strong', avgRatio), node('span', `${avgK} / ${avgD} / ${avgA}`, 'muted'));
+        formStats.append(kdaCell);
+      }
+      if (csCount > 0) {
+        const csCell = node('div', undefined, 'recent-form-cell');
+        csCell.append(node('small', '평균 CS/분'), node('strong', `${(csSum / csCount).toFixed(1)}`), node('span', kpCount > 0 ? `킬관여 ${Math.round((kpSum / kpCount) * 100)}%` : '최근 기준', 'muted'));
+        formStats.append(csCell);
+      }
+      summaryNode.append(formStats);
+    }
+    box.append(summaryNode);
+  }
 
   // Col 4: Most Played Champions + Champ Pool Coaching Chip + Source Disclosure.
   const pool = node('div', undefined, 'account-pool');
@@ -606,7 +634,8 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   topChamps.forEach(r => {
     const button = node('button', undefined, 'pool-champion');
     const text = node('span');
-    text.append(node('strong', r.name), node('small', `${r.count}경기 · ${r.known ? `${Math.round((r.wins / r.known) * 100)}%` : '승률 —'}`));
+    const champKda = r.kdaN > 0 ? (r.d === 0 ? ' · 완벽' : ` · KDA ${((r.k + r.a) / r.d).toFixed(2)}`) : '';
+    text.append(node('strong', r.name), node('small', `${r.count}경기 · ${r.known ? `${Math.round((r.wins / r.known) * 100)}%` : '승률 —'}${champKda}`));
     button.append(championPortrait(r.id), text);
     button.addEventListener('click', () => {
       page('champions');
@@ -664,11 +693,17 @@ function renderLaneMatchupCard(item) {
     text.append(node('strong', name), node('span', `${row.kills ?? '—'}/${row.deaths ?? '—'}/${row.assists ?? '—'}`, 'muted'));
     return text;
   };
-  const leftSide = node('div', undefined, 'lane-fighter is-self');
+  const leftSide = node('button', undefined, 'lane-fighter is-self');
+  leftSide.type = 'button';
+  leftSide.title = `${item.champion_name} 도감·통계 보기`;
   leftSide.append(championPortrait(item.champion_id), fighterText(item.champion_name, item));
+  leftSide.addEventListener('click', () => { page('champions'); window.ChampionInsights?.champion(item.champion_id); });
   const vsLabel = node('span', 'VS', 'lane-vs-pill');
-  const rightSide = node('div', undefined, 'lane-fighter is-opp');
+  const rightSide = node('button', undefined, 'lane-fighter is-opp');
+  rightSide.type = 'button';
+  rightSide.title = `${opp.champion_name} 도감·통계 보기`;
   rightSide.append(fighterText(opp.champion_name, opp), championPortrait(opp.champion_id));
+  rightSide.addEventListener('click', () => { page('champions'); window.ChampionInsights?.champion(opp.champion_id); });
   head.append(leftSide, vsLabel, rightSide);
 
   const metricsGrid = node('div', undefined, 'lane-metrics-grid');
@@ -724,7 +759,7 @@ function renderShoppingCard(data) {
       node('strong', `${matchClock(hold.from_minute)}–${matchClock(hold.to_minute)} 골드 보유`),
       node('span', ` · 1,500G 이상을 쓰지 못한 가장 긴 구간 (최대 ${hold.peak_gold.toLocaleString('ko-KR')}G)`),
     );
-    facts.append(fact, node('p', '이 구간에 귀환하지 못한 이유(웨이브·교전·오브젝트)를 리플레이에서 확인해 보세요. 쓰지 못한 골드는 아이템 능력치로 바뀌지 않습니다.', 'muted'));
+    facts.append(fact, node('p', '1,500G 넘게 들고도 집을 못 간 구간입니다. 웨이브나 싸움 때문에 귀환이 밀렸는지 확인해 보세요. 쓰지 않은 골드는 전투력이 되지 않습니다.', 'muted'));
   }
   card.append(facts);
   if (shop.visits?.length) {
@@ -845,17 +880,41 @@ function renderMatchTeam(box, item) {
     groupRow.replaceChildren(groupCell);
     body.append(groupRow);
 
+    const topVal = field => Math.max(0, ...rows.map(p => (Number.isFinite(p[field]) ? p[field] : 0)));
+    const topDamage = topVal('damage');
+    const topVision = topVal('vision');
+    const topGold = topVal('gold');
+
     rows.forEach(player => {
       const row = node('tr', undefined, player.is_self ? 'scoreboard-self' : '');
       const champCell = node('td', undefined, 'scoreboard-champion');
+      const champLink = node('button', undefined, 'scoreboard-champ-btn');
+      champLink.type = 'button';
+      champLink.title = `${player.champion_name} 도감·스킬 보기`;
+      champLink.addEventListener('click', () => {
+        page('champions');
+        window.ChampionInsights?.champion(player.champion_id);
+      });
       const avatar = window.GameIcons ? window.GameIcons.avatarWithLevel(player.champion_id, player.champ_level) : championPortrait(player.champion_id);
       const miniLoadout = window.GameIcons?.loadoutCluster(player, true);
       const nameWrap = node('span', undefined, 'scoreboard-name-wrap');
-      nameWrap.append(node('span', player.champion_name));
-      if (player.is_self) nameWrap.append(node('span', '나', 'scoreboard-self-badge'));
-      champCell.append(avatar);
-      if (miniLoadout) champCell.append(miniLoadout);
-      champCell.append(nameWrap);
+      const nameRow = node('span', undefined, 'scoreboard-name-row');
+      nameRow.append(node('strong', player.champion_name));
+      if (player.is_self) nameRow.append(node('span', '나', 'scoreboard-self-badge'));
+      nameWrap.append(nameRow);
+      const badges = [];
+      if (topDamage > 0 && player.damage === topDamage) badges.push(['딜 1위', 'is-dmg']);
+      else if (topGold > 0 && player.gold === topGold) badges.push(['골드 1위', 'is-gold']);
+      if (topVision > 0 && player.vision === topVision) badges.push(['시야 1위', 'is-vision']);
+      if (badges.length) {
+        const badgeLine = node('span', undefined, 'scoreboard-leader-badges');
+        badges.slice(0, 2).forEach(([txt, cls]) => badgeLine.append(node('span', txt, `scoreboard-leader-tag ${cls}`)));
+        nameWrap.append(badgeLine);
+      }
+      champLink.append(avatar);
+      if (miniLoadout) champLink.append(miniLoadout);
+      champLink.append(nameWrap);
+      champCell.append(champLink);
 
       const roleCell = node('td');
       const roleBadge = node('span', undefined, 'match-role-badge');
@@ -925,7 +984,7 @@ function renderTurningPoints(data) {
       ),
       node(
         'p',
-        '상대 포지션 대비 골드 차이가 가장 크게 꺾인 구간입니다. 이 1분 동안 어떤 싸움·귀환·오브젝트 선택이 있었는지 리플레이로 확인해 보세요.',
+        '맞라이너와 골드 차이가 가장 크게 벌어진 1분입니다. 이 구간에서 싸움·귀환·오브젝트 중 어떤 선택이 어긋났는지 리플레이로 확인해 보세요.',
         'muted',
       ),
     );
@@ -965,6 +1024,7 @@ function renderMatchTeamShares(item) {
   section.setAttribute('aria-label', '이번 경기 팀 내 비중');
   section.append(node('p', '5인 평균(20%) 대비 내 기여', 'section-kicker'), node('h3', '이번 판 내 역할 오각형'));
 
+  const sharesBody = node('div', undefined, 'match-shares-body');
   if (pairs.length === 5) {
     const radarAxes = pairs.map(([, shortLabel, val, total, isRisk]) => {
       const pct = (val / total) * 100;
@@ -977,7 +1037,7 @@ function renderMatchTeamShares(item) {
     });
     const radarWrap = node('div', undefined, 'match-radar-wrap');
     radarWrap.append(renderFiveAxisRadar(radarAxes, '이번 경기 5축 역할 오각형'));
-    section.append(radarWrap);
+    sharesBody.append(radarWrap);
   }
 
   const grid = node('div', undefined, 'style-prob-list');
@@ -998,8 +1058,9 @@ function renderMatchTeamShares(item) {
     row.append(head, track);
     grid.append(row);
   });
+  sharesBody.append(grid);
   section.append(
-    grid,
+    sharesBody,
     node('p', '점선 오각형·막대 기준선은 5인 평균(20%)입니다. 생존 축은 데스 비중이 낮을수록 바깥으로 넓어집니다.', 'muted'),
   );
   return section;
@@ -1236,7 +1297,11 @@ function renderInteractiveGoldChart(data, points, chartIdSuffix) {
     node('span', '주요 오브젝트', 'legend-item obj'),
   );
 
-  container.append(readout, svg, legend);
+  container.append(readout, (() => {
+    const scroll = node('div', undefined, 'timeline-chart-scroll');
+    scroll.append(svg);
+    return scroll;
+  })(), legend);
   return container;
 }
 
@@ -1322,8 +1387,33 @@ async function renderMatchFlow(box, item, sequence) {
   }
 }
 
-$('recent-role').addEventListener('change',()=>{
-  const role=$('recent-role').value, rows=[...$('riot-matches').querySelectorAll('.match-import')];rows.forEach(row=>row.hidden=!!role&&row.dataset.role!==role);
-  const selected=rows.find(row=>row.querySelector('[aria-pressed=true]'));
-  if (selected?.hidden || !selected) {const first=rows.find(row=>!row.hidden);if(first)first.querySelector('button').click();else {rows.forEach(row=>row.querySelector('button').setAttribute('aria-pressed','false'));autoReportSequence++;$('auto-report').replaceChildren(node('p','이번 조회 범위에 해당 포지션 경기가 없습니다.','empty-state'));}}
+let recentOutcomeFilter = '';
+function applyRecentMatchFilters() {
+  const role = $('recent-role').value;
+  const rows = [...$('riot-matches').querySelectorAll('.match-import')];
+  rows.forEach(row => {
+    const roleMismatch = !!role && row.dataset.role !== role;
+    const outcomeMismatch =
+      (recentOutcomeFilter === 'win' && !row.classList.contains('match-win')) ||
+      (recentOutcomeFilter === 'loss' && !row.classList.contains('match-loss'));
+    row.hidden = roleMismatch || outcomeMismatch;
+  });
+  const selected = rows.find(row => row.querySelector('[aria-pressed=true]'));
+  if (selected?.hidden || !selected) {
+    const first = rows.find(row => !row.hidden);
+    if (first) first.querySelector('button').click();
+    else {
+      rows.forEach(row => row.querySelector('button').setAttribute('aria-pressed', 'false'));
+      autoReportSequence++;
+      $('auto-report').replaceChildren(node('p', '선택한 필터 조건에 맞는 경기가 없습니다.', 'empty-state'));
+    }
+  }
+}
+$('recent-role').addEventListener('change', applyRecentMatchFilters);
+$('recent-outcome-filters')?.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    recentOutcomeFilter = btn.dataset.outcome || '';
+    $('recent-outcome-filters').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    applyRecentMatchFilters();
+  });
 });
