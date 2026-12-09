@@ -573,7 +573,13 @@ def main():
             page.locator('.public-source-drawer > summary').click()
             for width in [320, 390, 768, 1440]:
                 page.set_viewport_size({'width': width, 'height': 844})
-                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), ('public-data', width)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (
+                    'public-data',
+                    width,
+                    page.evaluate(
+                        "[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().width && e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])"
+                    ),
+                )
             page.locator('.reference-drawer > summary').click()
             # 참고 자료 연결 실패가 계정 전적 조회를 막지 않는다.
             page.route('**/api/public-data', lambda route: route.fulfill(status=503, json={'detail': '합성 연결 실패'}))
