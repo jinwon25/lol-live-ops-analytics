@@ -73,7 +73,7 @@
     tierRibbon.setAttribute('role', 'group');
     tierRibbon.setAttribute('aria-label', '아브실골 티어 구간 필터');
     ['ALL', 'IRON', 'BRONZE', 'SILVER', 'GOLD'].forEach(band => {
-      const btn = node('button', undefined, `tier-band-btn${selectedTierBand === band ? ' is-active' : ''}`);
+      const btn = node('button', undefined, `tier-band-btn is-tier-${band.toLowerCase()}${selectedTierBand === band ? ' is-active' : ''}`);
       btn.type = 'button';
       btn.setAttribute('aria-pressed', String(selectedTierBand === band));
       if (band !== 'ALL' && window.GameIcons?.tierEmblem) {

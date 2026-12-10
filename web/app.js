@@ -199,6 +199,7 @@ async function load() {
     $('data-status').textContent = `공식 정적 자료 ${data.static_data.version} · 기존 경기 분석 15.1↔15.3 (2025년 초, EUN) · KR 완료 전적은 경기 복기에서 조회`;
     renderJournal();
     renderSavedReports();
+    loadStarterPools();
     $('segment-bars').replaceChildren();
     data.segments.forEach(item => {
       const row = node('div', undefined, 'bar-row'), label = node('div', undefined, 'bar-label');
@@ -1761,4 +1762,4 @@ $('hero-preview-open')?.addEventListener('click', () => {
   if (gameNameInput.value.trim() && tagLineInput.value.trim()) $('riot-form').requestSubmit();
   else gameNameInput.focus();
 });
-page('review'); renderNotes(); renderJournal(); load(); loadRiotStatus(); loadPublicData(); loadStarterPools();
+page('review'); renderNotes(); renderJournal(); load(); loadRiotStatus(); loadPublicData();

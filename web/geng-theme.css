@@ -44,7 +44,11 @@
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 68% 34% at 18% 0%, rgba(53, 112, 235, 0.14), transparent 62%),
+    radial-gradient(ellipse 52% 30% at 82% 0%, rgba(217, 169, 78, 0.10), transparent 58%),
+    #090d14;
+  background-attachment: fixed;
   color: var(--ink);
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -131,21 +135,24 @@ button:active:not(:disabled) {
 }
 
 .primary {
-  background: var(--brand);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, #3f7cf6 0%, #295fd1 100%);
+  border: 1px solid rgba(147, 188, 255, 0.28);
   border-radius: var(--radius-control);
   color: #ffffff;
   font-weight: 600;
   letter-spacing: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(53, 112, 235, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--brand-hover);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, #4a85ff 0%, #2f67dc 100%);
+  border-color: rgba(147, 188, 255, 0.45);
+  box-shadow: 0 6px 18px rgba(53, 112, 235, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.primary .button-icon {
+.primary .button-icon,
+.secondary-btn .button-icon,
+.ghost-btn .button-icon {
   filter: brightness(0) invert(1);
 }
 
@@ -166,29 +173,31 @@ a:hover {
   color: #a5c0ff;
 }
 
-/* Rift Midnight Slate top navigation bar with Hextech Gold brand accent */
+/* Rift Midnight Slate top navigation bar with luminous Hextech Gold brand & high-contrast icons */
 .sidebar {
   position: sticky;
   top: 0;
   z-index: 25;
-  background: rgba(12, 16, 24, 0.94);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
-  min-height: 58px;
+  background: rgba(10, 14, 22, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(217, 169, 78, 0.26);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(53, 112, 235, 0.16);
+  min-height: 60px;
   padding: 0 max(24px, calc((100% - 1320px) / 2));
   gap: 28px;
 }
 
 .brand {
   font-size: 15.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.015em;
-  gap: 10px;
+  color: #f8fafd;
+  gap: 11px;
 }
 
 .brand small {
   color: var(--gold-ink);
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   font-weight: 600;
   font-size: 11px;
 }
@@ -196,75 +205,116 @@ a:hover {
 .brand-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  background: #1a2438;
-  border: 1px solid var(--gold-border);
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2e2414 0%, #1a2844 100%);
+  border: 1px solid rgba(240, 202, 120, 0.65);
+  box-shadow: 0 2px 12px rgba(217, 169, 78, 0.24), inset 0 1px 0 rgba(255, 234, 178, 0.26);
   padding: 0;
 }
 
 .brand-icon img {
-  width: 16px;
-  height: 16px;
-  filter: sepia(0.45) saturate(2.2) hue-rotate(8deg) brightness(1.15);
+  width: 18px;
+  height: 18px;
+  opacity: 1;
+  /* Invert black Tabler SVG stroke to pure white first, then tint to radiant Hextech Brass Gold */
+  filter: brightness(0) invert(1) sepia(0.55) saturate(3.2) hue-rotate(6deg) brightness(1.08);
 }
 
 nav {
-  gap: 4px;
+  gap: 6px;
   align-items: center;
 }
 
 nav button {
-  min-height: 58px;
-  padding: 0 14px;
-  color: var(--muted);
+  min-height: 60px;
+  padding: 0 16px;
+  color: #b9c8e2;
   font-size: 14px;
   font-weight: 500;
   border-radius: 0;
 }
 
+nav button .nav-icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.92;
+  filter: brightness(0) invert(0.86) sepia(0.14) saturate(0.75) hue-rotate(188deg);
+  transition: filter 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
 nav button:hover {
-  color: var(--ink);
-  background: rgba(148, 175, 224, 0.05);
+  color: #ffffff;
+  background: rgba(148, 175, 224, 0.09);
+}
+
+nav button:hover .nav-icon {
+  opacity: 1;
+  filter: brightness(0) invert(1);
 }
 
 nav [aria-selected=true] {
-  color: var(--ink);
+  color: #ffffff;
   font-weight: 600;
-  background: transparent;
+  background: linear-gradient(180deg, transparent 22%, rgba(217, 169, 78, 0.11) 100%);
+}
+
+nav [aria-selected=true] .nav-icon {
+  opacity: 1;
+  filter: brightness(0) invert(1) sepia(0.55) saturate(3.4) hue-rotate(6deg) brightness(1.08);
 }
 
 nav [aria-selected=true]::after {
-  height: 2px;
-  background: var(--gold);
-  border-radius: 1px 1px 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, #d9a94e, #f6d482, #d9a94e);
+  box-shadow: 0 -2px 10px rgba(240, 202, 120, 0.45);
+  border-radius: 2px 2px 0 0;
 }
 
 .masthead-tools {
-  color: var(--muted);
-  gap: 12px;
+  color: var(--secondary);
+  gap: 10px;
 }
 
 .masthead-tools > span {
-  padding: 4px 10px;
-  border-radius: var(--radius-chip);
-  background: var(--gold-tint);
-  border: 1px solid var(--gold-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(217, 169, 78, 0.18), rgba(217, 169, 78, 0.08));
+  border: 1px solid rgba(240, 202, 120, 0.48);
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--gold-ink);
+  color: #f6d482;
   font-variant-numeric: tabular-nums;
 }
 
+.masthead-tools > span::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.75);
+}
+
 .masthead-tools .text-button {
-  color: var(--muted);
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 175, 224, 0.28);
+  background: rgba(148, 175, 224, 0.08);
+  color: #dce6f7;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .masthead-tools .text-button:hover {
-  color: var(--ink);
+  color: #ffffff;
+  border-color: var(--brand-border);
+  background: rgba(53, 112, 235, 0.18);
+  text-decoration: none;
 }
 
 /* Headings and quiet surface elevation */
@@ -293,6 +343,13 @@ nav [aria-selected=true]::after {
 .card {
   border-radius: var(--radius-card);
   padding: 24px 28px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+#champion-detail,
+#auto-report-card,
+#practice-log-heading {
+  scroll-margin-top: 76px;
 }
 
 .section-title {
@@ -806,10 +863,100 @@ footer {
 }
 
 /* Signature Rift Midnight Slate × Hextech Brass Gold identity refinements */
-.sidebar {
-  border-bottom: 1px solid rgba(217, 169, 78, 0.22);
-  box-shadow: 0 1px 0 rgba(53, 112, 235, 0.14);
+.position-filters button {
+  border: 1px solid var(--line);
+  background: var(--surface-input);
+  color: #c5d3ea;
 }
+
+.position-filters button .pos-btn-icon {
+  filter: brightness(1.38) contrast(1.08);
+  opacity: 0.92;
+}
+
+.position-filters button:hover {
+  border-color: var(--brand-border);
+  background: var(--surface-raised);
+  color: #ffffff;
+}
+
+.position-filters button[aria-pressed=true] {
+  background: linear-gradient(135deg, #3b77f2 0%, #2659c7 100%);
+  border-color: rgba(147, 188, 255, 0.55);
+  color: #ffffff;
+  box-shadow: 0 3px 12px rgba(53, 112, 235, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.position-filters button[aria-pressed=true] .pos-btn-icon {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+
+/* Climb Path Tier Emblem Header Pill */
+.climb-path {
+  background: rgba(19, 26, 38, 0.85);
+  border-color: rgba(217, 169, 78, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.climb-path img {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+}
+
+/* Metallic Tier Medals (OP.GG / LOL.PS clarity × Hextech Gold identity) */
+.tier-badge.is-s {
+  background: linear-gradient(135deg, rgba(240, 202, 120, 0.28), rgba(217, 169, 78, 0.12));
+  border-color: rgba(240, 202, 120, 0.65);
+  color: #f6d482;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 184, 0.28);
+}
+
+.tier-badge.is-a {
+  background: linear-gradient(135deg, rgba(75, 134, 245, 0.26), rgba(53, 112, 235, 0.11));
+  border-color: rgba(114, 165, 255, 0.52);
+  color: #9dc3ff;
+}
+
+.tier-badge.is-b {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+}
+
+.tier-badge.is-c {
+  background: rgba(148, 175, 224, 0.10);
+  border-color: rgba(148, 175, 224, 0.26);
+  color: #c5d0e3;
+}
+
+/* Spotlight Cards Semantic Top Accent */
+.meta-spot-card {
+  position: relative;
+  border-top: 2px solid transparent;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.meta-spot-card.is-s { border-top-color: rgba(240, 202, 120, 0.65); }
+.meta-spot-card.is-rise { border-top-color: rgba(52, 211, 153, 0.65); }
+.meta-spot-card.is-caution { border-top-color: rgba(229, 72, 93, 0.65); }
+.meta-spot-card.is-ban { border-top-color: rgba(245, 158, 11, 0.65); }
+
+/* Starter Pool Portraits Hover Polish */
+.starter-pool-list .champion-portrait {
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.starter-pool-btn:hover .champion-portrait {
+  border-color: var(--gold-border);
+}
+
+/* Overview Metrics Subtle Top Accent */
+#overview-metrics .metric:nth-child(1) { border-top: 2px solid rgba(96, 152, 255, 0.55); }
+#overview-metrics .metric:nth-child(2) { border-top: 2px solid rgba(240, 202, 120, 0.55); }
+#overview-metrics .metric:nth-child(3) { border-top: 2px solid rgba(52, 211, 153, 0.45); }
 
 .tier-emblem-ribbon {
   display: grid;
@@ -821,13 +968,13 @@ footer {
 .tier-band-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  min-height: 44px;
-  padding: 7px 11px;
+  min-height: 50px;
+  padding: 8px 12px;
   border-radius: var(--radius-control);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--surface-input);
   color: var(--secondary);
   text-align: left;
 }
@@ -839,17 +986,23 @@ footer {
 }
 
 .tier-band-btn.is-active {
-  border-color: var(--gold-border);
-  background: linear-gradient(135deg, rgba(217, 169, 78, 0.16), rgba(53, 112, 235, 0.12));
+  border-color: rgba(240, 202, 120, 0.65);
+  background: linear-gradient(135deg, rgba(217, 169, 78, 0.18), rgba(53, 112, 235, 0.14));
   color: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(240, 202, 120, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 176, 0.25), 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
+.tier-band-btn.is-tier-iron.is-active { border-color: rgba(156, 163, 175, 0.72); background: linear-gradient(135deg, rgba(156, 163, 175, 0.18), rgba(27, 36, 53, 0.6)); }
+.tier-band-btn.is-tier-bronze.is-active { border-color: rgba(205, 140, 92, 0.75); background: linear-gradient(135deg, rgba(205, 140, 92, 0.22), rgba(27, 36, 53, 0.6)); }
+.tier-band-btn.is-tier-silver.is-active { border-color: rgba(157, 183, 213, 0.75); background: linear-gradient(135deg, rgba(157, 183, 213, 0.22), rgba(27, 36, 53, 0.6)); }
+.tier-band-btn.is-tier-gold.is-active { border-color: rgba(240, 202, 120, 0.80); background: linear-gradient(135deg, rgba(240, 202, 120, 0.24), rgba(27, 36, 53, 0.6)); }
+
 .tier-band-emblem {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
   flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
 }
 
 .tier-band-text {
