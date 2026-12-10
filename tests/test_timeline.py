@@ -162,3 +162,51 @@ def test_shop_visits_group_purchases_and_respect_undo() -> None:
     ]
     assert summary['shopping']['first_back']['minute'] == 7.0
     assert summary['points'][-1]['level_difference'] == 1
+
+
+def test_death_zones_and_solo_deaths_aggregate_without_raw_coordinates() -> None:
+    from service.timeline import _classify_rift_zone
+
+    assert _classify_rift_zone(1500, 1500, 100) == '본진·기지'
+    assert _classify_rift_zone(1500, 13000, 100) == '탑 라인'
+    assert _classify_rift_zone(12800, 2000, 100) == '바텀 라인'
+    assert _classify_rift_zone(7400, 7400, 100) == '미드 라인'
+    assert _classify_rift_zone(9800, 4800, 100) == '용·바론 강가'
+    assert _classify_rift_zone(4200, 7800, 100) == '아군 정글'
+    assert _classify_rift_zone(10800, 7000, 100) == '상대 정글'
+
+    events_6 = [
+        {
+            'type': 'CHAMPION_KILL',
+            'timestamp': 360000,
+            'victimId': 1,
+            'killerId': 6,
+            'assistingParticipantIds': [],
+            'position': {'x': 9800, 'y': 4800},
+        }
+    ]
+    events_12 = [
+        {'type': 'WARD_PLACED', 'timestamp': 700000, 'creatorId': 1, 'wardType': 'YELLOW_TRINKET'},
+        {
+            'type': 'CHAMPION_KILL',
+            'timestamp': 720000,
+            'victimId': 1,
+            'killerId': 6,
+            'assistingParticipantIds': [7],
+            'position': {'x': 12500, 'y': 2100},
+        },
+    ]
+    summary = timeline_summary(
+        {'info': {'frames': [_bank_frame(6, 800, events_6), _bank_frame(12, 900, events_12)]}},
+        1,
+        6,
+        100,
+    )
+    assert summary['solo_deaths'] == 1
+    assert len(summary['death_zones']) == 2
+    river = next(z for z in summary['death_zones'] if z['zone'] == '용·바론 강가')
+    assert river == {'zone': '용·바론 강가', 'deaths': 1, 'share_pct': 50.0, 'no_ward_deaths': 1}
+    bot = next(z for z in summary['death_zones'] if z['zone'] == '바텀 라인')
+    assert bot['no_ward_deaths'] == 0
+    # Ensure no raw coordinate keys leak into output
+    assert 'x' not in str(summary['death_zones']) and 'y' not in str(summary['death_zones'])

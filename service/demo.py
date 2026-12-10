@@ -49,6 +49,7 @@ def _participant(rng: random.Random, pid: int, team: int, champion: int, positio
         'neutralMinionsKilled': rng.randint(0, 20),
         'champLevel': rng.randint(13, 17),
         'visionWardsBoughtInGame': rng.choice([0, 0, 1, 2, 3]),
+        'challenges': {'soloKills': 2 if win and rng.random() > 0.35 else 0},
         'summoner1Id': SUMMONERS[0],
         'summoner2Id': SUMMONERS[1],
         **{f'item{slot}': item for slot, item in enumerate(ITEMS)},
@@ -117,7 +118,8 @@ def demo_timeline(index: int) -> dict[str, Any]:
                     'timestamp': minute * 60000 + 30000,
                     'victimId': own_id,
                     'killerId': enemy_id,
-                    'assistingParticipantIds': [enemy_id + 1],
+                    'assistingParticipantIds': [] if minute == 6 else [enemy_id + 1],
+                    'position': {'x': 12400, 'y': 2200} if minute == 6 else {'x': 9800, 'y': 4700},
                 }
             )
         if minute in (4, 9):

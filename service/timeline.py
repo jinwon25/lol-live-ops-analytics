@@ -119,6 +119,23 @@ def _shopping_summary(
     return {'first_back': first_back, 'longest_unspent': longest, 'visits': visits}
 
 
+def _classify_rift_zone(x: float, y: float, team_id: int) -> str:
+    """Bucket Summoner's Rift coordinates into 7 semantic zones without storing raw coordinates."""
+    if (x < 3200 and y < 3200) or (x > 11600 and y > 11600):
+        return '본진·기지'
+    if x < 2600 or y > 12200:
+        return '탑 라인'
+    if y < 2600 or x > 12200:
+        return '바텀 라인'
+    if abs(x - y) < 1600:
+        return '미드 라인'
+    if abs((x + y) - 14800) < 1650:
+        return '용·바론 강가'
+    is_blue_half = (x + y) < 14800
+    is_ally_jungle = (team_id == 100 and is_blue_half) or (team_id == 200 and not is_blue_half)
+    return '아군 정글' if is_ally_jungle else '상대 정글'
+
+
 def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: int) -> dict[str, Any]:
     """Summarize Match-V5 timeline frames into actionable Iron-Gold review evidence."""
     info = raw.get('info', {}) if isinstance(raw, dict) else {}
@@ -132,11 +149,14 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
             'turning_point': None,
             'objectives': [],
             'shopping': None,
+            'death_zones': [],
+            'solo_deaths': 0,
         }
 
     points: list[dict[str, Any]] = []
     deaths: list[float] = []
     death_events: list[tuple[float, int]] = []
+    death_zone_events: list[tuple[float, str]] = []
     ward_timestamps: list[float] = []
     raw_objectives: list[tuple[float, str, bool]] = []
     bank: list[tuple[float, float]] = []
@@ -202,6 +222,12 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
                 killer_id = event.get('killerId')
                 attackers = (1 if isinstance(killer_id, int) and killer_id > 0 else 0) + assist_count
                 death_events.append((stamp, attackers))
+                pos = event.get('position')
+                if isinstance(pos, dict):
+                    px = _finite_non_negative(pos.get('x'))
+                    py = _finite_non_negative(pos.get('y'))
+                    if px is not None and py is not None:
+                        death_zone_events.append((stamp, _classify_rift_zone(px, py, team_id)))
             elif event_type == 'ITEM_PURCHASED' and event.get('participantId') == participant_id:
                 if type(event.get('itemId')) is int and event['itemId'] > 0:
                     purchases.append((stamp, event['itemId']))
@@ -240,6 +266,24 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
         for stamp, label, ally_secured in sorted(raw_objectives, key=lambda item: item[0])[:MAX_OBJECTIVE_RECORDS]
     ]
 
+    zone_counts: dict[str, int] = {}
+    zone_no_ward: dict[str, int] = {}
+    for d_stamp, zone in death_zone_events:
+        zone_counts[zone] = zone_counts.get(zone, 0) + 1
+        if _count_wards_in_window(ward_timestamps, d_stamp, DEATH_WARD_LOOKBACK_MS) == 0:
+            zone_no_ward[zone] = zone_no_ward.get(zone, 0) + 1
+    total_zoned = sum(zone_counts.values())
+    death_zones = [
+        {
+            'zone': zone,
+            'deaths': count,
+            'share_pct': round(count / total_zoned * 100, 1) if total_zoned else 0.0,
+            'no_ward_deaths': zone_no_ward.get(zone, 0),
+        }
+        for zone, count in sorted(zone_counts.items(), key=lambda pair: (-pair[1], pair[0]))
+    ]
+    solo_deaths = sum(1 for _, attackers in death_events if attackers == 1)
+
     return {
         'available': bool(points),
         'points': points,
@@ -248,5 +292,7 @@ def timeline_summary(raw: Any, participant_id: int, opponent_id: int, team_id: i
         'turning_point': _find_largest_gold_drop(points, deaths),
         'objectives': objectives,
         'shopping': _shopping_summary(bank, purchases, [stamp for stamp, _ in death_events]),
+        'death_zones': death_zones,
+        'solo_deaths': solo_deaths,
         'caveat': '같은 포지션 상대와 비교한 실제 프레임 수치입니다. 라인 교대·로밍·정글 개입과 교환 이득은 이 차이만으로 판단할 수 없습니다.',
     }

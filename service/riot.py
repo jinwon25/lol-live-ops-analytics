@@ -688,6 +688,9 @@ def normalize_match(data, puuid):
         'tier': None,
         'deaths': bounded_count(player, 'deaths', MAX_DEATHS),
         'control_wards_bought': bounded_count(player, 'visionWardsBoughtInGame', MAX_CONTROL_WARDS),
+        'solo_kills': bounded_count(player.get('challenges') or {}, 'soloKills', 50)
+        if isinstance(player.get('challenges'), dict)
+        else None,
         'champ_level': extract_champ_level(player),
         'spells': extract_spells(player),
         'runes': extract_runes(player),

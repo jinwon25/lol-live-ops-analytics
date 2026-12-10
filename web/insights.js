@@ -1,7 +1,23 @@
 'use strict';
 (() => {
-  let data=null, lowEloGuide=null, role='BOT', tierFilter='all', tierSort='score';
+  let data=null, lowEloGuide=null, patchHistory=null, role='BOT', tierFilter='all', tierSort='score', selectedTierBand='ALL', draftOpponent='';
   const roleNames={TOP:'탑',JUNGLE:'정글',MID:'미드',BOT:'원딜',SUPPORT:'서포터'};
+  const tierBandLabels={ALL:'전체 아브실골',IRON:'아이언',BRONZE:'브론즈',SILVER:'실버',GOLD:'골드'};
+
+  function miniRuneImg(perkId) {
+    const img = node('img', undefined, 'mini-meta-rune');
+    img.src = `/assets/images/runes/${perkId}.png`;
+    img.alt = '';
+    img.width = 16;
+    img.height = 16;
+    img.decoding = 'async';
+    img.addEventListener('error', () => { img.hidden = true; });
+    return img;
+  }
+  function miniItemStrip(topItems) {
+    if (!Array.isArray(topItems) || !topItems.length || !window.GameIcons?.itemStrip) return null;
+    return window.GameIcons.itemStrip(topItems.slice(0, 3).map(x => x.item_id), true);
+  }
 
   function formatDurationMinSec(sec) {
     if (!Number.isFinite(sec)) return '—';
@@ -50,6 +66,127 @@
       snapBar.append(cell);
     });
     box.append(snapBar);
+
+    // 1.5. 아브실골 4티어 엠블럼 리본 (공식 티어 엠블럼 + 실시간 표본 수 + 티어 필터)
+    const tierBreakdown = lowEloGuide.sources?.live_meta_tier_breakdown || data?.tier_breakdown || {};
+    const tierRibbon = node('div', undefined, 'tier-emblem-ribbon');
+    tierRibbon.setAttribute('role', 'group');
+    tierRibbon.setAttribute('aria-label', '아브실골 티어 구간 필터');
+    ['ALL', 'IRON', 'BRONZE', 'SILVER', 'GOLD'].forEach(band => {
+      const btn = node('button', undefined, `tier-band-btn${selectedTierBand === band ? ' is-active' : ''}`);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(selectedTierBand === band));
+      if (band !== 'ALL' && window.GameIcons?.tierEmblem) {
+        const emb = window.GameIcons.tierEmblem(band);
+        if (emb) {
+          emb.classList.add('tier-band-emblem');
+          btn.append(emb);
+        }
+      }
+      const txtWrap = node('span', undefined, 'tier-band-text');
+      const count = band === 'ALL'
+        ? (lowEloGuide.sources?.live_meta_games || data?.games || 0)
+        : (tierBreakdown[band]?.games || 0);
+      txtWrap.append(
+        node('strong', tierBandLabels[band]),
+        node('small', count > 0 ? `${Number(count).toLocaleString()}경기` : '수집 대기', 'muted'),
+      );
+      btn.append(txtWrap);
+      btn.addEventListener('click', () => {
+        selectedTierBand = band;
+        renderLowEloRoleGuide();
+      });
+      tierRibbon.append(btn);
+    });
+    box.append(tierRibbon);
+
+    // 1.8. 아브실골 3초 밴픽 도우미 (고정 3챔프 풀 + 상대 선픽 대응)
+    const poolSlots = pb.recommended_pool_blueprint?.slots || [];
+    if (poolSlots.length) {
+      const draftCard = node('section', undefined, 'draft-helper-card');
+      draftCard.setAttribute('aria-label', `${pb.role_ko} 3챔프 고정 풀 밴픽 도우미`);
+      const dHead = node('div', undefined, 'draft-helper-head');
+      const dTitle = node('div', undefined, 'draft-helper-title');
+      const posIco = window.GameIcons?.positionIcon?.(role, 'draft-role-icon');
+      if (posIco) dTitle.append(posIco);
+      const dTitleText = node('div');
+      dTitleText.append(
+        node('h3', `${pb.role_ko} 3초 밴픽 도우미`),
+        node('p', '상대 선픽을 고르면 추천 3챔프 풀 중 상성·밴 부담·숙련도 기준 최적 픽을 바로 골라줍니다.', 'muted'),
+      );
+      dTitle.append(dTitleText);
+      const oppWrap = node('label', undefined, 'draft-opp-control');
+      oppWrap.append(node('span', '상대 선픽'));
+      const oppSelect = node('select');
+      oppSelect.setAttribute('aria-label', `${pb.role_ko} 상대 선픽 챔피언 선택`);
+      const emptyOpt = node('option', '상대 미정 (전체 3챔프 풀)');
+      emptyOpt.value = '';
+      oppSelect.append(emptyOpt);
+      [...allTierRows]
+        .sort((a, b) => String(a.champion_ko || '').localeCompare(String(b.champion_ko || ''), 'ko'))
+        .forEach(c => {
+          const opt = node('option', c.champion_ko);
+          opt.value = c.champion_id;
+          oppSelect.append(opt);
+        });
+      const validIds = new Set(allTierRows.map(c => c.champion_id));
+      if (!validIds.has(draftOpponent)) draftOpponent = '';
+      oppSelect.value = draftOpponent;
+      oppSelect.addEventListener('change', () => {
+        draftOpponent = oppSelect.value;
+        renderLowEloRoleGuide();
+      });
+      oppWrap.append(oppSelect);
+      dHead.append(dTitle, oppWrap);
+      draftCard.append(dHead);
+
+      const scoredSlots = poolSlots
+        .filter(s => s.champion_id !== draftOpponent)
+        .map((slot, idx) => {
+          const fullRow = allTierRows.find(r => r.champion_id === slot.champion_id);
+          const allMu = [
+            ...(fullRow?.live_matchups?.easiest || []),
+            ...(fullRow?.live_matchups?.hardest || []),
+          ];
+          const mu = draftOpponent ? allMu.find(m => m.opponent_id === draftOpponent) : null;
+          const banPenalty = slot.live_silver_ban_rate_pct != null && slot.live_silver_ban_rate_pct >= 15 ? -8 : 0;
+          const muBoost = mu ? (Number(mu.win_rate) - 50) * 1.4 : 0;
+          return {
+            slot,
+            mu,
+            rankScore: (Number(slot.suitability_score) || 70) + muBoost + banPenalty - idx * 1.5,
+          };
+        })
+        .sort((a, b) => b.rankScore - a.rankScore);
+
+      const slotsRow = node('div', undefined, 'draft-slot-grid');
+      scoredSlots.forEach((entry, idx) => {
+        const s = entry.slot;
+        const isBest = Boolean(draftOpponent) && idx === 0;
+        const btn = node('button', undefined, `draft-slot-pill${isBest ? ' is-recommended' : ''}`);
+        btn.type = 'button';
+        btn.title = `${s.champion_ko} 상세 빌드·스킬 보기`;
+        btn.append(championPortrait(s.champion_id));
+        const info = node('span', undefined, 'draft-slot-info');
+        const topLine = node('span', undefined, 'draft-slot-top');
+        topLine.append(
+          node('strong', s.champion_ko),
+          node('span', isBest ? '추천 대응' : `${idx + 1}순위`, `draft-slot-badge${isBest ? ' is-gold' : ''}`),
+        );
+        const muText = entry.mu
+          ? `상대 전적 ${Number(entry.mu.win_rate).toFixed(1)}% (${entry.mu.games}판)`
+          : `${s.damage_profile} · KR 승률 ${Number(s.kr_win_rate_pct).toFixed(1)}% · 난이도 ${s.difficulty}`;
+        info.append(topLine, node('small', muText, 'muted'));
+        btn.append(info);
+        btn.addEventListener('click', () => champion(s.champion_id));
+        slotsRow.append(btn);
+      });
+      draftCard.append(slotsRow);
+      if (draftOpponent && pb.phases?.[0]?.check) {
+        draftCard.append(node('p', `초반 15분 핵심 체크: ${pb.phases[0].check}`, 'draft-tip-line muted'));
+      }
+      box.append(draftCard);
+    }
 
     // 2. 4-Card 메타 스포트라이트 (지금 바로 확인할 4챔피언)
     const topPick = allTierRows[0];
@@ -282,6 +419,13 @@
         champText.append(nameRow);
         const subMeta = [r.damage_profile, ...(r.compatible_styles || []).slice(0, 1)].filter(Boolean).join(' · ');
         if (subMeta) champText.append(node('small', subMeta, 'muted'));
+        if (r.live_top_keystones?.length || r.live_top_items?.length) {
+          const buildRow = node('span', undefined, 'tier-mini-build');
+          if (r.live_top_keystones?.[0]?.perk_id) buildRow.append(miniRuneImg(r.live_top_keystones[0].perk_id));
+          const strip = miniItemStrip(r.live_top_items);
+          if (strip) buildRow.append(strip);
+          champText.append(buildRow);
+        }
         champBtn.append(championPortrait(r.champion_id), champText);
         champBtn.addEventListener('click', () => champion(r.champion_id));
         champTd.append(champBtn);
@@ -291,16 +435,20 @@
         const scoreTd = node('td', Number(r.suitability_score).toFixed(1), `tier-col-score${r.tier === 'S' ? ' is-top' : ''}`);
         tr.append(scoreTd);
 
-        // 5. KR 승률 + 최근 6패치 추세 (표 내 단일 미세 바만 유지)
-        const wr = Number(r.kr_win_rate_pct);
-        const delta = Number(r.recent6_delta_pp);
+        // 5. KR 승률 + 패치 Δ / 최근 6패치 추세 (선택 티어 구간이 있으면 함께 표시)
+        const tierStat = selectedTierBand !== 'ALL' ? r.live_by_tier?.[selectedTierBand] : null;
+        const wr = tierStat?.win_rate != null ? Number(tierStat.win_rate) : Number(r.kr_win_rate_pct);
+        const patchDelta = r.live_patch_delta_wr_pp != null ? Number(r.live_patch_delta_wr_pp) : null;
+        const delta = patchDelta != null ? patchDelta : Number(r.recent6_delta_pp);
         const wrMod = wr >= 51.5 ? 'positive' : wr < 49.0 ? 'negative' : '';
         const wrTd = node('td', undefined, `tier-col-wr${wrMod ? ` meta-wr-${wrMod}` : ''}`);
         const wrTop = node('div', undefined, 'tier-wr-top');
         wrTop.append(node('span', `${wr.toFixed(1)}%`));
-        if (Number.isFinite(delta) && Math.abs(delta) >= 0.8) {
+        if (Number.isFinite(delta) && Math.abs(delta) >= 0.5) {
           const trendMod = delta > 0 ? 'is-up' : 'is-down';
-          wrTop.append(node('span', `${delta > 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)}`, `trend-inline ${trendMod}`));
+          const deltaBadge = node('span', `${delta > 0 ? '▲' : '▼'}${Math.abs(delta).toFixed(1)}`, `trend-inline ${trendMod}`);
+          deltaBadge.title = patchDelta != null ? '직전 패치 대비 실시간 승률 변화(%p)' : '최근 6패치 평균 대비 변화(%p)';
+          wrTop.append(deltaBadge);
         }
         const wrTrack = node('div', undefined, 'meta-mini-track');
         wrTrack.setAttribute('aria-hidden', 'true');
@@ -309,6 +457,12 @@
         wrTrack.append(wrFill);
         const wrBox = node('div', undefined, 'meta-bar-cell');
         wrBox.append(wrTop, wrTrack);
+        if (selectedTierBand !== 'ALL') {
+          const bandNote = tierStat
+            ? (tierStat.win_rate != null ? `${tierBandLabels[selectedTierBand]} ${tierStat.games}판` : `${tierBandLabels[selectedTierBand]} ${tierStat.games}판 수집 중`)
+            : `${tierBandLabels[selectedTierBand]} 표본 대기`;
+          wrBox.append(node('small', bandNote, 'muted tier-band-sub'));
+        }
         wrTd.append(wrBox);
         tr.append(wrTd);
 
@@ -336,6 +490,43 @@
     }
     tierSection.append(tableWrap);
     box.append(tierSection);
+
+    // 3.5. 아브실골 바텀 듀오 시너지 카드 (원딜·서포터 포지션에서 실시간 페어 표시)
+    const botDuos = (lowEloGuide.bot_duos?.length ? lowEloGuide.bot_duos : data?.bot_duos) || [];
+    if ((role === 'BOT' || role === 'SUPPORT') && botDuos.length) {
+      const duoSec = node('section', undefined, 'bot-duo-section');
+      const duoHead = node('div', undefined, 'bot-duo-head');
+      duoHead.append(
+        node('h4', '아브실골 실시간 바텀 듀오 시너지'),
+        node('span', '현재 패치 원딜·서포터 동시 출전 집계 (5판 이상)', 'muted'),
+      );
+      const duoGrid = node('div', undefined, 'bot-duo-grid');
+      botDuos.slice(0, 8).forEach(d => {
+        const card = node('div', undefined, 'bot-duo-card');
+        const pair = node('div', undefined, 'bot-duo-pair');
+        const botBtn = node('button', undefined, 'bot-duo-champ');
+        botBtn.type = 'button';
+        botBtn.title = `${name(d.bot_id)} 도감 보기`;
+        botBtn.append(championPortrait(d.bot_id), node('span', name(d.bot_id)));
+        botBtn.addEventListener('click', () => champion(d.bot_id));
+        const supBtn = node('button', undefined, 'bot-duo-champ');
+        supBtn.type = 'button';
+        supBtn.title = `${name(d.support_id)} 도감 보기`;
+        supBtn.append(championPortrait(d.support_id), node('span', name(d.support_id)));
+        supBtn.addEventListener('click', () => champion(d.support_id));
+        pair.append(botBtn, node('span', '+', 'bot-duo-plus'), supBtn);
+        const stat = node('div', undefined, 'bot-duo-stat');
+        const hasWr = d.win_rate != null;
+        stat.append(
+          node('strong', hasWr ? `${Number(d.win_rate).toFixed(1)}%` : `${Number(d.observed_win_rate).toFixed(0)}% (소표본)`, hasWr && Number(d.win_rate) >= 52 ? 'meta-wr-positive' : undefined),
+          node('small', `${d.games}경기`, 'muted'),
+        );
+        card.append(pair, stat);
+        duoGrid.append(card);
+      });
+      duoSec.append(duoHead, duoGrid);
+      box.append(duoSec);
+    }
 
     // 4. 포지션 메타 승률 구조 (플레이 유형 비교 + 시간대별 운영 핵심)
     const playbookSection = node('div', undefined, 'meta-playbook-section');
@@ -410,9 +601,12 @@
     const all=data.items.filter(r=>r.role===role), items=all.filter(r=>(!minimum || r.games>=data.minimum_games) && (name(r.champion_id).toLowerCase().includes(q) || r.champion_id.toLowerCase().includes(q)));
     const key=$('meta-sort').value;
     items.sort((a,b)=>(key==='lower' ? (b.interval?.[0]??-1)-(a.interval?.[0]??-1) : key==='win_rate' ? (b.win_rate??-1)-(a.win_rate??-1) : b.games-a.games) || b.games-a.games || name(a.champion_id).localeCompare(name(b.champion_id),'ko'));
-    $('meta-scope').textContent=`KR · 솔로듀오 · ${data.scope.patch} · ${data.games.toLocaleString()}경기 · 실버 II 계정에서 출발한 표본`;
+    const seedTiersLabel = Array.isArray(data.scope?.seed_tiers) && data.scope.seed_tiers.length
+      ? data.scope.seed_tiers.map(t => tierBandLabels[t] || t).join('·')
+      : '실버';
+    $('meta-scope').textContent=`KR · 솔로듀오 · ${data.scope.patch} · ${data.games.toLocaleString()}경기 · ${seedTiersLabel} 출발 BFS 표본`;
     $('meta-freshness').textContent=data.stale ? '갱신 필요' : `수집 ${new Date(data.collected_at).toLocaleDateString('ko-KR')}`;
-    $('meta-status').textContent=`${roleNames[role]} ${items.length}챔피언 · 포지션 참여 ${data.role_denominators[role] || 0}행. ${data.stale?'이전 수집 자료입니다. 현재 추천으로 사용하지 마세요.':'모든 참가자가 실버 II라는 뜻은 아닙니다.'}`;
+    $('meta-status').textContent=`${roleNames[role]} ${items.length}챔피언 · 포지션 참여 ${data.role_denominators[role] || 0}행. ${data.stale?'이전 수집 자료입니다. 현재 추천으로 사용하지 마세요.':'출발 티어와 연쇄 확장 참가자의 관측 집계입니다.'}`;
     const eligible=all.filter(r=>r.win_rate!==null);
     const popular=[...all].sort((a,b)=>b.games-a.games)[0];
     const leading=[...eligible].sort((a,b)=>b.interval[0]-a.interval[0])[0];
@@ -475,6 +669,20 @@
   }
   async function load() {
     loadLowEloGuide();
+    api('/api/meta/history').then(hist => {
+      patchHistory = hist;
+      const box = $('meta-method-content');
+      if (box && hist?.patches?.length) {
+        const strip = node('div', undefined, 'patch-history-strip');
+        strip.append(node('strong', '보관 중인 패치 추이'));
+        const list = node('div', undefined, 'patch-history-pills');
+        hist.patches.forEach(p => {
+          list.append(node('span', `패치 ${p.patch} · ${Number(p.games || 0).toLocaleString()}경기 (30판+ ${p.eligible_items || 0}조합)`, 'patch-history-pill'));
+        });
+        strip.append(list);
+        box.prepend(strip);
+      }
+    }).catch(() => {});
     try {data=await api('/api/meta'); render(); const box=$('meta-method-content');box.replaceChildren();
       if (data.available) {
         box.append(node('p',`수집 시각 ${new Date(data.collected_at).toLocaleString('ko-KR')} · 경기 범위 ${new Date(data.period.first).toLocaleDateString('ko-KR')}–${new Date(data.period.last).toLocaleDateString('ko-KR')}`,'muted'));

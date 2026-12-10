@@ -355,6 +355,101 @@ async function selectChampion(id) {
       if (lowElo.roles.length > 1) metaSubParts.push(`보조 포지션: ${lowElo.roles.slice(1).map(r => `${r.role_ko} ${r.tier}티어 ${Number(r.kr_win_rate_pct).toFixed(1)}%`).join(' · ')}`);
       if (metaSubParts.length) guideSec.append(node('p', metaSubParts.join('  |  '), 'muted champ-alt-roles'));
 
+      // 2.5. 실시간 아브실골 추천 빌드(룬·스펠·코어템) & 카운터 매치업 · 티어별 분포
+      const hasLiveBuild = Boolean(p.live_top_keystones?.length || p.live_top_spells?.length || p.live_top_items?.length);
+      const hasMatchups = Boolean(p.live_matchups?.hardest?.length || p.live_matchups?.easiest?.length);
+      const tierEntries = Object.entries(p.live_by_tier || {});
+      if (hasLiveBuild || hasMatchups || tierEntries.length) {
+        const liveGrid = node('div', undefined, 'champ-live-meta-grid');
+        if (hasLiveBuild) {
+          const buildCard = node('div', undefined, 'champ-live-card');
+          buildCard.append(node('h4', '현재 패치 아브실골 빌드 (룬 · 스펠 · 코어템)'));
+          const loadoutRow = node('div', undefined, 'champ-live-loadout-row');
+          if (p.live_top_keystones?.length) {
+            const ksWrap = node('div', undefined, 'champ-live-group');
+            ksWrap.append(node('small', '핵심 룬', 'muted'));
+            const ksIcons = node('div', undefined, 'champ-live-icon-list');
+            p.live_top_keystones.slice(0, 2).forEach(ks => {
+              const pill = node('span', undefined, 'champ-live-pill');
+              const img = node('img', undefined, 'rune-icon is-keystone');
+              img.src = `/assets/images/runes/${ks.perk_id}.png`;
+              img.alt = ''; img.width = 22; img.height = 22; img.decoding = 'async';
+              img.addEventListener('error', () => { img.hidden = true; });
+              pill.append(img, node('span', `${Number(ks.pick_pct).toFixed(0)}%${ks.win_rate != null ? ` · ${Number(ks.win_rate).toFixed(1)}%` : ''}`));
+              ksIcons.append(pill);
+            });
+            ksWrap.append(ksIcons);
+            loadoutRow.append(ksWrap);
+          }
+          if (p.live_top_spells?.length) {
+            const spWrap = node('div', undefined, 'champ-live-group');
+            spWrap.append(node('small', '소환사 주문', 'muted'));
+            const spIcons = node('div', undefined, 'champ-live-icon-list');
+            p.live_top_spells.slice(0, 2).forEach(sp => {
+              const pill = node('span', undefined, 'champ-live-pill');
+              (sp.spells || []).forEach(sid => {
+                const img = node('img', undefined, 'spell-icon');
+                img.src = `/assets/images/spells/${sid}.png`;
+                img.alt = ''; img.width = 20; img.height = 20; img.decoding = 'async';
+                img.addEventListener('error', () => { img.hidden = true; });
+                pill.append(img);
+              });
+              pill.append(node('span', `${Number(sp.pick_pct).toFixed(0)}%`));
+              spIcons.append(pill);
+            });
+            spWrap.append(spIcons);
+            loadoutRow.append(spWrap);
+          }
+          buildCard.append(loadoutRow);
+          if (p.live_top_items?.length) {
+            const itWrap = node('div', undefined, 'champ-live-group');
+            itWrap.append(node('small', '자주 올리는 코어 아이템 Top 6', 'muted'));
+            const strip = itemStrip(p.live_top_items.slice(0, 6).map(x => x.item_id), false);
+            if (strip) itWrap.append(strip);
+            buildCard.append(itWrap);
+          }
+          liveGrid.append(buildCard);
+        }
+        if (hasMatchups) {
+          const muCard = node('div', undefined, 'champ-live-card');
+          muCard.append(node('h4', '라인전 매치업 (5판 이상 관측)'));
+          const muCols = node('div', undefined, 'champ-matchup-cols');
+          [
+            ['까다로운 상대', p.live_matchups?.hardest || [], 'is-hard'],
+            ['상대하기 편한 픽', p.live_matchups?.easiest || [], 'is-easy'],
+          ].forEach(([title, rows, cls]) => {
+            if (!rows.length) return;
+            const col = node('div', undefined, 'champ-matchup-col');
+            col.append(node('small', title, `champ-matchup-label ${cls}`));
+            rows.slice(0, 4).forEach(m => {
+              const oppName = championItems.find(c => c.id === m.opponent_id)?.name || m.opponent_id;
+              const btn = node('button', undefined, 'champ-matchup-row');
+              btn.type = 'button';
+              btn.append(championPortrait(m.opponent_id), node('span', oppName, 'champ-matchup-name'), node('strong', `${Number(m.win_rate).toFixed(1)}% (${m.games})`, cls));
+              btn.addEventListener('click', () => selectChampion(m.opponent_id));
+              col.append(btn);
+            });
+            muCols.append(col);
+          });
+          muCard.append(muCols);
+          liveGrid.append(muCard);
+        }
+        guideSec.append(liveGrid);
+        if (tierEntries.length) {
+          const tStrip = node('div', undefined, 'champ-tier-breakdown-strip');
+          tierEntries.forEach(([tKey, tVal]) => {
+            const chip = node('span', undefined, 'champ-tier-chip');
+            const emb = tierEmblem(tKey);
+            if (emb) chip.append(emb);
+            chip.append(node('strong', tKey), node('span', `${tVal.games}판${tVal.win_rate != null ? ` · ${Number(tVal.win_rate).toFixed(1)}%` : ''}`, 'muted'));
+            tStrip.append(chip);
+          });
+          guideSec.append(tStrip);
+        }
+      } else {
+        guideSec.append(node('p', '현재 패치 실시간 빌드(룬·코어템)·매치업은 4티어 자동 수집 표본이 누적되면 이 영역에 자동 표시됩니다.', 'muted champ-live-pending'));
+      }
+
       // 추천 점수 세부 항목은 접어두고 필요할 때만 펼쳐 볼 수 있게 정리
       const scoreAxes = [
         {
@@ -1547,6 +1642,9 @@ async function executeRiotLookup(formPayload, { forceRefresh = false } = {}) {
       else if (Number.isFinite(cspm) && cspm >= 7.0) subRow.append(node('span', `CS ${cspm.toFixed(1)}`, 'match-quick-tag farm'));
       // 20분 넘게 했는데 제어 와드를 한 번도 사지 않은 경기는 습관 점검 대상으로 따로 표시한다.
       if (item.control_wards_bought === 0 && item.duration_minutes >= 20) subRow.append(node('span', '제어 와드 0', 'match-quick-tag warn'));
+      if (Number.isFinite(item.solo_kills) && item.solo_kills >= 2) subRow.append(node('span', `솔로킬 ${item.solo_kills}`, 'match-quick-tag carry'));
+      const needsReviewPriority = (item.win === false && deathShare !== null && deathShare >= 0.25) || (item.control_wards_bought === 0 && item.duration_minutes >= 20);
+      row.dataset.reviewPriority = String(needsReviewPriority);
       text.append(subRow);
       const miniItems = itemStrip(item.items, true);
       if (miniItems) text.append(miniItems);

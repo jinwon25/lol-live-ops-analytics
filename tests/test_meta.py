@@ -258,6 +258,11 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(result['tier_breakdown']['SILVER']['games'], 15)
         self.assertEqual(result['tier_breakdown']['GOLD']['share_pct'], 50.0)
         self.assertEqual(result['previous_patch']['patch'], '16.18')
+        self.assertTrue(result['bot_duos'])
+        ez_duo = next(d for d in result['bot_duos'] if d['bot_id'] == 'Ezreal')
+        self.assertEqual(ez_duo['support_id'], 'Alistar')
+        self.assertEqual(ez_duo['games'], 30)
+        self.assertEqual(ez_duo['win_rate'], 100.0)
 
         ez = next(r for r in result['items'] if r['champion_id'] == 'Ezreal')
         self.assertEqual(ez['top_keystones'][0]['perk_id'], 8005)

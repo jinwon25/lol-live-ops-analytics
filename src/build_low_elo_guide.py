@@ -1162,6 +1162,7 @@ def build_low_elo_guide(
         'tiers_by_role': tiers_by_role,
         'caution_by_role': caution_by_role,
         'playbooks': playbooks,
+        'bot_duos': list(meta_raw.get('bot_duos', []))[:12] if live_meta_aligned else [],
         'caveats': [
             f'96,997경기 백필 마트에는 경기 당시 티어(solo_tier)가 기록되어 있지 않습니다. 이 티어리스트는 KR 시즌 16 다패치 안정성·Riot 공식 난이도·최신 KR {seed_tiers_label} 실시간 표본(Empirical Bayes 동적 블렌딩·밴 내성)을 결합한 아브실골 챔피언 풀 참고 가이드입니다.',
             (

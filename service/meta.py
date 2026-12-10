@@ -253,6 +253,8 @@ def aggregate(
     item_wins: dict[tuple[str, str], Counter[int]] = defaultdict(Counter)
     matchup_games: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
     matchup_wins: dict[tuple[str, str], Counter[str]] = defaultdict(Counter)
+    bot_duo_games: Counter[tuple[str, str]] = Counter()
+    bot_duo_wins: Counter[tuple[str, str]] = Counter()
     perf_sums: dict[tuple[str, str], dict[str, float]] = defaultdict(
         lambda: {
             'kda_n': 0.0,
@@ -330,6 +332,17 @@ def aggregate(
                 ps['gold_per_min'] += float(r['gold']) / dur_min
 
         bans.update(set(game['bans']))
+        for side_win in (True, False):
+            bot_champ = next(
+                (r['champion_id'] for r in game['rows'] if r['win'] is side_win and r['role'] == 'BOT'), None
+            )
+            sup_champ = next(
+                (r['champion_id'] for r in game['rows'] if r['win'] is side_win and r['role'] == 'SUPPORT'), None
+            )
+            if bot_champ and sup_champ:
+                duo_key = (bot_champ, sup_champ)
+                bot_duo_games[duo_key] += 1
+                bot_duo_wins[duo_key] += int(side_win)
 
     ban_games = sum(bool(g['bans_known']) for g in games)
     prev_patch = str(previous_report.get('scope', {}).get('patch', '')) if isinstance(previous_report, dict) else ''
@@ -457,6 +470,20 @@ def aggregate(
         else None
     )
 
+    bot_duos: list[dict[str, Any]] = [
+        {
+            'bot_id': bot_id,
+            'support_id': sup_id,
+            'games': dg,
+            'wins': bot_duo_wins[(bot_id, sup_id)],
+            'win_rate': round(bot_duo_wins[(bot_id, sup_id)] / dg * 100, 1) if dg >= BUILD_MIN_GAMES else None,
+            'observed_win_rate': round(bot_duo_wins[(bot_id, sup_id)] / dg * 100, 1),
+        }
+        for (bot_id, sup_id), dg in bot_duo_games.items()
+        if dg >= MATCHUP_MIN_GAMES
+    ]
+    bot_duos.sort(key=lambda d: (-int(d['games']), -float(d['observed_win_rate']), str(d['bot_id'])))
+
     return {
         'schema_version': 2,
         'collected_at': datetime.now(UTC).isoformat(),
@@ -468,6 +495,7 @@ def aggregate(
         'minimum_games': MINIMUM,
         'avg_game_duration_sec': round(sum(durations) / len(durations), 1) if durations else None,
         'tier_breakdown': tier_breakdown,
+        'bot_duos': bot_duos[:15],
         'previous_patch': previous_patch_meta,
         'collection': collection,
         'period': {

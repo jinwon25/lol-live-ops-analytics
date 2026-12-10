@@ -739,6 +739,47 @@ function renderLaneMatchupCard(item) {
   return card;
 }
 
+function renderDeathZonesCard(data, item) {
+  const zones = Array.isArray(data?.death_zones) ? data.death_zones : [];
+  const soloDeaths = Number(data?.solo_deaths || 0);
+  const points = Array.isArray(data?.points) ? data.points : [];
+  const at14 = points
+    .filter(p => Number.isFinite(p.minute) && Math.abs(p.minute - 14) <= 1.2 && Number.isFinite(p.gold_difference))
+    .reduce((best, curr) => (!best || Math.abs(curr.minute - 14) < Math.abs(best.minute - 14) ? curr : best), null);
+  const isThrowGame = Boolean(at14 && at14.gold_difference >= 1000 && item?.win === false);
+  if (!zones.length && !soloDeaths && !isThrowGame) return null;
+
+  const card = node('section', undefined, 'death-zones-card');
+  card.setAttribute('aria-label', '데스 구역 및 시야 맥락');
+  const head = node('div', undefined, 'death-zones-head');
+  head.append(node('h3', '데스 구역 · 시야 점검'));
+  const badges = node('div', undefined, 'death-zones-badges');
+  if (isThrowGame) badges.append(node('span', `14분 +${Math.round(at14.gold_difference).toLocaleString()}G 후 역전패`, 'match-quick-tag warn'));
+  if (soloDeaths > 0) badges.append(node('span', `단독 데스 ${soloDeaths}회`, 'match-quick-tag team'));
+  if (badges.childNodes.length) head.append(badges);
+  card.append(head);
+
+  if (zones.length) {
+    const list = node('div', undefined, 'death-zone-list');
+    zones.slice(0, 5).forEach(z => {
+      const row = node('div', undefined, 'death-zone-row');
+      const top = node('div', undefined, 'death-zone-top');
+      top.append(
+        node('strong', z.zone),
+        node('span', `${z.deaths}회 (${Number(z.share_pct).toFixed(0)}%)${z.no_ward_deaths > 0 ? ` · 무와드 ${z.no_ward_deaths}회` : ''}`, z.no_ward_deaths > 0 ? 'death-zone-warn' : 'muted'),
+      );
+      const track = node('div', undefined, 'death-zone-track');
+      const fill = node('span', undefined, `death-zone-fill${z.no_ward_deaths > 0 ? ' is-warn' : ''}`);
+      fill.style.width = `${Math.max(12, Math.min(100, Math.round(Number(z.share_pct) || 0)))}%`;
+      track.append(fill);
+      row.append(top, track);
+      list.append(row);
+    });
+    card.append(list, node('p', '원시 좌표 없이 협곡 7개 구역으로 요약했습니다. 무와드 데스가 몰린 구역부터 리플레이로 점검해 보세요.', 'muted'));
+  }
+  return card;
+}
+
 function renderShoppingCard(data) {
   const shop = data?.shopping;
   if (!shop || (!shop.first_back && !shop.longest_unspent && !shop.visits?.length)) return null;
@@ -1333,7 +1374,15 @@ async function renderMatchFlow(box, item, sequence) {
       if (turning) box.append(turning);
     }
     const shoppingCard = renderShoppingCard(data);
-    if (shoppingCard) box.append(shoppingCard);
+    const deathZonesCard = renderDeathZonesCard(data, item);
+    if (shoppingCard && deathZonesCard) {
+      const diagGrid = node('div', undefined, 'flow-highlights-grid');
+      diagGrid.append(shoppingCard, deathZonesCard);
+      box.append(diagGrid);
+    } else {
+      if (shoppingCard) box.append(shoppingCard);
+      if (deathZonesCard) box.append(deathZonesCard);
+    }
     box.append(node('h3', '같은 포지션 상대와 골드 차이'));
     const laningCard = renderLaningScorecard(data);
     if (laningCard) box.append(laningCard);
@@ -1397,7 +1446,8 @@ function applyRecentMatchFilters() {
     const roleMismatch = !!role && row.dataset.role !== role;
     const outcomeMismatch =
       (recentOutcomeFilter === 'win' && !row.classList.contains('match-win')) ||
-      (recentOutcomeFilter === 'loss' && !row.classList.contains('match-loss'));
+      (recentOutcomeFilter === 'loss' && !row.classList.contains('match-loss')) ||
+      (recentOutcomeFilter === 'review' && row.dataset.reviewPriority !== 'true');
     row.hidden = roleMismatch || outcomeMismatch;
   });
   const selected = rows.find(row => row.querySelector('[aria-pressed=true]'));
