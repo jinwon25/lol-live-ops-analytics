@@ -8,6 +8,7 @@
     const img = node('img', undefined, 'mini-meta-rune');
     img.src = `/assets/images/runes/${perkId}.png`;
     img.alt = '';
+    img.title = window.GameIcons?.runeLabel?.(perkId) || '';
     img.width = 16;
     img.height = 16;
     img.decoding = 'async';

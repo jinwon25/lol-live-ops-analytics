@@ -2,6 +2,26 @@
 const $ = id => document.getElementById(id);
 let selectedChampion = null, championRequest = 0;
 let championItems = [], overviewData = null, preferences = {};
+let staticItemNames = {
+  '1054': '도란의 방패', '1055': '도란의 검', '3006': '광전사의 군화', '3031': '무한의 대검',
+  '3036': '도미닉 경의 인사', '3042': '무라마나', '3078': '삼위일체', '3153': '몰락한 왕의 검',
+  '3158': '명석함의 아이오니아 장화', '3340': '투명 와드', '3363': '망원형 개조',
+};
+let staticRuneNames = {
+  '8000': '정밀', '8100': '지배', '8200': '마법', '8300': '영감', '8400': '결의',
+  '8005': '집중 공격', '8008': '치명적 속도', '8010': '정복자', '8021': '기민한 발놀림',
+  '8112': '감전', '8128': '어둠의 수확', '9923': '칼날비',
+  '8214': '콩콩이 소환', '8229': '신비로운 유성', '8230': '난입',
+  '8351': '빙결 강화', '8360': '봉인 풀린 주문서', '8369': '선제공격',
+  '8437': '착취의 손아귀', '8439': '여진', '8465': '수호자',
+};
+let staticSpellNames = {
+  '1': '정화', '3': '탈진', '4': '점멸', '6': '유체화', '7': '회복',
+  '11': '강타', '12': '순간이동', '14': '점화', '21': '방어막',
+};
+function itemLabel(id) { return staticItemNames[String(id)] || `아이템 #${id}`; }
+function runeLabel(id) { return staticRuneNames[String(id)] || `룬 #${id}`; }
+function spellLabel(id) { return staticSpellNames[String(id)] || `주문 #${id}`; }
 function node(tag, text, className) {
   const item = document.createElement(tag);
   if (text !== undefined) item.textContent = text;
@@ -68,7 +88,7 @@ function loadoutCluster(entity, compact = false) {
     const col = node('span', undefined, 'loadout-col');
     spells.forEach(spellId => {
       const img = node('img', undefined, 'spell-icon');
-      img.alt = ''; img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
+      img.alt = ''; img.title = spellLabel(spellId); img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
       img.src = `/assets/images/spells/${spellId}.png`;
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
       col.append(img);
@@ -79,7 +99,7 @@ function loadoutCluster(entity, compact = false) {
     const col = node('span', undefined, 'loadout-col');
     runes.forEach((runeId, idx) => {
       const img = node('img', undefined, idx === 0 ? 'rune-icon is-keystone' : 'rune-icon is-sub');
-      img.alt = ''; img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
+      img.alt = ''; img.title = runeLabel(runeId); img.width = compact ? 16 : 20; img.height = compact ? 16 : 20; img.decoding = 'async';
       img.src = `/assets/images/runes/${runeId}.png`;
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
       col.append(img);
@@ -98,7 +118,7 @@ function itemStrip(items, compact = false) {
     const itemId = Number.isInteger(rawId) && rawId > 0 ? String(rawId) : null;
     if (itemId) {
       const img = node('img', undefined, 'item-icon');
-      img.alt = ''; img.width = compact ? 18 : 24; img.height = compact ? 18 : 24; img.decoding = 'async';
+      img.alt = ''; img.title = itemLabel(itemId); img.width = compact ? 18 : 24; img.height = compact ? 18 : 24; img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       let triedCdn = false;
       img.addEventListener('error', () => {
@@ -120,7 +140,7 @@ function itemStrip(items, compact = false) {
   });
   return strip;
 }
-window.GameIcons = { positionIcon, tierEmblem, avatarWithLevel, loadoutCluster, itemStrip };
+window.GameIcons = { positionIcon, tierEmblem, avatarWithLevel, loadoutCluster, itemStrip, itemLabel, runeLabel, spellLabel };
 function actionPill(record) {return node('span',actionLabels[record.action_status || 'planned'],'state-pill '+(record.action_status || 'planned'));}
 async function api(path, payload) {
   let response;
@@ -194,6 +214,9 @@ async function load() {
       champs.items.sort((a,b) => Number(preferences.champions.includes(b.id)) - Number(preferences.champions.includes(a.id)));
     }
     overviewData = data; championItems = champs.items;
+    if (champs.item_names && typeof champs.item_names === 'object') staticItemNames = { ...staticItemNames, ...champs.item_names };
+    if (champs.rune_names && typeof champs.rune_names === 'object') staticRuneNames = { ...staticRuneNames, ...champs.rune_names };
+    if (champs.spell_names && typeof champs.spell_names === 'object') staticSpellNames = { ...staticSpellNames, ...champs.spell_names };
     const patchTag = $('masthead-patch');
     if (patchTag && data.static_data?.version) patchTag.textContent = `KR · 패치 ${data.static_data.version.split('.').slice(0,2).join('.')}`;
     $('data-status').textContent = `공식 정적 자료 ${data.static_data.version} · 기존 경기 분석 15.1↔15.3 (2025년 초, EUN) · KR 완료 전적은 경기 복기에서 조회`;
@@ -374,9 +397,10 @@ async function selectChampion(id) {
               const pill = node('span', undefined, 'champ-live-pill');
               const img = node('img', undefined, 'rune-icon is-keystone');
               img.src = `/assets/images/runes/${ks.perk_id}.png`;
-              img.alt = ''; img.width = 22; img.height = 22; img.decoding = 'async';
+              img.alt = ''; img.title = runeLabel(ks.perk_id); img.width = 22; img.height = 22; img.decoding = 'async';
               img.addEventListener('error', () => { img.hidden = true; });
-              pill.append(img, node('span', `${Number(ks.pick_pct).toFixed(0)}%${ks.win_rate != null ? ` · ${Number(ks.win_rate).toFixed(1)}%` : ''}`));
+              pill.title = runeLabel(ks.perk_id);
+              pill.append(img, node('span', `${runeLabel(ks.perk_id)} · ${Number(ks.pick_pct).toFixed(0)}%${ks.win_rate != null ? ` (${Number(ks.win_rate).toFixed(1)}%)` : ''}`));
               ksIcons.append(pill);
             });
             ksWrap.append(ksIcons);
@@ -391,7 +415,7 @@ async function selectChampion(id) {
               (sp.spells || []).forEach(sid => {
                 const img = node('img', undefined, 'spell-icon');
                 img.src = `/assets/images/spells/${sid}.png`;
-                img.alt = ''; img.width = 20; img.height = 20; img.decoding = 'async';
+                img.alt = ''; img.title = spellLabel(sid); img.width = 20; img.height = 20; img.decoding = 'async';
                 img.addEventListener('error', () => { img.hidden = true; });
                 pill.append(img);
               });

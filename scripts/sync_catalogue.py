@@ -26,6 +26,33 @@ def main():
         raise SystemExit('공식 버전 목록에 없는 버전입니다.')
     url = f'{BASE}/cdn/{version}/data/ko_KR/champion.json'
     raw = fetch(url)
+    item_names: dict[str, str] = {}
+    rune_names: dict[str, str] = {}
+    spell_names: dict[str, str] = {}
+    try:
+        items_raw = fetch(f'{BASE}/cdn/{version}/data/ko_KR/item.json').get('data', {})
+        item_names = {
+            str(k): str(v.get('name', '')) for k, v in items_raw.items() if isinstance(v, dict) and v.get('name')
+        }
+    except Exception:
+        pass
+    try:
+        for tree in fetch(f'{BASE}/cdn/{version}/data/ko_KR/runesReforged.json'):
+            if isinstance(tree, dict) and isinstance(tree.get('id'), int) and tree.get('name'):
+                rune_names[str(tree['id'])] = str(tree['name'])
+            for slot in tree.get('slots') or []:
+                for rune in slot.get('runes') or []:
+                    if isinstance(rune, dict) and isinstance(rune.get('id'), int) and rune.get('name'):
+                        rune_names[str(rune['id'])] = str(rune['name'])
+    except Exception:
+        pass
+    try:
+        spells_raw = fetch(f'{BASE}/cdn/{version}/data/ko_KR/summoner.json').get('data', {})
+        for sp in spells_raw.values():
+            if isinstance(sp, dict) and sp.get('key') and sp.get('name'):
+                spell_names[str(sp['key'])] = str(sp['name'])
+    except Exception:
+        pass
     result = {
         'version': version,
         'locale': 'ko_KR',
@@ -37,6 +64,9 @@ def main():
         'champions': [
             {k: champ[k] for k in ['id', 'key', 'name', 'tags', 'info', 'stats']} for champ in raw['data'].values()
         ],
+        'item_names': item_names,
+        'rune_names': rune_names,
+        'spell_names': spell_names,
     }
     path = ROOT / 'service/data/catalogue.json'
     path.parent.mkdir(parents=True, exist_ok=True)

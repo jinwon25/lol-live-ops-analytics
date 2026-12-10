@@ -1,0 +1,28 @@
+# Render Blueprint — LoL 인사이트 노트 공개 데모 / Riot Production Key 심사 배포용
+# 기본값은 DEMO_MODE=true 로 안전하게 동작합니다.
+# Riot Production API Key 승인 후에는 Render 대시보드 Environment에서:
+#   DEMO_MODE=false
+#   RIOT_API_KEY=<Production Key> (Secret)
+#   ALLOWED_ORIGINS=https://<your-service>.onrender.com
+# 로 전환하면 실시간 KR 전적 조회가 활성화됩니다.
+services:
+  - type: web
+    name: lol-live-ops-analytics
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: uvicorn service.main:app --host 0.0.0.0 --port 8001 --workers 2
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8001"
+      - key: DEMO_MODE
+        value: "true"
+      - key: ALLOW_REMOTE_ACCESS
+        value: "true"
+      - key: PUBLIC_RIOT_REQUESTS_PER_MINUTE
+        value: "20"
+      - key: RIOT_API_KEY
+        sync: false

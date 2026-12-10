@@ -194,6 +194,16 @@
   </section>
 
   <details class="data-drawer"><summary>자료 기준</summary><div id="data-status" class="data-status" role="status">자료 기준을 확인하는 중입니다.</div></details>
+  <details class="data-drawer privacy-drawer"><summary>개인정보 · Riot API 처리 안내</summary>
+    <div class="privacy-notice-body">
+      <ul>
+        <li><strong>조회 범위</strong>: 사용자가 직접 입력한 Riot ID에 한해 공식 Account-V1 · Summoner-V4 · League-V4 · Match-V5(타임라인 선택 요청)만 호출합니다.</li>
+        <li><strong>서버 미보관 원칙</strong>: 조회한 계정의 PUUID·전적 원본·타임라인 좌표는 서버 디스크에 저장하지 않으며, 응답 생성 후 메모리에서만 단기 캐시됩니다.</li>
+        <li><strong>브라우저 로컬 저장</strong>: 연습 행동 노트와 보관함 리포트는 사용자 브라우저(<code>localStorage</code>)에만 저장되며 언제든 개별·전체 삭제할 수 있습니다.</li>
+        <li><strong>표본 익명 집계</strong>: 아브실골 메타 집계(승률·픽률·빌드·상성)는 개인 식별자 없이 챔피언·포지션·티어 단위 통계만 게시합니다.</li>
+      </ul>
+    </div>
+  </details>
   <footer><p>LoL 인사이트 노트는 Riot Games의 승인이나 후원을 받은 서비스가 아닙니다.</p><p>LoL Insight Notes isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>
 </main>
 <div id="toast-region" class="toast-region" role="status" aria-live="polite" hidden></div>

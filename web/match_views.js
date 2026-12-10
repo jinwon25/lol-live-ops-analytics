@@ -718,6 +718,25 @@ function renderLaneMatchupCard(item) {
   rightSide.addEventListener('click', () => { page('champions'); window.ChampionInsights?.champion(opp.champion_id); });
   head.append(leftSide, vsLabel, rightSide);
 
+  // 아브실골 실시간 매치업 교차 참고 칩 (5판 이상 관측 시 표시)
+  const lowEloInfo = window.ChampionInsights?.lowEloChampion?.(item.champion_id);
+  const roleRow = lowEloInfo?.roles?.find(r => r.role === item.role) || lowEloInfo?.primary;
+  const allMatchups = [
+    ...(roleRow?.live_matchups?.easiest || []),
+    ...(roleRow?.live_matchups?.hardest || []),
+  ];
+  const mu = allMatchups.find(m => m.opponent_id === opp.champion_id);
+  if (mu) {
+    const muNote = node(
+      'p',
+      `아브실골 실시간 매치업 참고: ${item.champion_name} vs ${opp.champion_name} 승률 ${Number(mu.win_rate).toFixed(1)}% (${mu.games}판 관측)`,
+      'muted lane-matchup-meta-note',
+    );
+    card.append(head, muNote);
+  } else {
+    card.append(head);
+  }
+
   const metricsGrid = node('div', undefined, 'lane-metrics-grid');
   const rows = [
     ['골드', item.gold, opp.gold, 'G'],
@@ -746,7 +765,7 @@ function renderLaneMatchupCard(item) {
     metricsGrid.append(col);
   });
 
-  card.append(head, metricsGrid);
+  card.append(metricsGrid);
   return card;
 }
 

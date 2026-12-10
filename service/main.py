@@ -552,6 +552,9 @@ async def champions(q: str = Query(default='', max_length=80)):
         'version': cat['version'],
         'source_url': cat['source_url'],
         'items': sorted(selected, key=lambda champ: champ['name']),
+        'item_names': cat.get('item_names', {}),
+        'rune_names': cat.get('rune_names', {}),
+        'spell_names': cat.get('spell_names', {}),
     }
 
 

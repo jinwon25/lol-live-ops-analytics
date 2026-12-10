@@ -1,0 +1,36 @@
+# Fly.io 배포 설정 — 서울 리전(icn) 공개 데모 / Riot Production Key 심사 배포용
+# 1) 최초 배포: fly launch --no-deploy && fly deploy
+# 2) Riot Production Key 승인 후 실시간 전환:
+#    fly secrets set RIOT_API_KEY="RGAPI-..." DEMO_MODE="false" ALLOWED_ORIGINS="https://<app>.fly.dev"
+app = "lol-live-ops-analytics"
+primary_region = "icn"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[processes]
+  app = "uvicorn service.main:app --host 0.0.0.0 --port 8001 --workers 2"
+
+[env]
+  DEMO_MODE = "true"
+  ALLOW_REMOTE_ACCESS = "true"
+  PUBLIC_RIOT_REQUESTS_PER_MINUTE = "20"
+
+[http_service]
+  internal_port = 8001
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
