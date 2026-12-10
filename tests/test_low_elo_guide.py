@@ -307,6 +307,63 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
                 self.assertGreaterEqual(len(styles), 1)
                 self.assertEqual(len(styles), len(set(styles)))
 
+    def test_empirical_bayes_live_blending_and_enriched_passthrough(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_data = Path(tmp)
+            for fn in ('catalogue.json', 'current_meta.json', 'public_flow.json'):
+                shutil.copy2(Path('service/data') / fn, tmp_data / fn)
+            cat_json = json.loads((tmp_data / 'catalogue.json').read_text(encoding='utf-8'))
+            cat_patch = '.'.join(cat_json['version'].split('.')[:2])
+
+            meta_file = tmp_data / 'current_meta.json'
+            meta_json = json.loads(meta_file.read_text(encoding='utf-8'))
+            meta_json['scope']['patch'] = cat_patch
+            meta_json['scope']['seed_tiers'] = ['IRON', 'BRONZE', 'SILVER', 'GOLD']
+            meta_json['games'] = 2400
+            meta_json['tier_breakdown'] = {
+                'IRON': {'games': 600, 'share_pct': 25.0},
+                'BRONZE': {'games': 600, 'share_pct': 25.0},
+                'SILVER': {'games': 600, 'share_pct': 25.0},
+                'GOLD': {'games': 600, 'share_pct': 25.0},
+            }
+            meta_json['previous_patch'] = {'patch': '16.22', 'games': 1800, 'collected_at': '2026-11-25T00:00:00+00:00'}
+            # Inject a high-sample aligned live entry for Ashe BOT (400 games -> exact 0.50 EB live blend cap)
+            meta_json['items'] = [
+                x for x in meta_json['items'] if not (x['champion_id'] == 'Ashe' and x['role'] == 'BOT')
+            ] + [
+                {
+                    'champion_id': 'Ashe',
+                    'role': 'BOT',
+                    'games': 400,
+                    'wins': 224,
+                    'win_rate': 56.0,
+                    'interval': [51.1, 60.8],
+                    'pick_rate': 9.5,
+                    'ban_rate': 3.2,
+                    'signal': 'positive',
+                    'top_items': [{'item_id': 3153, 'games': 320, 'pick_pct': 80.0, 'win_rate': 57.5}],
+                    'top_keystones': [{'perk_id': 8008, 'games': 350, 'pick_pct': 87.5, 'win_rate': 56.3}],
+                    'top_spells': [{'spells': [4, 7], 'games': 360, 'pick_pct': 90.0, 'win_rate': 56.1}],
+                    'matchups': {
+                        'hardest': [],
+                        'easiest': [{'opponent_id': 'Ezreal', 'games': 40, 'wins': 26, 'win_rate': 65.0}],
+                    },
+                    'patch_delta': {'prev_patch': '16.22', 'win_rate_pp': 1.8, 'pick_rate_pp': 0.9, 'ban_rate_pp': 0.2},
+                }
+            ]
+            meta_file.write_text(json.dumps(meta_json, ensure_ascii=False), encoding='utf-8')
+
+            payload, _, _, _ = build_low_elo_guide(service_data_dir=tmp_data)
+            self.assertEqual(payload['sources']['live_meta_status'], 'aligned')
+            self.assertEqual(payload['sources']['live_meta_tier_breakdown']['GOLD']['games'], 600)
+            self.assertEqual(payload['sources']['live_meta_previous_patch']['patch'], '16.22')
+            ashe = next(x for x in payload['tiers_by_role']['BOT'] if x['champion_id'] == 'Ashe')
+            self.assertEqual(ashe['live_blend_weight'], 0.5)
+            self.assertEqual(ashe['live_patch_delta_wr_pp'], 1.8)
+            self.assertEqual(ashe['live_top_items'][0]['item_id'], 3153)
+            self.assertEqual(ashe['live_top_keystones'][0]['perk_id'], 8008)
+            self.assertEqual(ashe['live_matchups']['easiest'][0]['opponent_id'], 'Ezreal')
+
 
 @unittest.skipUnless(HAS_FASTAPI, 'fastapi not installed in active interpreter')
 class LowEloGuideApiTests(unittest.TestCase):
@@ -338,6 +395,10 @@ class LowEloGuideApiTests(unittest.TestCase):
 
         self.assertEqual(self.client.get('/api/low-elo/tier-list?role=INVALID').status_code, 422)
         self.assertEqual(self.client.get('/api/low-elo/tier-list?tier=Z').status_code, 422)
+
+        res_hist = self.client.get('/api/meta/history')
+        self.assertEqual(res_hist.status_code, 200)
+        self.assertIn('patches', res_hist.json())
 
 
 if __name__ == '__main__':

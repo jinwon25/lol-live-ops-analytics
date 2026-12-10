@@ -1,4 +1,4 @@
-"""KR 솔로랭크 최근 경기 표본을 수집하고 게시할 집계를 검증한다."""
+"""KR 솔로랭크 아브실골(IRON~GOLD) 최근 경기 표본을 BFS 연쇄 확장으로 수집하고 집계를 검증한다."""
 
 import json
 import os
@@ -17,25 +17,35 @@ def riot_recent_matches():
 
     @task
     def collect_matches(logical_date=None):
-        # 같은 6시간 구간의 재실행은 같은 조회 기간 [end-7일, end)를 쓴다.
+        # 같은 4시간 구간의 재실행은 같은 조회 기간 [end-14일, end)를 쓴다.
+        # 기존 current_meta.json은 삭제하지 않아 패치 전환 시 collect_riot_meta.py가 meta_history.json으로 자동 아카이브한다.
         moment = (logical_date or pendulum.now('UTC')).in_timezone('UTC')
-        end = moment.start_of('day').add(hours=moment.hour // 6 * 6)
-        Path('service/data/current_meta.json').unlink(missing_ok=True)
+        end = moment.start_of('day').add(hours=moment.hour // 4 * 4)
         subprocess.run(
             [
                 os.environ['SERVICE_PYTHON'],
                 'scripts/collect_riot_meta.py',
                 '--tiers',
+                'IRON',
+                'BRONZE',
                 'SILVER',
+                'GOLD',
+                '--rotate-divisions',
                 '--seeds',
-                '8',
+                '24',
                 '--per-seed',
-                '5',
-                # 체크포인트에 누적된 7일 경기 수 상한. 실행당 비용은 --max-calls로 제한한다.
+                '15',
+                '--pages',
+                '2',
+                '--days',
+                '14',
+                # 패치 전체 기간 누적 상한. 실행당 비용은 --max-calls(개인/개발 키 100회/2분 기준 약 10분)로 제한한다.
                 '--matches',
-                '1000',
+                '20000',
                 '--max-calls',
-                '55',
+                '480',
+                '--bfs-expansion',
+                '--adaptive-rate',
                 '--end',
                 end.isoformat(),
             ],
@@ -44,9 +54,16 @@ def riot_recent_matches():
 
     @task
     def validate_report():
-        report = json.loads(Path('service/data/current_meta.json').read_text())
-        if report['collection']['stopped'] or not report['games'] or report['participants'] != 10 * report['games']:
-            raise ValueError('수집 중단 또는 경기·참여자 수 불일치')
+        catalogue = json.loads(Path('service/data/catalogue.json').read_text(encoding='utf-8'))
+        expected_patch = '.'.join(str(catalogue['version']).split('.')[:2])
+        report = json.loads(Path('service/data/current_meta.json').read_text(encoding='utf-8'))
+        if (
+            report['collection']['stopped']
+            or not report['games']
+            or report['participants'] != 10 * report['games']
+            or report['scope']['patch'] != expected_patch
+        ):
+            raise ValueError('수집 중단, 패치 불일치, 또는 경기·참여자 수 불일치')
 
     sync_catalogue() >> collect_matches() >> validate_report()
 

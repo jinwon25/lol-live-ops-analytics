@@ -44,7 +44,7 @@ from service.llm_client import llm_client
 from service.local_coach import CoachInput, coach
 from service.local_coach import runtime_status as coach_status
 from service.low_elo_guide import get_full_guide, get_strategy_playbook, get_tier_list
-from service.meta import current_meta
+from service.meta import current_meta, meta_history
 from service.public_data import public_flow, source_catalogue
 from service.review import FOCUSES, review_summary
 from service.riot import RiotError, key_configured
@@ -561,6 +561,14 @@ async def meta():
         return current_meta()
     except (OSError, ValueError, KeyError):
         raise HTTPException(503, '현재 메타 집계 파일을 확인해주세요.') from None
+
+
+@app.get('/api/meta/history')
+async def meta_patch_history():
+    try:
+        return meta_history()
+    except (OSError, ValueError, KeyError):
+        raise HTTPException(503, '패치 히스토리 파일을 확인해주세요.') from None
 
 
 @app.get('/api/low-elo/tier-list')

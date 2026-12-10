@@ -53,6 +53,8 @@ MIN_KR_GAMES_S16 = 200
 MIN_PATCHES_S16 = 4
 MIN_LIVE_GAMES_FOR_BAN_SIGNAL = 30
 EB_PRIOR_GAMES = 200.0
+LIVE_BLEND_PRIOR_GAMES = 400.0
+LIVE_BLEND_MAX_WEIGHT = 0.50
 NEUTRAL_DIFFICULTY = 5.0
 
 WEIGHT_WIN_STABILITY = 0.35
@@ -690,12 +692,33 @@ def build_low_elo_guide(
             )
             live_win_rate = live_entry.get('win_rate') if live_entry else None
             live_signal = live_entry.get('signal', 'no_sample') if live_entry else 'no_sample'
+            live_interval = live_entry.get('interval') if live_entry else None
+            live_patch_delta = live_entry.get('patch_delta') if live_entry else None
 
-            # When current patch live silver sample reaches >= 30 games (eligible win_rate),
-            # blend its delta into recent momentum so patch buffs/nerfs surface automatically.
-            if live_win_rate is not None:
+            # Empirical Bayes live blending: as current-patch Iron-Gold samples grow (>=30 games),
+            # smoothly increase current-patch influence (up to 50%) on win stability and momentum.
+            live_blend_weight = 0.0
+            effective_w_lb = w_lb
+            effective_eb_wr = eb_wr
+            if live_win_rate is not None and live_games >= MIN_LIVE_GAMES_FOR_BAN_SIGNAL:
+                live_blend_weight = round(
+                    min(LIVE_BLEND_MAX_WEIGHT, live_games / (live_games + LIVE_BLEND_PRIOR_GAMES)),
+                    4,
+                )
+                effective_eb_wr = round(
+                    (1.0 - live_blend_weight) * eb_wr + live_blend_weight * float(live_win_rate),
+                    2,
+                )
+                if isinstance(live_interval, list) and len(live_interval) == 2:
+                    effective_w_lb = round(
+                        (1.0 - live_blend_weight) * w_lb + live_blend_weight * float(live_interval[0]),
+                        2,
+                    )
                 live_delta_pp = round(float(live_win_rate) - kr_wr, 2)
-                blended_delta_pp = round(0.5 * recent_delta_pp + 0.5 * live_delta_pp, 2)
+                blended_delta_pp = round(
+                    (1.0 - live_blend_weight) * recent_delta_pp + live_blend_weight * live_delta_pp,
+                    2,
+                )
                 momentum_unit = max(0.0, min(1.0, 0.5 + (blended_delta_pp / 10.0)))
                 patch_consistency_score = round(
                     (0.35 * patch_cov + 0.35 * pos_patch_share + 0.20 * low_vol + 0.10 * momentum_unit) * 100.0,
@@ -709,8 +732,9 @@ def build_low_elo_guide(
             else:
                 draft_availability_score = round(max(0.0, 1.0 - (live_ban_rate / BAN_SCALE_CAP_PCT)) * 100.0, 2)
 
+            live_presence_unit = min(live_pick_rate / 6.0, 1.0) if live_ban_reliable else min(live_games / 10.0, 1.0)
             meta_presence_score = round(
-                (0.60 * min(mean_pr / 6.0, 1.0) + 0.40 * min(live_games / 10.0, 1.0)) * 100.0,
+                (0.60 * min(mean_pr / 6.0, 1.0) + 0.40 * live_presence_unit) * 100.0,
                 2,
             )
             kr_trap_watch = (mean_pr >= TRAP_MIN_PICK_RATE_PCT) and (
@@ -733,8 +757,9 @@ def build_low_elo_guide(
                     'kr_wins': agg['kr_wins'],
                     'patches_observed': n_patches,
                     'kr_win_rate_pct': kr_wr,
-                    'eb_win_rate_pct': eb_wr,
+                    'eb_win_rate_pct': effective_eb_wr,
                     'wilson_lb_pct': w_lb,
+                    'effective_wilson_lb_pct': effective_w_lb,
                     'wilson_ub_pct': w_ub,
                     'wr_std_pct': wr_std,
                     'positive_patch_share_pct': round(pos_patch_share * 100.0, 1),
@@ -748,6 +773,15 @@ def build_low_elo_guide(
                     'live_silver_ban_rate_pct': live_ban_rate,
                     'live_silver_win_rate_pct': live_win_rate,
                     'live_silver_signal': live_signal,
+                    'live_blend_weight': live_blend_weight,
+                    'live_patch_delta_wr_pp': live_patch_delta.get('win_rate_pp')
+                    if isinstance(live_patch_delta, dict)
+                    else None,
+                    'live_top_items': live_entry.get('top_items', []) if live_entry else [],
+                    'live_top_keystones': live_entry.get('top_keystones', []) if live_entry else [],
+                    'live_top_spells': live_entry.get('top_spells', []) if live_entry else [],
+                    'live_matchups': live_entry.get('matchups', {}) if live_entry else {},
+                    'live_by_tier': live_entry.get('by_tier', {}) if live_entry else {},
                     'patch_consistency_score': patch_consistency_score,
                     'accessibility_score': accessibility_score,
                     'draft_availability_score': draft_availability_score,
@@ -756,8 +790,8 @@ def build_low_elo_guide(
                 }
             )
 
-        # Within-role normalization for Wilson lower bound
-        wlb_norm = _normalize_minmax([item['wilson_lb_pct'] for item in role_items])
+        # Within-role normalization for Empirical Bayes blended Wilson lower bound
+        wlb_norm = _normalize_minmax([item['effective_wilson_lb_pct'] for item in role_items])
         default_weights = SENSITIVITY_PROFILES['default_balanced']
         for item, win_norm in zip(role_items, wlb_norm, strict=True):
             item['win_stability_score'] = round(win_norm, 2)
@@ -1054,6 +1088,11 @@ def build_low_elo_guide(
     min_rho = round(min(r['spearman_rho'] for r in sensitivity_rows), 4)
     mean_top5_overlap = round(statistics.mean(r['top5_overlap_pct'] for r in sensitivity_rows), 1)
 
+    seed_tiers_list = meta_raw.get('scope', {}).get('seed_tiers') or ['SILVER']
+    seed_tiers_label = '/'.join(str(t) for t in seed_tiers_list)
+    seed_div_label = str(meta_raw.get('scope', {}).get('seed_division', ''))
+    live_eligible_pairs = sum(1 for item in meta_raw.get('items', []) if item.get('win_rate') is not None)
+
     payload: dict[str, Any] = {
         'schema_version': 2,
         'version': 'low-elo-guide-v2',
@@ -1065,10 +1104,13 @@ def build_low_elo_guide(
             'catalogue_patch': catalogue_patch,
             'live_meta_patch': live_meta_patch,
             'live_meta_games': live_meta_games,
+            'live_meta_eligible_pairs': live_eligible_pairs,
             'live_meta_collected_at': meta_raw.get('collected_at'),
             'live_meta_aligned': live_meta_aligned,
             'live_meta_status': live_meta_status,
-            'live_meta_seed': f"{'/'.join(meta_raw['scope']['seed_tiers'])} {meta_raw['scope']['seed_division']}",
+            'live_meta_seed': f'{seed_tiers_label} {seed_div_label}'.strip(),
+            'live_meta_tier_breakdown': meta_raw.get('tier_breakdown', {}),
+            'live_meta_previous_patch': meta_raw.get('previous_patch'),
             'gold_flow_matches': flow_raw['audit']['included_matches'],
         },
         'methodology': {
@@ -1121,11 +1163,11 @@ def build_low_elo_guide(
         'caution_by_role': caution_by_role,
         'playbooks': playbooks,
         'caveats': [
-            '96,997경기 백필 마트에는 경기 당시 티어(solo_tier)가 기록되어 있지 않습니다. 이 티어리스트는 순수 아브실골 동티어 승률 순위가 아니라, KR 시즌 16 다패치 안정성·Riot 공식 난이도·최신 KR 실버 II 시드 드래프트 가용성(밴 내성)과 등장 비중을 결합한 챔피언 풀 참고 가이드입니다.',
+            f'96,997경기 백필 마트에는 경기 당시 티어(solo_tier)가 기록되어 있지 않습니다. 이 티어리스트는 KR 시즌 16 다패치 안정성·Riot 공식 난이도·최신 KR {seed_tiers_label} 실시간 표본(Empirical Bayes 동적 블렌딩·밴 내성)을 결합한 아브실골 챔피언 풀 참고 가이드입니다.',
             (
-                f'최신 패치({live_meta_patch}) KR 실버 II 시드 메타(current_meta.json)는 {live_meta_games}경기 편의 표본이며, 30경기 미만 챔피언은 승률을 계산하지 않습니다. 밴률은 실버 시드 관측 참고치로만 활용합니다.'
+                f'최신 패치({live_meta_patch}) KR {seed_tiers_label} 시드·BFS 실시간 메타(current_meta.json)는 {live_meta_games}경기(30경기 이상 {live_eligible_pairs}개 조합) 표본이며, 30경기 미만 챔피언은 승률을 계산하지 않습니다.'
                 if live_ban_reliable
-                else f'현재 카탈로그 패치({catalogue_patch}) 기준 실버 II 시드 표본이 전환·수집 중({live_meta_patch} · {live_meta_games}경기)이어서, 30경기 이상 누적 전까지 밴 가용성은 중립값(90점)으로 처리합니다.'
+                else f'현재 카탈로그 패치({catalogue_patch}) 기준 {seed_tiers_label} 실시간 표본이 전환·수집 중({live_meta_patch} · {live_meta_games}경기)이어서, 30경기 이상 누적 전까지 밴 가용성은 중립값(90점)으로 처리합니다.'
             ),
             '포지션별 GPI 목표치·승리 공식과 Zenodo 골드 흐름(61,615경기)은 관측 상관관계이며 인과효과를 보장하지 않습니다. 실제 실력 개선 여부는 리플레이와 행동 노트 실행 기록으로 확인합니다.',
         ],

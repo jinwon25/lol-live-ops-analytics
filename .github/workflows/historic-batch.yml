@@ -1,7 +1,8 @@
 name: Riot KR 최근 경기 수집
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    # 4시간 주기(일 6회, 회당 ~11분): 공개 저장소는 Actions 무료 무제한이며, 비공개 전환 시에도 GitHub Pro/학생(월 3,000분) 한도 내 여유 확보.
+    - cron: '17 */4 * * *'
   push:
     branches: [main]
     paths:
@@ -48,12 +49,12 @@ jobs:
           assert dag.get_task('collect_matches').upstream_task_ids == {'sync_catalogue'}
           PY
           "$SERVICE_PYTHON" -m pytest tests/test_meta.py -q -o addopts=""
-      # 실행마다 40경기로는 챔피언·포지션별 최소 30경기에 닿지 않아, 7일 체크포인트를 이어서 누적한다.
+      # 패치 전체 기간(14일) 아브실골 4티어 표본과 BFS 탐색 큐를 압축 체크포인트로 이어 누적한다.
       - name: 이전 수집 체크포인트 복원
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@v4
         with:
-          path: .local/meta-active-checkpoint.json
+          path: .local/meta-active-checkpoint.*
           key: riot-kr-meta-${{ github.run_id }}
           restore-keys: riot-kr-meta-
       - name: Riot API 배치 실행
@@ -70,13 +71,19 @@ jobs:
           import json
           import os
           from pathlib import Path
-          report = json.loads(Path('service/data/current_meta.json').read_text())
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              print(f"KR 솔로랭크 · 패치 {report['scope']['patch']}", file=summary)
-              print(f"경기 {report['games']}건 · 참여자 {report['participants']}행", file=summary)
-              print(f"Riot API 호출 {report['collection']['calls_this_run']}회 · 이번 실행 제외 {report['collection']['excluded_this_run']}건", file=summary)
+          report = json.loads(Path('service/data/current_meta.json').read_text(encoding='utf-8'))
+          col = report['collection']
+          tiers = report.get('tier_breakdown') or {}
+          tier_line = ' · '.join(f"{t} {v['games']}건({v['share_pct']}%)" for t, v in tiers.items()) or '-'
+          prev = report.get('previous_patch')
+          prev_line = f"직전 패치 비교: {prev['patch']} ({prev['games']}건)" if prev else '직전 패치 비교: 누적 대기'
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              print(f"KR 솔로랭크 · 패치 {report['scope']['patch']} ({'/'.join(report['scope'].get('seed_tiers', []))})", file=summary)
+              print(f"누적 경기 {report['games']}건 (이번 실행 +{col.get('new_games_this_run', 0)}건) · 참여자 {report['participants']}행", file=summary)
+              print(f"티어 분포: {tier_line}", file=summary)
+              print(f"Riot API 호출 {col['calls_this_run']}/{col['max_calls']}회 · BFS 대기열 {col.get('frontier_remaining', 0)}명 · 제외 {col['excluded_this_run']}건", file=summary)
               ready = sum(item['win_rate'] is not None for item in report['items'])
-              print(f"최소 {report['minimum_games']}경기를 채운 챔피언·포지션 {ready}개", file=summary)
+              print(f"최소 {report['minimum_games']}경기를 채운 챔피언·포지션 {ready}/{len(report['items'])}개 · {prev_line}", file=summary)
           PY
       - uses: actions/upload-artifact@v4
         if: success() && github.event_name != 'pull_request'
@@ -101,14 +108,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add service/data/current_meta.json service/data/catalogue.json service/data/low_elo_guide.json outputs/backfill_low_elo_tier_candidates.csv outputs/backfill_low_elo_strategy_playbook.csv outputs/backfill_low_elo_sensitivity.csv web/images/
+          if [ -f service/data/meta_history.json ]; then
+            git add service/data/meta_history.json
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(meta): KR 솔로랭크 메타 통계 및 아브실골 가이드 자동 최신화 [skip ci]"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
       - name: 수집 체크포인트 저장
-        if: always() && github.event_name != 'pull_request' && hashFiles('.local/meta-active-checkpoint.json') != ''
+        if: always() && github.event_name != 'pull_request' && hashFiles('.local/meta-active-checkpoint.*') != ''
         uses: actions/cache/save@v4
         with:
-          path: .local/meta-active-checkpoint.json
+          path: .local/meta-active-checkpoint.json.gz
           key: riot-kr-meta-${{ github.run_id }}-${{ github.run_attempt }}
