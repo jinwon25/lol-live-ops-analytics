@@ -495,11 +495,17 @@ def _build_pool_blueprint(role_items: list[dict[str, Any]]) -> dict[str, Any]:
             'rationale': rationale,
         }
 
+    primary_ban = primary['live_silver_ban_rate_pct']
+    primary_rationale = (
+        f"저밴({primary_ban:.1f}%)·안정 승률({primary['kr_win_rate_pct']:.1f}%)로 밴 부담 없이 반복 숙달 가능"
+        if primary_ban is not None
+        else f"최신 패치 밴률 집계 중 · 안정 승률({primary['kr_win_rate_pct']:.1f}%) 기반으로 반복 숙달 추천"
+    )
     slots = [
         _slot_summary(
             primary,
             '1순위 주력 선픽 (70–80%)',
-            f"저밴({primary['live_silver_ban_rate_pct'] if primary['live_silver_ban_rate_pct'] is not None else 0.0:.1f}%)·안정 승률({primary['kr_win_rate_pct']:.1f}%)로 밴 부담 없이 반복 숙달 가능",
+            primary_rationale,
         ),
         _slot_summary(
             backup,
@@ -1116,7 +1122,11 @@ def build_low_elo_guide(
         'playbooks': playbooks,
         'caveats': [
             '96,997경기 백필 마트에는 경기 당시 티어(solo_tier)가 기록되어 있지 않습니다. 이 티어리스트는 순수 아브실골 동티어 승률 순위가 아니라, KR 시즌 16 다패치 안정성·Riot 공식 난이도·최신 KR 실버 II 시드 드래프트 가용성(밴 내성)과 등장 비중을 결합한 챔피언 풀 참고 가이드입니다.',
-            '최신 패치 KR 실버 II 시드 메타(current_meta.json)는 107경기 편의 표본이며, 30경기 미만 챔피언은 승률을 계산하지 않습니다. 밴률은 실버 시드 관측 참고치로만 활용합니다.',
+            (
+                f'최신 패치({live_meta_patch}) KR 실버 II 시드 메타(current_meta.json)는 {live_meta_games}경기 편의 표본이며, 30경기 미만 챔피언은 승률을 계산하지 않습니다. 밴률은 실버 시드 관측 참고치로만 활용합니다.'
+                if live_ban_reliable
+                else f'현재 카탈로그 패치({catalogue_patch}) 기준 실버 II 시드 표본이 전환·수집 중({live_meta_patch} · {live_meta_games}경기)이어서, 30경기 이상 누적 전까지 밴 가용성은 중립값(90점)으로 처리합니다.'
+            ),
             '포지션별 GPI 목표치·승리 공식과 Zenodo 골드 흐름(61,615경기)은 관측 상관관계이며 인과효과를 보장하지 않습니다. 실제 실력 개선 여부는 리플레이와 행동 노트 실행 기록으로 확인합니다.',
         ],
     }
@@ -1212,11 +1222,12 @@ def main() -> None:
         f"(min={sens['min_spearman_rho']}), mean Top-5 overlap={sens['mean_top5_overlap_pct']}%"
     )
     for role in ROLES:
-        s_picks = [
-            f"{x['champion_ko']}({x['suitability_score']}, WR {x['kr_win_rate_pct']}%, ban {x['live_silver_ban_rate_pct'] or 0:.0f}%)"
-            for x in payload['tiers_by_role'][role]
-            if x['tier'] == 'S'
-        ]
+        s_picks = []
+        for x in payload['tiers_by_role'][role]:
+            if x['tier'] != 'S':
+                continue
+            ban_text = f"{x['live_silver_ban_rate_pct']:.0f}%" if x['live_silver_ban_rate_pct'] is not None else 'N/A'
+            s_picks.append(f"{x['champion_ko']}({x['suitability_score']}, WR {x['kr_win_rate_pct']}%, ban {ban_text})")
         pool = [
             f"{s['champion_ko']}({s['damage_profile']})"
             for s in payload['playbooks'][role]['recommended_pool_blueprint']['slots']

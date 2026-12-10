@@ -105,8 +105,18 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
             self.assertEqual(len(pb['gpi_target_benchmarks']), 4)
             self.assertGreater(pb['style_win_rate_gap_pp'], 0.0)
             self.assertTrue(pb['deliberate_practice_habit'])
-            if payload['sources']['live_meta_status'] == 'aligned':
+            expected_high_ban = [
+                x
+                for x in role_items
+                if x['live_silver_ban_rate_pct'] is not None and x['live_silver_ban_rate_pct'] >= 15.0
+            ]
+            if expected_high_ban:
                 self.assertTrue(pb['priority_ban_watch'])
+                self.assertLessEqual(len(pb['priority_ban_watch']), 3)
+                for ban_entry in pb['priority_ban_watch']:
+                    self.assertGreaterEqual(ban_entry['live_silver_ban_rate_pct'], 15.0)
+            else:
+                self.assertEqual(pb['priority_ban_watch'], [])
 
             # Every 3-pool slot must obey low-elo mastery curve guardrail (difficulty <= 6)
             pool_slots = pb['recommended_pool_blueprint']['slots']
@@ -137,18 +147,25 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
         self.assertEqual(win_s17, [f'17.{i}' for i in range(1, 7)])
         self.assertIn('시즌 17', label_s17)
 
-        # 2. Patch transition (catalogue bumped to 16.24.1 while live meta is still 16.23)
+        # 2. Patch transition (catalogue bumped 1 minor patch ahead of live meta)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_data = Path(tmp)
             for fn in ('catalogue.json', 'current_meta.json', 'public_flow.json'):
                 shutil.copy2(Path('service/data') / fn, tmp_data / fn)
+            meta_file = tmp_data / 'current_meta.json'
+            meta_json = json.loads(meta_file.read_text(encoding='utf-8'))
+            live_patch = str(meta_json['scope']['patch'])
+            major_str, minor_str = live_patch.split('.')[:2]
+            next_patch = f'{int(major_str)}.{int(minor_str) + 1}'
+            next_version = f'{next_patch}.1'
+
             cat_file = tmp_data / 'catalogue.json'
             cat_json = json.loads(cat_file.read_text(encoding='utf-8'))
-            cat_json['version'] = '16.24.1'
+            cat_json['version'] = next_version
             cat_file.write_text(json.dumps(cat_json, ensure_ascii=False), encoding='utf-8')
 
             payload, _, _, _ = build_low_elo_guide(service_data_dir=tmp_data)
-            self.assertEqual(payload['sources']['catalogue_patch'], '16.24')
+            self.assertEqual(payload['sources']['catalogue_patch'], next_patch)
             self.assertEqual(payload['sources']['live_meta_status'], 'patch_transition')
             self.assertFalse(payload['sources']['live_meta_aligned'])
             # Ban availability falls back safely to neutral 90.0 during patch transition
@@ -157,16 +174,33 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
                     self.assertEqual(item['draft_availability_score'], 90.0)
                     self.assertIsNone(item['live_silver_ban_rate_pct'])
 
-            # 3. Runtime stale check detects mismatch when catalogue moves ahead of generated guide
+            # 3. Warming-up state (same patch as catalogue, but live sample < 30 games)
+            cat_json['version'] = f'{live_patch}.1'
+            cat_file.write_text(json.dumps(cat_json, ensure_ascii=False), encoding='utf-8')
+            meta_json['games'] = 12
+            meta_file.write_text(json.dumps(meta_json, ensure_ascii=False), encoding='utf-8')
+
+            warmup_payload, _, _, _ = build_low_elo_guide(service_data_dir=tmp_data)
+            self.assertEqual(warmup_payload['sources']['catalogue_patch'], live_patch)
+            self.assertEqual(warmup_payload['sources']['live_meta_status'], 'warming_up')
+            self.assertTrue(warmup_payload['sources']['live_meta_aligned'])
+            for role in ROLES:
+                for item in warmup_payload['tiers_by_role'][role]:
+                    self.assertEqual(item['draft_availability_score'], 90.0)
+                    self.assertIsNone(item['live_silver_ban_rate_pct'])
+
+            # 4. Runtime stale check detects mismatch when catalogue moves ahead of generated guide
+            cat_json['version'] = next_version
+            cat_file.write_text(json.dumps(cat_json, ensure_ascii=False), encoding='utf-8')
             guide_stale_payload = dict(payload)
             guide_stale_payload['sources'] = {
                 **payload['sources'],
-                'catalogue_patch': '16.23',
-                'catalogue_version': '16.23.1',
+                'catalogue_patch': live_patch,
+                'catalogue_version': f'{live_patch}.1',
             }
             sync = _patch_sync_status(guide_stale_payload, catalogue_path=cat_file)
             self.assertTrue(sync['stale'])
-            self.assertEqual(sync['static_patch'], '16.24')
+            self.assertEqual(sync['static_patch'], next_patch)
 
     def test_write_outputs_and_service_loader_hot_reload(self):
         payload, candidates, playbook_rows, sensitivity_rows = build_low_elo_guide()
@@ -208,6 +242,7 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
             self.assertEqual(reloaded['version'], 'low-elo-guide-v2-reloaded')
 
     def test_service_filters_low_ban_and_missing_file_fallback(self):
+        unfiltered = get_tier_list(role='SUPPORT', tier='S', low_ban_only=False)
         tiers = get_tier_list(role='SUPPORT', tier='S', low_ban_only=True)
         self.assertTrue(tiers['available'])
         self.assertEqual(list(tiers['tiers_by_role'].keys()), ['SUPPORT'])
@@ -215,8 +250,39 @@ class LowEloGuideBuilderAndServiceTests(unittest.TestCase):
             self.assertEqual(item['tier'], 'S')
             br = item['live_silver_ban_rate_pct']
             self.assertTrue(br is None or br < 15.0)
-        # Morgana (ban ~31.8%) must be excluded when low_ban_only=True
-        self.assertNotIn('Morgana', {x['champion_id'] for x in tiers['tiers_by_role']['SUPPORT']})
+        high_ban_ids = {
+            x['champion_id']
+            for x in unfiltered['tiers_by_role']['SUPPORT']
+            if x['live_silver_ban_rate_pct'] is not None and x['live_silver_ban_rate_pct'] >= 15.0
+        }
+        filtered_ids = {x['champion_id'] for x in tiers['tiers_by_role']['SUPPORT']}
+        self.assertTrue(high_ban_ids.isdisjoint(filtered_ids))
+
+        # Deterministic fixture check: low_ban_only=True always excludes >=15% bans and keeps <15% and None
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture_path = Path(tmp) / 'low_elo_guide.json'
+            fixture_payload = {
+                'version': 'low-elo-guide-v2',
+                'generated_at': '2026-12-10T00:00:00+00:00',
+                'target_audience': 'test',
+                'sources': {'catalogue_version': '16.24.1', 'catalogue_patch': '16.24'},
+                'methodology': {},
+                'tiers_by_role': {
+                    'SUPPORT': [
+                        {'champion_id': 'Morgana', 'tier': 'S', 'live_silver_ban_rate_pct': 31.8},
+                        {'champion_id': 'Braum', 'tier': 'S', 'live_silver_ban_rate_pct': 4.2},
+                        {'champion_id': 'Leona', 'tier': 'S', 'live_silver_ban_rate_pct': None},
+                    ]
+                },
+                'caution_by_role': {'SUPPORT': []},
+                'caveats': [],
+            }
+            fixture_path.write_text(json.dumps(fixture_payload, ensure_ascii=False), encoding='utf-8')
+            fixture_tiers = get_tier_list(role='SUPPORT', tier='S', low_ban_only=True, path=fixture_path)
+            self.assertEqual(
+                {x['champion_id'] for x in fixture_tiers['tiers_by_role']['SUPPORT']},
+                {'Braum', 'Leona'},
+            )
 
         strategy = get_strategy_playbook(role='SUPPORT', style='팀 보조형')
         self.assertTrue(strategy['available'])

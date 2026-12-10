@@ -88,16 +88,16 @@ jobs:
       - name: 최신 메타 집계 자동 반영
         if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          python - <<'PY'
-          import json, subprocess
+          "$SERVICE_PYTHON" - <<'PY'
+          import json, subprocess, sys
           from pathlib import Path
           cat_v = json.loads(Path('service/data/catalogue.json').read_text(encoding='utf-8'))['version']
           man_v = json.loads(Path('web/images/manifest.json').read_text(encoding='utf-8'))['version']
           if cat_v != man_v:
-              subprocess.run(['python', 'scripts/sync_ui_assets.py'], check=True)
+              subprocess.run([sys.executable, 'scripts/sync_ui_assets.py'], check=True)
           PY
           "$SERVICE_PYTHON" src/build_low_elo_guide.py
-          "$SERVICE_PYTHON" -m unittest tests.test_low_elo_guide -v
+          "$SERVICE_PYTHON" -m pytest tests/test_low_elo_guide.py tests/test_assets.py -q -o addopts=""
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add service/data/current_meta.json service/data/catalogue.json service/data/low_elo_guide.json outputs/backfill_low_elo_tier_candidates.csv outputs/backfill_low_elo_strategy_playbook.csv outputs/backfill_low_elo_sensitivity.csv web/images/
