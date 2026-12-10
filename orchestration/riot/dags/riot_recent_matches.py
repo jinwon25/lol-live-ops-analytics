@@ -56,6 +56,22 @@ def riot_recent_matches():
     def validate_report():
         catalogue = json.loads(Path('service/data/catalogue.json').read_text(encoding='utf-8'))
         expected_patch = '.'.join(str(catalogue['version']).split('.')[:2])
+        status_path = Path('.local/last-collection-status.json')
+        if status_path.is_file():
+            last_status = json.loads(status_path.read_text(encoding='utf-8'))
+            if last_status.get('stopped'):
+                raise ValueError(f"수집 중단: {last_status['stopped']}")
+            if (
+                last_status.get('patch') == expected_patch
+                and int(last_status.get('games', 0)) == 0
+                and int(last_status.get('calls_this_run', 0)) > 0
+                and int(last_status.get('excluded_this_run', 0)) > 0
+            ):
+                # 패치 직후(점검 직후) 신규 패치 완료 경기가 아직 0건이면 기존 집계를 보존하고 다음 주기에 재수집한다.
+                print(
+                    f'신규 패치({expected_patch}) 완료 경기 0건(이전 패치 제외 {last_status["excluded_this_run"]}건) — 다음 주기에 재수집합니다.'
+                )
+                return
         report = json.loads(Path('service/data/current_meta.json').read_text(encoding='utf-8'))
         if (
             report['collection']['stopped']

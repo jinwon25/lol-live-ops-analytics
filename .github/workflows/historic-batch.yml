@@ -18,7 +18,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: riot-collection-${{ github.event_name == 'pull_request' && github.run_id || 'live' }}
+  group: ${{ github.event_name == 'pull_request' && format('riot-pr-{0}', github.run_id) || 'repo-data-sync-main' }}
   cancel-in-progress: false
 jobs:
   collect:

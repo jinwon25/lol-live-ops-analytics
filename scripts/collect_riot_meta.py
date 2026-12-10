@@ -393,6 +393,16 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                     if error.status == 502 and not attempt:
                         await asyncio.sleep(TRANSIENT_RETRY_SLEEP_SECONDS)
                         continue
+                    # Local pre-flight budget wait (distinct from upstream Riot HTTP 429): sleep briefly once.
+                    if (
+                        error.status == 429
+                        and not attempt
+                        and error.message.startswith('호출 제한에 도달했습니다')
+                        and 0 < (error.retry_after or 0) <= 15
+                    ):
+                        await asyncio.sleep(float(error.retry_after or 1) + 0.5)
+                        calls -= 1
+                        continue
                     raise
 
         async def process_seed_batch(seed_batch: list[tuple[str, str]]) -> bool:
@@ -401,18 +411,28 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                 puuid_hash = hashlib.sha256(puuid.encode()).hexdigest()
                 if bfs_enabled and puuid_hash in queried_puuids:
                     continue
-                match_ids = await fetch_riot(
-                    'asia',
-                    f'/lol/match/v5/matches/by-puuid/{quote(puuid, safe="")}/ids',
-                    {
-                        'queue': RANKED_SOLO_QUEUE_ID,
-                        'type': 'ranked',
-                        'start': 0,
-                        'count': args.per_seed,
-                        'startTime': int(window_start.timestamp()),
-                        'endTime': int(window_end.timestamp()),
-                    },
-                )
+                try:
+                    match_ids = await fetch_riot(
+                        'asia',
+                        f'/lol/match/v5/matches/by-puuid/{quote(puuid, safe="")}/ids',
+                        {
+                            'queue': RANKED_SOLO_QUEUE_ID,
+                            'type': 'ranked',
+                            'start': 0,
+                            'count': args.per_seed,
+                            'startTime': int(window_start.timestamp()),
+                            'endTime': int(window_end.timestamp()),
+                        },
+                    )
+                except RiotError as error:
+                    if error.status == 404:
+                        queried_puuids.add(puuid_hash)
+                        collector_logger.warning(
+                            'Skipping 404 seed match-ids lookup',
+                            extra={'structured_data': {'event': 'meta_seed_404', 'seed_tier': seed_tier}},
+                        )
+                        continue
+                    raise
                 queried_puuids.add(puuid_hash)
                 if not isinstance(match_ids, list):
                     raise RiotError(502, '경기 목록 응답 형식을 확인해주세요.')
@@ -424,7 +444,20 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                         continue
                     if len(state['games']) >= args.matches:
                         return True
-                    raw_match = await fetch_riot('asia', '/lol/match/v5/matches/' + match_id)
+                    try:
+                        raw_match = await fetch_riot('asia', '/lol/match/v5/matches/' + match_id)
+                    except RiotError as error:
+                        if error.status == 404:
+                            attempted.add(digest)
+                            skipped += 1
+                            dirty_matches += 1
+                            collector_logger.warning(
+                                'Skipping 404 match detail lookup',
+                                extra={'structured_data': {'event': 'meta_match_404', 'seed_tier': seed_tier}},
+                            )
+                            flush_checkpoint(force=False)
+                            continue
+                        raise
                     cleaned_game = clean_game(raw_match, patch, cat)
                     attempted.add(digest)
                     dirty_matches += 1
@@ -563,6 +596,18 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
         atomic_json(current_meta_path, report)
         snapshot_id = review_store.persist_meta_snapshot(report)
         report['snapshot_id'] = snapshot_id
+    atomic_json(
+        ROOT / '.local/last-collection-status.json',
+        {
+            'patch': patch,
+            'games': report['games'],
+            'participants': report['participants'],
+            'calls_this_run': calls,
+            'excluded_this_run': skipped,
+            'budget_reached': budget_reached,
+            'stopped': stopped,
+        },
+    )
 
     collector_logger.info(
         'Meta collection completed',

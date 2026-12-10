@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: auto-sync-static
+  group: repo-data-sync-main
   cancel-in-progress: false
 
 jobs:

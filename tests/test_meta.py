@@ -401,6 +401,67 @@ class MetaTests(unittest.TestCase):
                 # Outgoing patch 16.0 was archived to meta_history.json and wired into previous_patch
                 self.assertTrue((tmp_path / 'service/data/meta_history.json').exists())
                 self.assertEqual(report['previous_patch']['patch'], '16.0')
+                self.assertTrue((tmp_path / '.local/last-collection-status.json').exists())
+
+    def test_single_404_seed_and_match_are_skipped_without_aborting_run(self):
+        import argparse
+        import asyncio
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest.mock import patch
+
+        import scripts.collect_riot_meta as collector
+        from service.evidence import ReviewSyncStore
+        from service.riot import RiotError
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            store = ReviewSyncStore(db_path=tmp_path / 'skip404.db')
+            patch_ver = '.'.join(catalogue()['version'].split('.')[:2])
+            valid_match = game()
+            valid_match['info']['gameVersion'] = f'{patch_ver}.123.1'
+            valid_match['info']['gameEndTimestamp'] = int(time.time() * 1000)
+
+            async def fake_get(_self, _client, _host, path, _params=None):
+                if '/lol/league/v4/entries/' in path:
+                    return [
+                        {'puuid': 'seed-404', 'wins': 80, 'losses': 70},
+                        {'puuid': 'seed-ok', 'wins': 40, 'losses': 35},
+                    ]
+                if '/ids' in path:
+                    if 'seed-404' in path:
+                        raise RiotError(404, 'Riot ID 또는 경기 정보를 찾지 못했습니다.')
+                    return ['KR_404001', 'KR_200999']
+                if path.endswith('KR_404001'):
+                    raise RiotError(404, 'Riot ID 또는 경기 정보를 찾지 못했습니다.')
+                if path.endswith('KR_200999'):
+                    return valid_match
+                return []
+
+            args = argparse.Namespace(
+                seeds=2,
+                per_seed=5,
+                matches=5,
+                max_calls=20,
+                days=14,
+                delay=0.0,
+                pages=1,
+                tiers=['SILVER'],
+                bfs_expansion=False,
+                adaptive_rate=False,
+                fresh=True,
+            )
+            with (
+                patch.object(collector, 'ROOT', tmp_path),
+                patch.object(collector, 'review_store', store),
+                patch.dict('os.environ', {'RIOT_API_KEY': 'RGAPI-test-key'}),
+                patch('service.riot.RiotGateway.get', new=fake_get),
+            ):
+                report = asyncio.run(collector.collect(args))
+                self.assertIsNone(report['collection']['stopped'])
+                self.assertEqual(report['games'], 1)
+                self.assertEqual(report['collection']['excluded_this_run'], 1)
 
 
 if __name__ == '__main__':
