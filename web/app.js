@@ -447,8 +447,6 @@ async function selectChampion(id) {
           });
           guideSec.append(tStrip);
         }
-      } else {
-        guideSec.append(node('p', '현재 패치 실시간 빌드(룬·코어템)·매치업은 4티어 자동 수집 표본이 누적되면 이 영역에 자동 표시됩니다.', 'muted champ-live-pending'));
       }
 
       // 추천 점수 세부 항목은 접어두고 필요할 때만 펼쳐 볼 수 있게 정리
@@ -634,10 +632,10 @@ async function selectChampion(id) {
     } else skills.append(node('p','공식 정적 기술 설명을 불러오지 못했습니다. 잠시 뒤 챔피언을 다시 선택하거나 아래 자체 능력치·평가 데이터를 참고하세요.','muted'));
     detail.append(skills);
 
-    // 기본 능력치 (Lv.1 → Lv.18) 1줄 6열
+    // 기본 능력치 (Lv.1 → Lv.18) 접히는 서랍으로 정리해 스킬·운영을 먼저 보여준다
     const stats = data.champion.stats || {};
-    const statSec = node('section', undefined, 'champ-profile-section');
-    statSec.append(node('h3', '기본 능력치 (Lv.1 → Lv.18)'));
+    const statSec = node('details', undefined, 'champ-stats-drawer');
+    statSec.append(node('summary', '기본 능력치 보기 (Lv.1 → Lv.18)'));
     const statList = node('div', undefined, 'champ-stat-grid');
     const lv18 = (base, per) => Number.isFinite(base) && Number.isFinite(per) ? Math.round(base + per * 17) : null;
     const rangeVal = Number(stats.attackrange) || 0;

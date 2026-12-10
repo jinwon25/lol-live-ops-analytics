@@ -658,24 +658,35 @@ function renderAccountSummary(data, riotId = null, summaryNode = null, onRefresh
   tools.append(disclosure);
   box.append(tools);
 
-  // 플레이 유형·승패 비교·추천 풀은 경기 목록·리포트 다음에 읽는 보조 정보라 별도 구역으로 둔다.
+  // 핵심 처방전 + 플레이 유형을 바로 보여주고, 승패 평균 세부 비교·추천 3챔프 풀은 접어 화면 부담을 줄인다.
   const insights = $('account-insights');
   insights.replaceChildren();
-  const cards = [
+  const primaryCards = [
     window.AICoach?.mountClimbPlan?.(data),
     renderStyleProfile(data.style_profile, data.items),
+  ].filter(Boolean);
+  const deepCards = [
     renderWinLossSelfDiff(data.items),
     renderLowEloPoolCard(data.style_profile, data.items),
   ].filter(Boolean);
-  insights.hidden = !cards.length;
-  if (cards.length) {
+  const hasAny = primaryCards.length > 0 || deepCards.length > 0;
+  insights.hidden = !hasAny;
+  if (hasAny) {
     const head = node('div', undefined, 'section-title');
-    const title = node('h2', '최근 경기 패턴');
+    const title = node('h2', '최근 경기 핵심 요약');
     title.id = 'account-insights-heading';
     title.tabIndex = -1;
-    head.append(title, node('span', `불러온 ${data.items.length}경기 기준`));
-    insights.append(head, ...cards);
-    const jump = node('button', '최근 경기 패턴 보기 ↓', 'text-button account-insights-jump');
+    head.append(title, node('span', `${data.items.length}경기 기준`));
+    insights.append(head, ...primaryCards);
+    if (deepCards.length) {
+      const deepDrawer = node('details', undefined, 'insights-deep-drawer');
+      deepDrawer.append(node('summary', '승패 평균 비교 · 추천 3챔프 풀 더 보기'));
+      const deepBody = node('div', undefined, 'insights-deep-body');
+      deepBody.append(...deepCards);
+      deepDrawer.append(deepBody);
+      insights.append(deepDrawer);
+    }
+    const jump = node('button', '최근 경기 요약 ↓', 'text-button account-insights-jump');
     jump.type = 'button';
     jump.addEventListener('click', () => { insights.scrollIntoView({block: 'start'}); title.focus({preventScroll: true}); });
     tools.prepend(jump);
@@ -1423,10 +1434,11 @@ async function renderMatchFlow(box, item, sequence) {
     table.append(body);
     const wrap = node('div', undefined, 'table-scroll');
     wrap.append(table);
-    box.append(wrap);
+    const rawTableDrawer = node('details', undefined, 'flow-raw-table-drawer');
+    rawTableDrawer.append(node('summary', '5분 단위 상세 수치 표 보기'), wrap);
+    box.append(rawTableDrawer);
     box.append(
       node('p', `데스 시점: ${data.deaths.length ? data.deaths.map(matchClock).join(' · ') : '기록 없음'}`, 'muted'),
-      node('p', data.caveat, 'muted'),
     );
   } catch (error) {
     if (sequence === autoReportSequence) {

@@ -59,8 +59,8 @@ h1, h2, h3 {
 }
 
 main {
-  width: calc(100% - 48px);
-  max-width: 1320px;
+  width: calc(100% - 40px);
+  max-width: 1520px;
   margin: 0 auto;
   padding: 0;
 }
@@ -183,7 +183,7 @@ a:hover {
   border-bottom: 1px solid rgba(217, 169, 78, 0.26);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(53, 112, 235, 0.16);
   min-height: 60px;
-  padding: 0 max(24px, calc((100% - 1320px) / 2));
+  padding: 0 max(20px, calc((100% - 1520px) / 2));
   gap: 28px;
 }
 
@@ -342,7 +342,7 @@ nav [aria-selected=true]::after {
 
 .card {
   border-radius: var(--radius-card);
-  padding: 24px 28px;
+  padding: 26px 32px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -957,6 +957,142 @@ footer {
 #overview-metrics .metric:nth-child(1) { border-top: 2px solid rgba(96, 152, 255, 0.55); }
 #overview-metrics .metric:nth-child(2) { border-top: 2px solid rgba(240, 202, 120, 0.55); }
 #overview-metrics .metric:nth-child(3) { border-top: 2px solid rgba(52, 211, 153, 0.45); }
+
+.tier-compact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 4px 0 12px;
+}
+
+.tier-emblem-ribbon.is-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.tier-emblem-ribbon.is-compact .tier-band-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  gap: 6px;
+  border-radius: 7px;
+}
+
+.tier-emblem-ribbon.is-compact .tier-band-emblem {
+  width: 18px;
+  height: 18px;
+}
+
+.tier-band-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.tier-band-count {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tier-strip-summary {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Progressive disclosure drawers (Meta tool / Timeline 5-min table / Deep insights / Champ base stats) */
+.meta-tool-drawer,
+.flow-raw-table-drawer,
+.insights-deep-drawer,
+.champ-stats-drawer {
+  margin-top: 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface-input);
+  padding: 10px 14px;
+}
+
+.meta-tool-drawer > summary,
+.flow-raw-table-drawer > summary,
+.insights-deep-drawer > summary,
+.champ-stats-drawer > summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.meta-tool-drawer > summary::-webkit-details-marker,
+.flow-raw-table-drawer > summary::-webkit-details-marker,
+.insights-deep-drawer > summary::-webkit-details-marker,
+.champ-stats-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.meta-tool-drawer > summary::after,
+.flow-raw-table-drawer > summary::after,
+.insights-deep-drawer > summary::after,
+.champ-stats-drawer > summary::after {
+  content: '펼치기 ▾';
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--brand-ink);
+  white-space: nowrap;
+}
+
+.meta-tool-drawer[open] > summary::after,
+.flow-raw-table-drawer[open] > summary::after,
+.insights-deep-drawer[open] > summary::after,
+.champ-stats-drawer[open] > summary::after {
+  content: '접기 ▴';
+}
+
+.meta-tool-drawer > summary:hover,
+.flow-raw-table-drawer > summary:hover,
+.insights-deep-drawer > summary:hover,
+.champ-stats-drawer > summary:hover {
+  color: var(--ink);
+}
+
+.meta-tool-drawer-body,
+.insights-deep-body {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.champ-stats-drawer .champ-stat-grid {
+  margin-top: 12px;
+}
+
+.flow-raw-table-drawer .table-scroll {
+  margin-top: 10px;
+}
+
+/* Lighter, calmer 6-metric strip on match report */
+.auto-report-metrics .metric {
+  padding: 10px 12px;
+}
+
+.auto-report-metrics .metric span {
+  font-size: 11px;
+}
+
+.auto-report-metrics .metric strong {
+  font-size: 19px;
+}
 
 .tier-emblem-ribbon {
   display: grid;

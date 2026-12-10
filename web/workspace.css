@@ -283,9 +283,9 @@ select:not([multiple]):not([size]) {
 #review.is-loaded .riot-card #riot-form { grid-column:1; grid-row:auto; margin-top:0; }
 
 /* Master-Detail Match Workspace & OP.GG Match Cards */
-.match-workspace { display:grid; grid-template-columns:1fr; gap:20px; align-items:start; }
+.match-workspace { display:grid; grid-template-columns:1fr; gap:24px; align-items:start; }
 #review:not(.is-loaded) .match-list-panel { display:none; }
-#review.is-loaded .match-workspace { grid-template-columns:392px minmax(0,1fr); }
+#review.is-loaded .match-workspace { grid-template-columns:368px minmax(0,1fr); }
 .match-list-panel { padding:18px; }
 #riot-matches { display:grid; gap:10px; }
 .match-select { min-height:92px; gap:12px; align-items:center; padding:12px 14px 12px 18px; }
@@ -1219,12 +1219,13 @@ select:not([multiple]):not([size]) {
 .recent-form-cell strong { font-size:16px; font-weight:600; color:var(--ink); }
 .recent-form-cell span { font-size:12px; }
 
-.match-outcome-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:3px; margin-bottom:12px; border-radius:8px; background:var(--surface-input); border:1px solid var(--line); }
-.match-outcome-filters button { min-height:34px; padding:4px 8px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:12.5px; font-weight:500; cursor:pointer; }
+.match-outcome-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:3px; margin-bottom:12px; border-radius:8px; background:var(--surface-input); border:1px solid var(--line); }
+.match-outcome-filters button { min-height:34px; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; }
 .match-outcome-filters button:hover { color:var(--ink); }
 .match-outcome-filters button[aria-pressed=true] { background:var(--surface-raised); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,0.28); }
 .match-outcome-filters button[data-outcome="win"][aria-pressed=true] { color:var(--win-ink); }
 .match-outcome-filters button[data-outcome="loss"][aria-pressed=true] { color:var(--loss-ink); }
+.match-outcome-filters button[data-outcome="review"][aria-pressed=true] { color:var(--gold-ink); }
 
 .cross-role-matches { padding:16px; display:grid; gap:12px; }
 .cross-role-matches > p { margin:0; font-size:13px; }

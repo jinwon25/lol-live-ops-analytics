@@ -47,29 +47,14 @@
     if (!pb || !allTierRows.length) { box.hidden=true; return; }
     box.hidden=false;
 
-    // 1. KR 메타 핵심 요약 1줄 티커 (티어표를 첫 화면 위로 끌어올림)
     const tempo = lowEloGuide.tempo_and_flow?.kr_tempo;
-    const flow40 = (lowEloGuide.tempo_and_flow?.gold_flow_checkpoints || []).find(p => p.phase_pct === 40);
     const sCount = allTierRows.filter(r => r.tier === 'S').length;
     const aCount = allTierRows.filter(r => r.tier === 'A').length;
 
-    const snapBar = node('div', undefined, 'meta-summary-bar');
-    const snapItems = [
-      { label: 'KR 평균 시간', value: tempo ? formatDurationMinSec(tempo.s16_kr_median_duration_sec) : '약 29분' },
-      { label: '11분 우세 승률', value: flow40 ? `${flow40.large_lead_win_pct.toFixed(1)}%` : '초반 주도권 핵심' },
-      { label: `${pb.role_ko} 승리 공식`, value: pb.best_style ? `${pb.best_style} ${Number(pb.best_style_win_rate_pct).toFixed(1)}%` : pb.role_ko, accent: true },
-      { label: `${pb.role_ko} 티어`, value: `S티어 ${sCount} · A티어 ${aCount} (총 ${allTierRows.length})` },
-    ];
-    snapItems.forEach(item => {
-      const cell = node('span', undefined, `meta-summary-item${item.accent ? ' is-accent' : ''}`);
-      cell.append(node('small', item.label), node('strong', item.value));
-      snapBar.append(cell);
-    });
-    box.append(snapBar);
-
-    // 1.5. 아브실골 4티어 엠블럼 리본 (공식 티어 엠블럼 + 실시간 표본 수 + 티어 필터)
+    // 1. 담백한 1줄 티어 필터 리본 + 포지션 핵심 요약 (LOL.PS / OP.GG 스타일: 바로 아래에 티어표 배치)
     const tierBreakdown = lowEloGuide.sources?.live_meta_tier_breakdown || data?.tier_breakdown || {};
-    const tierRibbon = node('div', undefined, 'tier-emblem-ribbon');
+    const topStrip = node('div', undefined, 'tier-compact-strip');
+    const tierRibbon = node('div', undefined, 'tier-emblem-ribbon is-compact');
     tierRibbon.setAttribute('role', 'group');
     tierRibbon.setAttribute('aria-label', '아브실골 티어 구간 필터');
     ['ALL', 'IRON', 'BRONZE', 'SILVER', 'GOLD'].forEach(band => {
@@ -83,193 +68,56 @@
           btn.append(emb);
         }
       }
-      const txtWrap = node('span', undefined, 'tier-band-text');
       const count = band === 'ALL'
         ? (lowEloGuide.sources?.live_meta_games || data?.games || 0)
         : (tierBreakdown[band]?.games || 0);
-      txtWrap.append(
-        node('strong', tierBandLabels[band]),
-        node('small', count > 0 ? `${Number(count).toLocaleString()}경기` : '수집 대기', 'muted'),
-      );
-      btn.append(txtWrap);
+      btn.append(node('span', tierBandLabels[band], 'tier-band-label'));
+      if (count > 0) btn.append(node('small', `${Number(count).toLocaleString()}`, 'tier-band-count'));
       btn.addEventListener('click', () => {
         selectedTierBand = band;
         renderLowEloRoleGuide();
       });
       tierRibbon.append(btn);
     });
-    box.append(tierRibbon);
+    const quickMeta = node('span', `${pb.role_ko} S ${sCount} · A ${aCount}${tempo ? ` · 평균 ${Math.round(tempo.s16_kr_median_duration_sec / 60)}분` : ''}`, 'tier-strip-summary muted');
+    topStrip.append(tierRibbon, quickMeta);
+    box.append(topStrip);
 
-    // 1.8. 아브실골 3초 밴픽 도우미 (고정 3챔프 풀 + 상대 선픽 대응)
-    const poolSlots = pb.recommended_pool_blueprint?.slots || [];
-    if (poolSlots.length) {
-      const draftCard = node('section', undefined, 'draft-helper-card');
-      draftCard.setAttribute('aria-label', `${pb.role_ko} 3챔프 고정 풀 밴픽 도우미`);
-      const dHead = node('div', undefined, 'draft-helper-head');
-      const dTitle = node('div', undefined, 'draft-helper-title');
-      const posIco = window.GameIcons?.positionIcon?.(role, 'draft-role-icon');
-      if (posIco) dTitle.append(posIco);
-      const dTitleText = node('div');
-      dTitleText.append(
-        node('h3', `${pb.role_ko} 3초 밴픽 도우미`),
-        node('p', '상대 선픽을 고르면 추천 3챔프 풀 중 상성·밴 부담·숙련도 기준 최적 픽을 바로 골라줍니다.', 'muted'),
-      );
-      dTitle.append(dTitleText);
-      const oppWrap = node('label', undefined, 'draft-opp-control');
-      oppWrap.append(node('span', '상대 선픽'));
-      const oppSelect = node('select');
-      oppSelect.setAttribute('aria-label', `${pb.role_ko} 상대 선픽 챔피언 선택`);
-      const emptyOpt = node('option', '상대 미정 (전체 3챔프 풀)');
-      emptyOpt.value = '';
-      oppSelect.append(emptyOpt);
-      [...allTierRows]
-        .sort((a, b) => String(a.champion_ko || '').localeCompare(String(b.champion_ko || ''), 'ko'))
-        .forEach(c => {
-          const opt = node('option', c.champion_ko);
-          opt.value = c.champion_id;
-          oppSelect.append(opt);
-        });
-      const validIds = new Set(allTierRows.map(c => c.champion_id));
-      if (!validIds.has(draftOpponent)) draftOpponent = '';
-      oppSelect.value = draftOpponent;
-      oppSelect.addEventListener('change', () => {
-        draftOpponent = oppSelect.value;
-        renderLowEloRoleGuide();
-      });
-      oppWrap.append(oppSelect);
-      dHead.append(dTitle, oppWrap);
-      draftCard.append(dHead);
-
-      const scoredSlots = poolSlots
-        .filter(s => s.champion_id !== draftOpponent)
-        .map((slot, idx) => {
-          const fullRow = allTierRows.find(r => r.champion_id === slot.champion_id);
-          const allMu = [
-            ...(fullRow?.live_matchups?.easiest || []),
-            ...(fullRow?.live_matchups?.hardest || []),
-          ];
-          const mu = draftOpponent ? allMu.find(m => m.opponent_id === draftOpponent) : null;
-          const banPenalty = slot.live_silver_ban_rate_pct != null && slot.live_silver_ban_rate_pct >= 15 ? -8 : 0;
-          const muBoost = mu ? (Number(mu.win_rate) - 50) * 1.4 : 0;
-          return {
-            slot,
-            mu,
-            rankScore: (Number(slot.suitability_score) || 70) + muBoost + banPenalty - idx * 1.5,
-          };
-        })
-        .sort((a, b) => b.rankScore - a.rankScore);
-
-      const slotsRow = node('div', undefined, 'draft-slot-grid');
-      scoredSlots.forEach((entry, idx) => {
-        const s = entry.slot;
-        const isBest = Boolean(draftOpponent) && idx === 0;
-        const btn = node('button', undefined, `draft-slot-pill${isBest ? ' is-recommended' : ''}`);
-        btn.type = 'button';
-        btn.title = `${s.champion_ko} 상세 빌드·스킬 보기`;
-        btn.append(championPortrait(s.champion_id));
-        const info = node('span', undefined, 'draft-slot-info');
-        const topLine = node('span', undefined, 'draft-slot-top');
-        topLine.append(
-          node('strong', s.champion_ko),
-          node('span', isBest ? '추천 대응' : `${idx + 1}순위`, `draft-slot-badge${isBest ? ' is-gold' : ''}`),
-        );
-        const muText = entry.mu
-          ? `상대 전적 ${Number(entry.mu.win_rate).toFixed(1)}% (${entry.mu.games}판)`
-          : `${s.damage_profile} · KR 승률 ${Number(s.kr_win_rate_pct).toFixed(1)}% · 난이도 ${s.difficulty}`;
-        info.append(topLine, node('small', muText, 'muted'));
-        btn.append(info);
-        btn.addEventListener('click', () => champion(s.champion_id));
-        slotsRow.append(btn);
-      });
-      draftCard.append(slotsRow);
-      if (draftOpponent && pb.phases?.[0]?.check) {
-        draftCard.append(node('p', `초반 15분 핵심 체크: ${pb.phases[0].check}`, 'draft-tip-line muted'));
-      }
-      box.append(draftCard);
-    }
-
-    // 2. 4-Card 메타 스포트라이트 (지금 바로 확인할 4챔피언)
-    const topPick = allTierRows[0];
-    const risingPick = [...allTierRows]
-      .filter(r => ['S', 'A', 'B'].includes(r.tier) && Number.isFinite(r.recent6_delta_pp))
-      .sort((a, b) => b.recent6_delta_pp - a.recent6_delta_pp)[0];
-    const topCaution = (pb.caution_champions || [])[0] || allTierRows.find(r => r.kr_trap_watch);
-    const topBan = (pb.priority_ban_watch || [])[0];
-
-    const spotGrid = node('div', undefined, 'meta-spotlight-grid');
-    const spotDefs = [
-      topPick && {
-        kicker: '1티어 주력 선픽',
-        mod: 'is-s',
-        champId: topPick.champion_id,
-        champKo: topPick.champion_ko,
-        badge: `${topPick.tier}티어`,
-        stat: `추천 ${Number(topPick.suitability_score).toFixed(1)}점 · 승률 ${Number(topPick.kr_win_rate_pct).toFixed(1)}%`,
-        sub: `난이도 ${topPick.difficulty} · 실버 밴 ${topPick.live_silver_ban_rate_pct != null ? `${Number(topPick.live_silver_ban_rate_pct).toFixed(1)}%` : '—'}`,
-      },
-      risingPick && {
-        kicker: '최근 6패치 상승세',
-        mod: 'is-rise',
-        champId: risingPick.champion_id,
-        champKo: risingPick.champion_ko,
-        badge: `${risingPick.recent6_delta_pp >= 0 ? '▲' : '▼'} ${risingPick.recent6_delta_pp >= 0 ? '+' : ''}${Number(risingPick.recent6_delta_pp).toFixed(1)}%p`,
-        stat: `최근 승률 ${Number(risingPick.recent6_kr_win_rate_pct).toFixed(1)}% (시즌 ${Number(risingPick.kr_win_rate_pct).toFixed(1)}%)`,
-        sub: `${risingPick.tier}티어 · 난이도 ${risingPick.difficulty} · 픽률 ${Number(risingPick.kr_pick_rate_pct).toFixed(1)}%`,
-      },
-      topCaution && {
-        kicker: '인기 대비 저승률',
-        mod: 'is-caution',
-        champId: topCaution.champion_id,
-        champKo: topCaution.champion_ko,
-        badge: '주의',
-        stat: `픽률 ${Number(topCaution.kr_pick_rate_pct).toFixed(1)}% · 승률 ${Number(topCaution.kr_win_rate_pct).toFixed(1)}%`,
-        sub: `난이도 ${topCaution.difficulty} · 손이 많이 가는 저승률 픽`,
-      },
-      topBan && {
-        kicker: '실버 우선 밴 후보',
-        mod: 'is-ban',
-        champId: topBan.champion_id,
-        champKo: topBan.champion_ko,
-        badge: `밴 ${Number(topBan.live_silver_ban_rate_pct).toFixed(1)}%`,
-        stat: `KR 승률 ${Number(topBan.kr_win_rate_pct).toFixed(1)}% · 픽 ${Number(topBan.kr_pick_rate_pct).toFixed(1)}%`,
-        sub: Number(topBan.kr_win_rate_pct) >= 50 ? '밴률이 높고 승률도 50% 이상' : '밴률은 높지만 승률은 50% 미만',
-      },
-    ].filter(Boolean);
-
-    spotDefs.forEach(s => {
-      const btn = node('button', undefined, `meta-spot-card ${s.mod}`);
-      btn.type = 'button';
-      btn.title = `${s.champKo} 도감·스킬 보기`;
-      const top = node('div', undefined, 'meta-spot-top');
-      top.append(node('small', s.kicker), node('span', s.badge, `spot-badge ${s.mod}`));
-      const body = node('div', undefined, 'meta-spot-body');
-      const txt = node('div', undefined, 'meta-spot-text');
-      txt.append(node('strong', s.champKo), node('span', s.stat), node('small', s.sub, 'muted'));
-      body.append(championPortrait(s.champId), txt);
-      btn.append(top, body);
-      btn.addEventListener('click', () => champion(s.champId));
-      spotGrid.append(btn);
-    });
-    box.append(spotGrid);
-
-    // 3. LOL.PS / OP.GG 스타일 전체 티어표
+    // 2. 핵심 티어표 (첫 화면에서 스크롤 없이 바로 확인 · 7열 핵심 지표만 노출)
     const tierSection = node('div', undefined, 'tier-list-section');
     const tierHead = node('div', undefined, 'tier-list-head');
-    const tierTitleWrap = node('div');
-    tierTitleWrap.append(
-      node('h3', `${pb.role_ko} 전체 티어 랭킹`),
-      node('p', 'KR 시즌 16 22개 패치(97,000경기) 승률, 패치 꾸준함, 조작 난이도, 실버 밴률을 합산한 아브실골 추천 순위입니다.', 'muted'),
-    );
+    const filterCounts = {
+      all: allTierRows.length,
+      sa: allTierRows.filter(r => r.tier === 'S' || r.tier === 'A').length,
+      easy: allTierRows.filter(r => Number(r.difficulty) <= 3).length,
+      caution: allTierRows.filter(r => r.kr_trap_watch).length,
+    };
+    const filterBar = node('div', undefined, 'tier-quick-filters');
+    filterBar.setAttribute('role', 'group');
+    filterBar.setAttribute('aria-label', '티어표 빠른 필터');
+    [
+      ['all', `전체 (${filterCounts.all})`],
+      ['sa', `S·A 추천 (${filterCounts.sa})`],
+      ['easy', `입문 쉬움 (${filterCounts.easy})`],
+      ['caution', `인기 주의 (${filterCounts.caution})`],
+    ].forEach(([key, label]) => {
+      const pill = node('button', label, `tier-filter-pill${tierFilter === key ? ' is-active' : ''}`);
+      pill.type = 'button';
+      pill.setAttribute('aria-pressed', String(tierFilter === key));
+      pill.addEventListener('click', () => { tierFilter = key; renderLowEloRoleGuide(); });
+      filterBar.append(pill);
+    });
+
     const sortWrap = node('label', undefined, 'tier-sort-control');
     sortWrap.append(node('span', '정렬'));
     const sortSelect = node('select');
     sortSelect.setAttribute('aria-label', '티어표 정렬 기준');
     [
-      ['score', '티어·추천 점수 순'],
-      ['win_rate', 'KR 승률 순'],
-      ['trend', '최근 6패치 상승 순'],
+      ['score', '티어 순'],
+      ['win_rate', '승률 순'],
+      ['trend', '상승세 순'],
       ['pick_rate', '픽률 순'],
-      ['ban_rate', '실버 밴률 순'],
+      ['ban_rate', '밴률 순'],
       ['difficulty', '입문 쉬운 순'],
     ].forEach(([val, lbl]) => {
       const opt = node('option', lbl);
@@ -279,44 +127,14 @@
     sortSelect.value = tierSort;
     sortSelect.addEventListener('change', () => { tierSort = sortSelect.value; renderLowEloRoleGuide(); });
     sortWrap.append(sortSelect);
-    tierHead.append(tierTitleWrap, sortWrap);
+    tierHead.append(filterBar, sortWrap);
     tierSection.append(tierHead);
-
-    // Quick Filter Pills
-    const filterCounts = {
-      all: allTierRows.length,
-      sa: allTierRows.filter(r => r.tier === 'S' || r.tier === 'A').length,
-      easy: allTierRows.filter(r => Number(r.difficulty) <= 3).length,
-      lowban: allTierRows.filter(r => r.live_silver_ban_rate_pct == null || Number(r.live_silver_ban_rate_pct) < 10).length,
-      rising: allTierRows.filter(r => Number(r.recent6_delta_pp) >= 1.5).length,
-      caution: allTierRows.filter(r => r.kr_trap_watch).length,
-    };
-    const filterBar = node('div', undefined, 'tier-quick-filters');
-    filterBar.setAttribute('role', 'group');
-    filterBar.setAttribute('aria-label', '티어표 빠른 필터');
-    [
-      ['all', `전체 (${filterCounts.all})`],
-      ['sa', `S·A 추천 (${filterCounts.sa})`],
-      ['easy', `입문 쉬움 ≤3 (${filterCounts.easy})`],
-      ['lowban', `저밴 선픽 (${filterCounts.lowban})`],
-      ['rising', `최근 상승 ▲ (${filterCounts.rising})`],
-      ['caution', `주의 픽 (${filterCounts.caution})`],
-    ].forEach(([key, label]) => {
-      const pill = node('button', label, `tier-filter-pill${tierFilter === key ? ' is-active' : ''}`);
-      pill.type = 'button';
-      pill.setAttribute('aria-pressed', String(tierFilter === key));
-      pill.addEventListener('click', () => { tierFilter = key; renderLowEloRoleGuide(); });
-      filterBar.append(pill);
-    });
-    tierSection.append(filterBar);
 
     // Filter + Search + Sort rows
     const q = ($('meta-search')?.value || '').trim().toLowerCase();
     let filtered = allTierRows.filter(r => {
       if (tierFilter === 'sa' && !(r.tier === 'S' || r.tier === 'A')) return false;
       if (tierFilter === 'easy' && !(Number(r.difficulty) <= 3)) return false;
-      if (tierFilter === 'lowban' && !(r.live_silver_ban_rate_pct == null || Number(r.live_silver_ban_rate_pct) < 10)) return false;
-      if (tierFilter === 'rising' && !(Number(r.recent6_delta_pp) >= 1.5)) return false;
       if (tierFilter === 'caution' && !r.kr_trap_watch) return false;
       if (q && !(String(r.champion_ko || '').toLowerCase().includes(q) || String(r.champion_id || '').toLowerCase().includes(q))) return false;
       return true;
@@ -389,7 +207,7 @@
       const table = node('table', undefined, 'tier-list-table');
       table.append(node('caption', `${pb.role_ko} 아브실골 티어 랭킹 (${filtered.length}챔피언)`));
       const thead = node('thead'), hRow = node('tr');
-      ['순위', '티어', '챔피언', '추천 점수', 'KR 승률 · 최근 추세', '픽률', '실버 밴률', '난이도', '추천 역할'].forEach(col => {
+      ['순위', '티어', '챔피언', '승률', '픽률', '밴률', '난이도'].forEach(col => {
         const th = node('th', col);
         th.scope = 'col';
         hRow.append(th);
@@ -406,7 +224,7 @@
         const tierTd = node('td', undefined, 'tier-col-badge');
         tierTd.append(node('span', r.tier, `tier-badge is-${String(r.tier).toLowerCase()}`));
         tr.append(tierTd);
-        // 3. 챔피언 (과도한 배지·박스 제거, 예외 상태만 1개 표시)
+        // 3. 챔피언
         const champTd = node('td', undefined, 'tier-col-champ');
         const champBtn = node('button', undefined, 'tier-champ-btn');
         champBtn.type = 'button';
@@ -417,25 +235,21 @@
         if (r.kr_trap_watch) nameRow.append(node('span', '인기 주의', 'champ-meta-tag is-trap'));
         else if (['S', 'A'].includes(r.tier) && Number(r.recent6_delta_pp) >= 2.0) nameRow.append(node('span', '상승', 'champ-meta-tag is-honey'));
         champText.append(nameRow);
-        const subMeta = [r.damage_profile, ...(r.compatible_styles || []).slice(0, 1)].filter(Boolean).join(' · ');
-        if (subMeta) champText.append(node('small', subMeta, 'muted'));
         if (r.live_top_keystones?.length || r.live_top_items?.length) {
           const buildRow = node('span', undefined, 'tier-mini-build');
           if (r.live_top_keystones?.[0]?.perk_id) buildRow.append(miniRuneImg(r.live_top_keystones[0].perk_id));
           const strip = miniItemStrip(r.live_top_items);
           if (strip) buildRow.append(strip);
           champText.append(buildRow);
+        } else if (r.damage_profile) {
+          champText.append(node('small', r.damage_profile, 'muted'));
         }
         champBtn.append(championPortrait(r.champion_id), champText);
         champBtn.addEventListener('click', () => champion(r.champion_id));
         champTd.append(champBtn);
         tr.append(champTd);
 
-        // 4. 적합도 점수 (숫자 중심, 중복 바 제거)
-        const scoreTd = node('td', Number(r.suitability_score).toFixed(1), `tier-col-score${r.tier === 'S' ? ' is-top' : ''}`);
-        tr.append(scoreTd);
-
-        // 5. KR 승률 + 패치 Δ / 최근 6패치 추세 (선택 티어 구간이 있으면 함께 표시)
+        // 4. 승률 + 패치 Δ / 최근 추세
         const tierStat = selectedTierBand !== 'ALL' ? r.live_by_tier?.[selectedTierBand] : null;
         const wr = tierStat?.win_rate != null ? Number(tierStat.win_rate) : Number(r.kr_win_rate_pct);
         const patchDelta = r.live_patch_delta_wr_pp != null ? Number(r.live_patch_delta_wr_pp) : null;
@@ -444,7 +258,7 @@
         const wrTd = node('td', undefined, `tier-col-wr${wrMod ? ` meta-wr-${wrMod}` : ''}`);
         const wrTop = node('div', undefined, 'tier-wr-top');
         wrTop.append(node('span', `${wr.toFixed(1)}%`));
-        if (Number.isFinite(delta) && Math.abs(delta) >= 0.5) {
+        if (Number.isFinite(delta) && Math.abs(delta) >= 0.8) {
           const trendMod = delta > 0 ? 'is-up' : 'is-down';
           const deltaBadge = node('span', `${delta > 0 ? '▲' : '▼'}${Math.abs(delta).toFixed(1)}`, `trend-inline ${trendMod}`);
           deltaBadge.title = patchDelta != null ? '직전 패치 대비 실시간 승률 변화(%p)' : '최근 6패치 평균 대비 변화(%p)';
@@ -460,28 +274,24 @@
         if (selectedTierBand !== 'ALL') {
           const bandNote = tierStat
             ? (tierStat.win_rate != null ? `${tierBandLabels[selectedTierBand]} ${tierStat.games}판` : `${tierBandLabels[selectedTierBand]} ${tierStat.games}판 수집 중`)
-            : `${tierBandLabels[selectedTierBand]} 표본 대기`;
+            : `${tierBandLabels[selectedTierBand]} 수집 중`;
           wrBox.append(node('small', bandNote, 'muted tier-band-sub'));
         }
         wrTd.append(wrBox);
         tr.append(wrTd);
 
-        // 6. 픽률 (단정한 고정폭 수치)
+        // 5. 픽률
         const pickVal = Number(r.kr_pick_rate_pct);
         tr.append(node('td', `${pickVal.toFixed(1)}%`, 'tier-col-pick'));
 
-        // 7. 실버 밴률
+        // 6. 밴률
         const banVal = r.live_silver_ban_rate_pct != null ? Number(r.live_silver_ban_rate_pct) : null;
         const banTd = node('td', banVal == null ? '—' : `${banVal.toFixed(1)}%`, `tier-col-ban${banVal != null && banVal >= 15 ? ' is-high-ban' : ''}`);
         tr.append(banTd);
 
-        // 8. 조작 난이도 (박스 없는 단정한 텍스트)
+        // 7. 조작 난이도
         const diffInfo = difficultyBadge(r.difficulty);
         tr.append(node('td', diffInfo.label, `tier-col-diff ${diffInfo.cls}`));
-
-        // 9. 추천 역할 (단정한 텍스트)
-        const slotTxt = shortSlotLabel(r.draft_slot_role);
-        tr.append(node('td', slotTxt, `tier-col-slot${slotTxt === '주력 선픽' ? ' is-primary-slot' : slotTxt === '밴 경계' ? ' is-warn-slot' : ''}`));
 
         tbody.append(tr);
       });
@@ -528,33 +338,103 @@
       box.append(duoSec);
     }
 
-    // 4. 포지션 메타 승률 구조 (플레이 유형 비교 + 시간대별 운영 핵심)
-    const playbookSection = node('div', undefined, 'meta-playbook-section');
-    const styleRows = pb.style_breakdown || [];
-    if (styleRows.length) {
-      const styleCard = node('div', undefined, 'style-meta-card');
-      const sHead = node('div', undefined, 'style-meta-head');
-      sHead.append(
-        node('h4', `${pb.role_ko} 플레이 유형별 메타 승률`),
-        node('span', pb.winning_rule || '', 'muted'),
+    // 4. 접히는 도구 서랍: 3초 밴픽 도우미 + 포지션 운영 전략 (첫 화면 부담 축소)
+    const poolSlots = pb.recommended_pool_blueprint?.slots || [];
+    const toolDrawer = node('details', undefined, 'meta-tool-drawer');
+    if (draftOpponent) toolDrawer.open = true;
+    const poolPreview = poolSlots.map(s => s.champion_ko).join(' · ');
+    toolDrawer.append(
+      node('summary', `${pb.role_ko} 추천 3챔프 (${poolPreview || pb.role_ko}) — 밴픽 도우미 · 운영 팁 보기`),
+    );
+
+    const drawerBody = node('div', undefined, 'meta-tool-drawer-body');
+    if (poolSlots.length) {
+      const draftCard = node('section', undefined, 'draft-helper-card');
+      draftCard.setAttribute('aria-label', `${pb.role_ko} 3챔프 고정 풀 밴픽 도우미`);
+      const dHead = node('div', undefined, 'draft-helper-head');
+      const dTitle = node('div', undefined, 'draft-helper-title');
+      const posIco = window.GameIcons?.positionIcon?.(role, 'draft-role-icon');
+      if (posIco) dTitle.append(posIco);
+      const dTitleText = node('div');
+      dTitleText.append(
+        node('h3', `${pb.role_ko} 3초 밴픽 도우미`),
+        node('p', '상대 선픽을 고르면 추천 3챔프 중 대응 픽을 추천합니다.', 'muted'),
       );
-      const bars = node('div', undefined, 'style-meta-bars');
-      const sortedStyles = [...styleRows].sort((a, b) => (b.win_rate_pct ?? 0) - (a.win_rate_pct ?? 0));
-      sortedStyles.forEach((st, idx) => {
-        const row = node('div', undefined, `style-meta-bar-row${idx === 0 ? ' is-best' : idx === sortedStyles.length - 1 ? ' is-worst' : ''}`);
-        const lbl = node('div', undefined, 'style-meta-bar-label');
-        lbl.append(node('strong', st.style), node('small', `비중 ${Number(st.share_pct).toFixed(1)}% · 승률 ${Number(st.win_rate_pct).toFixed(1)}%`));
-        const track = node('div', undefined, 'style-meta-track');
-        const fill = node('span', undefined, 'style-meta-fill');
-        fill.style.width = `${Math.max(12, Math.min(100, Math.round((Number(st.win_rate_pct) - 38) * 4)))}%`;
-        track.append(fill);
-        row.append(lbl, track);
-        bars.append(row);
+      dTitle.append(dTitleText);
+      const oppWrap = node('label', undefined, 'draft-opp-control');
+      oppWrap.append(node('span', '상대 선픽'));
+      const oppSelect = node('select');
+      oppSelect.setAttribute('aria-label', `${pb.role_ko} 상대 선픽 챔피언 선택`);
+      const emptyOpt = node('option', '상대 미정');
+      emptyOpt.value = '';
+      oppSelect.append(emptyOpt);
+      [...allTierRows]
+        .sort((a, b) => String(a.champion_ko || '').localeCompare(String(b.champion_ko || ''), 'ko'))
+        .forEach(c => {
+          const opt = node('option', c.champion_ko);
+          opt.value = c.champion_id;
+          oppSelect.append(opt);
+        });
+      const validIds = new Set(allTierRows.map(c => c.champion_id));
+      if (!validIds.has(draftOpponent)) draftOpponent = '';
+      oppSelect.value = draftOpponent;
+      oppSelect.addEventListener('change', () => {
+        draftOpponent = oppSelect.value;
+        renderLowEloRoleGuide();
       });
-      styleCard.append(sHead, bars);
-      playbookSection.append(styleCard);
+      oppWrap.append(oppSelect);
+      dHead.append(dTitle, oppWrap);
+      draftCard.append(dHead);
+
+      const scoredSlots = poolSlots
+        .filter(s => s.champion_id !== draftOpponent)
+        .map((slot, idx) => {
+          const fullRow = allTierRows.find(r => r.champion_id === slot.champion_id);
+          const allMu = [
+            ...(fullRow?.live_matchups?.easiest || []),
+            ...(fullRow?.live_matchups?.hardest || []),
+          ];
+          const mu = draftOpponent ? allMu.find(m => m.opponent_id === draftOpponent) : null;
+          const banPenalty = slot.live_silver_ban_rate_pct != null && slot.live_silver_ban_rate_pct >= 15 ? -8 : 0;
+          const muBoost = mu ? (Number(mu.win_rate) - 50) * 1.4 : 0;
+          return {
+            slot,
+            mu,
+            rankScore: (Number(slot.suitability_score) || 70) + muBoost + banPenalty - idx * 1.5,
+          };
+        })
+        .sort((a, b) => b.rankScore - a.rankScore);
+
+      const slotsRow = node('div', undefined, 'draft-slot-grid');
+      scoredSlots.forEach((entry, idx) => {
+        const s = entry.slot;
+        const isBest = Boolean(draftOpponent) && idx === 0;
+        const btn = node('button', undefined, `draft-slot-pill${isBest ? ' is-recommended' : ''}`);
+        btn.type = 'button';
+        btn.title = `${s.champion_ko} 상세 빌드·스킬 보기`;
+        btn.append(championPortrait(s.champion_id));
+        const info = node('span', undefined, 'draft-slot-info');
+        const topLine = node('span', undefined, 'draft-slot-top');
+        topLine.append(
+          node('strong', s.champion_ko),
+          node('span', isBest ? '추천 대응' : `${idx + 1}순위`, `draft-slot-badge${isBest ? ' is-gold' : ''}`),
+        );
+        const muText = entry.mu
+          ? `상대 전적 ${Number(entry.mu.win_rate).toFixed(1)}% (${entry.mu.games}판)`
+          : `${s.damage_profile} · 승률 ${Number(s.kr_win_rate_pct).toFixed(1)}% · 난이도 ${s.difficulty}`;
+        info.append(topLine, node('small', muText, 'muted'));
+        btn.append(info);
+        btn.addEventListener('click', () => champion(s.champion_id));
+        slotsRow.append(btn);
+      });
+      draftCard.append(slotsRow);
+      if (draftOpponent && pb.phases?.[0]?.check) {
+        draftCard.append(node('p', `초반 15분 핵심 체크: ${pb.phases[0].check}`, 'draft-tip-line muted'));
+      }
+      drawerBody.append(draftCard);
     }
 
+    const playbookSection = node('div', undefined, 'meta-playbook-section');
     const phases = pb.phases || [];
     if (phases.length) {
       const pGrid = node('div', undefined, 'low-elo-phase-grid');
@@ -585,7 +465,9 @@
       habitBar.append(saveHabit);
       playbookSection.append(habitBar);
     }
-    box.append(playbookSection);
+    drawerBody.append(playbookSection);
+    toolDrawer.append(drawerBody);
+    box.append(toolDrawer);
   }
   function guide(show) {
     $('meta-panel').hidden=show; $('champion-guide-panel').hidden=!show;
