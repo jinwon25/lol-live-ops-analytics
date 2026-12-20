@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "version": "low-elo-guide-v2",
-  "generated_at": "2026-12-20T20:19:15.662109+00:00",
+  "generated_at": "2026-12-20T23:48:53.493409+00:00",
   "target_audience": "KR 솔로랭크 아이언·브론즈·실버·골드(아브실골)",
   "sources": {
     "backfill_scope": "KR 시즌 16 (16.1–16.22) (22개 패치) · 96,997경기 마트 기반",
@@ -10,7 +10,7 @@
     "live_meta_patch": "16.24",
     "live_meta_games": 414,
     "live_meta_eligible_pairs": 35,
-    "live_meta_collected_at": "2026-12-20T20:19:11.766640+00:00",
+    "live_meta_collected_at": "2026-12-20T23:48:50.272442+00:00",
     "live_meta_aligned": true,
     "live_meta_status": "aligned",
     "live_meta_seed": "IRON/BRONZE/SILVER/GOLD IV",
